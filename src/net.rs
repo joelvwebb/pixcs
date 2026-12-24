@@ -20,7 +20,7 @@ pub type Mark = (Kind, [f32; 3], f32, bool, f32, f32, usize, f32, bool);
 pub struct Hello { pub game: String, pub version: String, pub name: String, pub key: String, pub password: String }
 /// From a pilot to the server.
 #[derive(Clone, Debug, Serialize, Deserialize)]
-pub enum Up { Here, Join { start: usize, kind: usize, load: Load, wing: usize, task: Task }, Me(Row, Option<usize>), Deed(Deed), Another, Lost(String), Leave }
+pub enum Up { Here, Join { start: usize, kind: usize, load: Load, mates: Vec<Load>, task: Task }, Me(Row, Option<usize>), Deed(Deed), Another, Lost(String), Leave }
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Pilot { pub name: String, pub place: Option<Place>, pub row: usize }
 #[derive(Clone, Debug, Serialize, Deserialize)]

@@ -26,19 +26,21 @@ pub struct World { pub id: &'static str, pub name: &'static str, pub text: &'sta
     pub bridges: &'static [(&'static str, Vec2, f32)], pub depots: &'static [(&'static str, Vec2)], pub sites: &'static [(&'static str, Vec2)], pub lanes: &'static [(&'static str, Vec2)], pub downs: &'static [(&'static str, Vec2)], pub cells: &'static [(&'static str, Vec2)],
     /// Where fighters of the defenders and of the enemy wait, for each front.
     pub posts: [[Vec2; 2]; 3] }
-impl World { /// Vietnam: no island, no landing, and guns and missiles of that time.
-    pub fn nam(&self) -> bool { self.map == 1 }
+impl World { /// A war with depots, sea lanes and pilots to pick up behind the front: Vietnam and the Pacific.
+    pub fn nam(&self) -> bool { self.map != 0 }
+    /// The Pacific, 1943: propellers and guns, no missiles, and no map that knows where you are.
+    pub fn pac(&self) -> bool { self.map == 2 }
      pub fn at(&self, lon: f32, lat: f32) -> Vec2 { vec2((lon - self.zero.0) * self.scale.0, (lat - self.zero.1) * self.scale.1) } }
-pub static WORLDS: [World; 3] = [
+pub static WORLDS: [World; 4] = [
     World { id: "taiwan", name: "Taiwan Strait 1998", text: "The PLA has landed on Taiwan. Hold the island with the US Navy or the Republic of China Air Force until the Marines arrive, or fly for the PLA and take it.", crews: [&[0, 1, 4, 5, 6, 13], &[2, 3, 7, 9]],
         words: Words { bars: ["Battle group", "Marines ready to land", "Marines are ashore", "PLA sealift", "PLA fighters"], start: ["Day 2. PLA forces hold three beachheads on the west coast.", "The battle group is on station east of the island. The Marines are loading."], gone: "The beachhead at {} is gone.", landed: "The Marines are ashore and moving up to {}.", supply_hit: "Landing ships were hit in the strait.", fleet_hit: "Missiles hit a ship of the battle group.", cities: "Two cities have fallen, and the island with them.", fleet: "The battle group is too badly hurt to stay. The island stands alone.", won: "The last beachhead is gone. Taiwan has held.", half: "The landings were stopped, but a city was lost.",
             road: "{} beach road", camp: "{} beachhead", depot: "{} beach depot", sea: "Strait, off {}", port: "Off Keelung", group: "Battle group", supply: "Landing fleet", sides: ["Defend Taiwan", "Attack Taiwan"], map: "Taiwan and the Fujian coast" }, map: 0, year: 1998, cell: 500., mid: vec2(-63000., -29000.), edge: 252000., zero: (120.620, 24.264), scale: (101616., 110770.), homes: 9, bases: &BASES, cities: &CITIES,
         fronts: &[("Taoyuan", at(121.22, 25.06), 2), ("Taichung", at(120.56, 24.285), 4), ("Tainan", at(120.13, 23.07), 7)], harbour: at(121.76, 25.17), decks: &["CV-63 Kitty Hawk", "CVN-72 Lincoln", "16 Liaoning"], group: [vec2(165000., -40000.), vec2(152000., -78000.)], north: vec2(20000., 172000.),
         cruise: [(vec2(145000., -40000.), 10.), (vec2(-73000., -206000.), 285.)], tankers: [[("Texaco", vec2(48000., 128000.), 90.), ("Shell", vec2(-70000., -165000.), 0.)], [("Texaco", vec2(125000., -30000.), 0.), ("Shell", vec2(20000., 105000.), 90.)]], bridges: &[], depots: &[], sites: &[], lanes: &[], downs: &[], cells: &[],
         posts: { const fn p(a: Vec2) -> [Vec2; 2] { [vec2(a.x + 7000., a.y), vec2(a.x - 14000., a.y)] } [p(at(121.22, 25.06)), p(at(120.56, 24.285)), p(at(120.13, 23.07))] } },
-    crate::vietnam::ROLLING, crate::vietnam::LINEBACKER];
+    crate::vietnam::ROLLING, crate::vietnam::LINEBACKER, crate::pacific::SOLOMONS];
 /// Land, cover and chart of each country.
-const MAPS: [[&[u8]; 3]; 2] = [[include_bytes!("../assets/land.png"), include_bytes!("../assets/cover.png"), include_bytes!("../assets/chart.png")], [include_bytes!("../assets/nam_land.png"), include_bytes!("../assets/nam_cover.png"), include_bytes!("../assets/nam_chart.png")]];
+const MAPS: [[&[u8]; 3]; 3] = [[include_bytes!("../assets/land.png"), include_bytes!("../assets/cover.png"), include_bytes!("../assets/chart.png")], [include_bytes!("../assets/nam_land.png"), include_bytes!("../assets/nam_cover.png"), include_bytes!("../assets/nam_chart.png")], [include_bytes!("../assets/pac_land.png"), include_bytes!("../assets/pac_cover.png"), include_bytes!("../assets/pac_chart.png")]];
 #[cfg(not(test))] static HERE: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
 #[cfg(test)] thread_local! { static HERE: std::cell::Cell<usize> = const { std::cell::Cell::new(0) } }     // tests of different wars run side by side
 #[cfg(not(test))] fn row() -> usize { HERE.load(std::sync::atomic::Ordering::Relaxed) }
@@ -97,7 +99,7 @@ impl Land {
     pub fn look(&self, x: f32, y: f32) -> (f32, f32, f32) {
         let (u, v) = self.cell(x, y); let m = tap(&self.map, u, v, false); let r = tap(&self.relief, x / FINE, y / FINE, true); let shore = (m[2] / 255. - 0.5) * 2000. + (r[3] / 255. - 0.5) * 260.; if shore <= 0. { return (0., 0., shore) }
         let rough = m[3] / 255.; let h = ((m[0] * 256. + m[1]) / 16. + ((r[0] * 256. + r[1]) / 65535. - 0.5) * rough * AMP).max(1.).min(2. + shore * 0.35 + smooth(700., 950., shore) * 5000.);
-        let wood = r[2] / 255. + rough * 0.5 - 0.05; (h, if wood > 0.56 && rough > 0.01 && h < 3000. && self.town(x, y) < 0.4 { 16. } else { 0. }, shore)
+        let wood = r[2] / 255. + rough * 0.5 - 0.05 + if here().pac() { 0.14 } else { 0. }; (h, if wood > 0.56 && rough > 0.01 && h < 3000. && self.town(x, y) < 0.4 { 16. } else { 0. }, shore)
     }
     pub fn town(&self, x: f32, y: f32) -> f32 { let (u, v) = self.cell(x, y); tap(&self.cover, u, v, false)[0] / 255. }
     /// How mountainous it is here, 0 to 1.

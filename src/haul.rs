@@ -12,9 +12,10 @@ const NO: Props = (&[], 0.);
 const C130: Props = (&[(6.7, 4.9, 1.9), (6.7, 10.1, 1.9)], 2.05); const AN26: Props = (&[(6., 3.9, 1.3)], 1.95);
 const fn big(name: &'static str, model: &'static str, red: bool, radar: bool, sits: f32, speed: f32, high: f32, props: Props) -> Big { Big { name, model, red, radar, sits, speed, high, props } }
 /// The row of one of these goes over the network, so new ones go at the end.
-pub const BIGS: [Big; 10] = [big("E-2C", "e2", false, true, 1., 135., 7600., (&[(4., 3.3, 0.75)], 2.05)), big("E-3", "e3", false, true, 3.2, 185., 9000., NO), big("C-130", "c130", false, false, 2.1, 150., 6200., C130), big("C-17", "c17", false, false, 2.9, 200., 7800., NO),
+pub const BIGS: [Big; 13] = [big("E-2C", "e2", false, true, 1., 135., 7600., (&[(4., 3.3, 0.75)], 2.05)), big("E-3", "e3", false, true, 3.2, 185., 9000., NO), big("C-130", "c130", false, false, 2.1, 150., 6200., C130), big("C-17", "c17", false, false, 2.9, 200., 7800., NO),
     big("KJ-2000", "kj2000", true, true, 2.5, 185., 9000., NO), big("Y-7", "an26", true, false, 1.3, 125., 4800., AN26), big("Il-76", "il76", true, false, 2.5, 195., 7600., NO),
-    big("E-2B", "e2", false, true, 1., 135., 7600., (&[(4., 3.3, 0.75)], 2.05)), big("An-24", "an26", true, false, 1.3, 125., 4800., AN26), big("B-52", "b52", false, false, 3., 230., 9500., NO)];
+    big("E-2B", "e2", false, true, 1., 135., 7600., (&[(4., 3.3, 0.75)], 2.05)), big("An-24", "an26", true, false, 1.3, 125., 4800., AN26), big("B-52", "b52", false, false, 3., 230., 9500., NO),
+    big("PBY-5A", "pby", false, false, 2.6, 60., 1500., (&[(3.25, 2.15, 2.62)], 1.8)), big("B-25D", "b25", false, false, 1.9, 100., 3500., (&[(3.8, 2.75, 0.)], 1.8)), big("G4M Betty", "betty", true, false, 2.1, 95., 3500., (&[(3.95, 3.25, -0.1)], 1.7))];
 /// Who flies where. A radar aircraft circles a place, a transport goes from one runway to another and back. The last number spreads them over the timetable.
 enum Way { Circle(Vec2), Between(usize, usize, f32) }
 type Route = (usize, &'static str, Way);
@@ -22,7 +23,9 @@ const TAIWAN: &[Route] = &[(0, "Screwtop", Way::Circle(vec2(118000., -20000.))),
     (4, "Sky Eye", Way::Circle(vec2(-150000., 175000.))), (5, "Transport 21", Way::Between(9, 11, 0.2)), (5, "Transport 35", Way::Between(12, 10, 0.55)), (6, "Transport 80", Way::Between(13, 9, 0.35)), (6, "Transport 62", Way::Between(10, 13, 0.8))];
 /// Vietnam: a radar aircraft over the gulf, Herks between the fields of the South, Antonovs between those of the North. The North has no radar aircraft; its controllers sit on the ground.
 const NAM: &[Route] = &[(7, "Sun King", Way::Circle(vec2(-55000., 290000.))), (2, "Klong 41", Way::Between(0, 2, 0.1)), (2, "Klong 52", Way::Between(3, 1, 0.45)), (2, "Herky 07", Way::Between(2, 3, 0.7)), (8, "Transport 21", Way::Between(6, 8, 0.2)), (8, "Transport 35", Way::Between(7, 4, 0.55)), (8, "Transport 62", Way::Between(5, 9, 0.8))];
-fn routes() -> &'static [Route] { if here().nam() { NAM } else { TAIWAN } }
+/// The Pacific: flying boats that wait for pilots in the water, Mitchells between the strips, Bettys between the fields round Rabaul. Nobody has a radar aircraft.
+const PACIFIC: &[Route] = &[(10, "Dumbo", Way::Circle(vec2(-150000., 40000.))), (10, "Dumbo 2", Way::Circle(vec2(60000., -30000.))), (11, "Mitchell 21", Way::Between(5, 1, 0.1)), (11, "Mitchell 34", Way::Between(4, 0, 0.6)), (12, "Betty 11", Way::Between(10, 9, 0.2)), (12, "Betty 26", Way::Between(12, 6, 0.7))];
+fn routes() -> &'static [Route] { if here().pac() { PACIFIC } else if here().nam() { NAM } else { TAIWAN } }
 const RADIUS: f32 = 17000.; const WAIT: f32 = 100.;           // seconds on the ground at each end
 const ASIDE: f32 = 90.;                                 // and off to the side of the runway while they wait, so that others can use it
 const PUSH: f32 = 1.5; const UP: f32 = 78.;                  // m/s2 on the runway, and the speed at which the wheels leave it
@@ -45,7 +48,7 @@ fn run_up(v: f32) -> (f32, f32) { (v / PUSH, v * v / PUSH / 2.) }
 fn along(long: f32, b: &Big, t: f32) -> (f32, f32) { let (ta, da) = run_up(b.speed); let all = 2. * ta + (long - 2. * da) / b.speed; let t = t.clamp(0., all); let k = t.min(all - t); let v = PUSH * k.min(ta); let s = if k < ta { v * k / 2. } else { da + (k - ta) * b.speed }; (if t > all / 2. { long - s } else { s }, v) }
 fn lasts(long: f32, b: &Big) -> f32 { let (ta, da) = run_up(b.speed); 2. * ta + (long - 2. * da) / b.speed }
 
-fn tracks() -> &'static Vec<Option<[Track; 2]>> { static T: [std::sync::OnceLock<Vec<Option<[Track; 2]>>>; 2] = [const { std::sync::OnceLock::new() }; 2]; T[here().map].get_or_init(|| routes().iter().map(|r| match r.2 { Way::Between(a, b, _) => Some([Track::between(&here().bases[a], &here().bases[b]), Track::between(&here().bases[b], &here().bases[a])]), _ => None }).collect()) }
+fn tracks() -> &'static Vec<Option<[Track; 2]>> { static T: [std::sync::OnceLock<Vec<Option<[Track; 2]>>>; 3] = [const { std::sync::OnceLock::new() }; 3]; T[here().map].get_or_init(|| routes().iter().map(|r| match r.2 { Way::Between(a, b, _) => Some([Track::between(&here().bases[a], &here().bases[b]), Track::between(&here().bases[b], &here().bases[a])]), _ => None }).collect()) }
 /// Place, speed, and wheels up to down at one moment.
 fn place(land: &crate::land::Land, n: usize, t: f32) -> (Vec3, f32, f32) {
     let (k, _, way) = &routes()[n]; let b = &BIGS[*k]; let Way::Between(from, to, phase) = way else { let Way::Circle(mid) = way else { unreachable!() }; let a = -t * b.speed / RADIUS + n as f32; return ((*mid + Vec2::from_angle(a) * RADIUS).extend(b.high), b.speed, 0.) };
@@ -58,10 +61,10 @@ fn place(land: &crate::land::Land, n: usize, t: f32) -> (Vec3, f32, f32) {
 
 impl Fight {
     /// Put them all in the air. Only where there is a war around you to supply.
-    pub(crate) fn haulers(&mut self) { self.shift = self.clock * 60. % 8000.; for (n, (k, call, _)) in routes().iter().enumerate() { let mut j = Jet::new(Vec3::ZERO, 0., 1., BIGS[*k].red); (j.big, j.raid, j.call, j.hp, j.foe, j.rounds, j.stores) = (Some(*k), true, call, 160., None, 0., [0; 12]); j.boss = n; self.jets.push(j); let i = self.jets.len() - 1; self.haul(i, 0.02) } }
+    pub(crate) fn haulers(&mut self) { self.shift = self.clock * 60. % 8000.; for (n, (k, call, _)) in routes().iter().enumerate() { let mut j = Jet::new(Vec3::ZERO, 0., 1., BIGS[*k].red); (j.big, j.raid, j.call, j.hp, j.foe, j.rounds, j.stores) = (Some(*k), true, call, 160., None, 0., [0; 15]); j.boss = n; self.jets.push(j); let i = self.jets.len() - 1; self.haul(i, 0.02) } }
     /// Carry one on. On a server one that was shot down is replaced after a while, when nobody is near to see it appear; alone it stays down, so that it counts at the end.
     pub(crate) fn haul(&mut self, i: usize, dt: f32) {
-        let now = self.shift + self.t; let n = self.jets[i].boss; if n == usize::MAX { let j = &mut self.jets[i]; if j.dead { return } let a = -now * 230. / 14000.; let c = Vec2::from_angle(a); (j.pos, j.f, j.r, j.u) = (j.post + (c * 14000.).extend(0.), vec2(c.y, -c.x).extend(0.), vec2(-c.x, -c.y).extend(0.), Vec3::Z); j.vel = j.f * 230.; return } let (p, v, wheels) = place(self.land, n, now); if self.jets[i].dead { if self.role == Role::Host && self.rng.f() < dt / 900. && self.closest(p.truncate()) > 60000. { let j = &mut self.jets[i]; (j.dead, j.gone, j.hp) = (false, false, 160.) } else { return } }
+        let now = self.shift + self.t; let n = self.jets[i].boss; if n == usize::MAX { let j = &mut self.jets[i]; if j.dead { return } let v = BIGS[j.big.unwrap_or(9)].speed; let a = -now * v / 14000.; let c = Vec2::from_angle(a); (j.pos, j.f, j.r, j.u) = (j.post + (c * 14000.).extend(0.), vec2(c.y, -c.x).extend(0.), vec2(-c.x, -c.y).extend(0.), Vec3::Z); j.vel = j.f * v; return } let (p, v, wheels) = place(self.land, n, now); if self.jets[i].dead { if self.role == Role::Host && self.rng.f() < dt / 900. && self.closest(p.truncate()) > 60000. { let j = &mut self.jets[i]; (j.dead, j.gone, j.hp) = (false, false, 160.) } else { return } }
         let q = place(self.land, n, now + 1.).0; let far = place(self.land, n, now + 6.).0; let j = &mut self.jets[i]; let d = q - p; if d.length() > 1. { let f = d.normalize(); let turn = if v > 60. { let w = (far - q).normalize_or(f); f.truncate().perp_dot(w.truncate()) / 5. } else { 0. }; let bank = (turn * v / G).atan().clamp(-0.5, 0.5); let flat = f.cross(Vec3::Z).normalize_or(Vec3::X); (j.f, j.r) = (f, flat * bank.cos() + Vec3::Z * bank.sin()); j.u = j.r.cross(j.f) }
         (j.pos, j.vel, j.ground, j.gear, j.gear_at, j.spool, j.power) = (p, j.f * v, wheels == 1. && v < UP, wheels > 0.5, wheels, if v > 1. { 0.8 } else { 0.1 }, 0.8);
         if j.hp < 80. && self.rng.f() < dt * 25. { self.smoke(p) }
@@ -76,7 +79,7 @@ impl Fight {
     /// What the controller aboard says from time to time: the nearest enemy that is not on your own radar yet.
     pub(crate) fn early_warning(&mut self, dt: f32) {
         self.warn_t -= dt; if self.warn_t > 0. || self.role == Role::Host || !matches!(self.mission, Mission::War | Mission::Free) || self.jets[0].ground || self.jets[0].dead || self.seat.is_some() || self.over.is_some() { return } self.warn_t = 45.; let red = self.red();
-        let Some(call) = self.watcher(red).map(|w| self.jets[w].call).or((here().nam() && red).then_some("Control")) else { if std::mem::take(&mut self.watched) { self.say(if red { "Command: we have lost Sky Eye. Nobody watches the air for you now." } else { "Strike: we have lost our radar aircraft. Keep your own eyes open." }) } return }; self.watched = true; let me = self.jets[0].pos;
+        let Some(call) = self.watcher(red).map(|w| self.jets[w].call).or((here().nam() && red && !here().pac()).then_some("Control")) else { if std::mem::take(&mut self.watched) { self.say(if red { "Command: we have lost Sky Eye. Nobody watches the air for you now." } else { "Strike: we have lost our radar aircraft. Keep your own eyes open." }) } return }; self.watched = true; let me = self.jets[0].pos;
         let near = self.enemies().filter(|i| self.jets[*i].big.is_none() && !self.jets[*i].ground && (call != "Control" || ground_eyes(red, &self.jets[*i]))).map(|i| (i, self.jets[i].pos.distance(me))).filter(|q| q.1 < 70. * NM).min_by(|a, b| a.1.total_cmp(&b.1)); let clean = std::mem::replace(&mut self.clean, near.is_none());
         let Some((i, far)) = near else { if !clean { self.say(&format!("{call}: picture is clean.")) } return }; if self.lock == Some(i) || far < 6000. { return }
         let e = &self.jets[i]; let d = (e.pos - me).xy(); let to = -d.normalize_or(Vec2::Y); let hot = to.dot(e.f.truncate().normalize_or(Vec2::Y)); let n = self.enemies().filter(|k| self.jets[*k].pos.distance(e.pos) < 6000.).count(); let what = if n > 1 { format!("{n} bandits") } else { "bandit".into() };
@@ -85,7 +88,7 @@ impl Fight {
 }
 
 /// The radars of the North see all that flies above 600 m, so its pilots have a controller without any radar aircraft.
-fn ground_eyes(red: bool, j: &Jet) -> bool { here().nam() && red && j.pos.z > 600. }
+fn ground_eyes(red: bool, j: &Jet) -> bool { here().nam() && !here().pac() && red && j.pos.z > 600. }
 
 #[cfg(test)]
 mod tests {

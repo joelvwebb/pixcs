@@ -19,7 +19,7 @@ const FIELD: &[Job] = &[Walk('n', v(142., -140.), v(142., -70.)), Walk('p', v(15
 /// Aircraft that never leave: where they stand on a deck, and what they are.
 pub fn parked(red: bool) -> Vec<(usize, Vec2)> {
     use crate::{land::here, vietnam::*}; let k = if !here().nam() { [0, 5, 13] } else if here().year < 1970 { [A4, A6A, A1] } else { [A4, A6A, A7] };
-    if red { vec![(9, v(27., 12.)), (9, v(27., -106.))] } else { k.into_iter().zip([v(25., -92.), v(23., -110.), v(21., -129.)]).collect() }
+    if crate::deck::old() && !red { vec![] } else if red { vec![(9, v(27., 12.)), (9, v(27., -106.))] } else { k.into_iter().zip([v(25., -92.), v(23., -110.), v(21., -129.)]).collect() }
 }
 
 fn step(who: char, t: f32) -> &'static str { let k = ((t * 1.8) as i32 & 1) as usize; let v = match who { 'y' => ["y_walk", "y_walk2"], 'g' => ["g_walk", "g_walk2"], 'r' => ["r_walk", "r_walk2"], 'p' => ["p_walk", "p_walk2"], 'b' => ["b_walk", "b_walk2"], 'n' => ["n_walk", "n_walk2"], _ => ["w_walk", "w_walk2"] }; v[k] }
@@ -64,7 +64,7 @@ fn launch(d: &Deck, jets: &[&Jet], t: f32, put: &mut dyn FnMut(&'static str, Vec
     }
 }
 /// Which aircraft stand about on an airfield.
-pub fn fleet(ours: bool, i: usize) -> usize { let v: Vec<usize> = (0..AIR.len()).filter(|k| AIR[*k].red != ours && crate::sim::at_war(*k) && !AIR[*k].sea).collect(); v[i / 2 % v.len()] }
+pub fn fleet(ours: bool, i: usize) -> usize { let v: Vec<usize> = (0..AIR.len()).filter(|k| AIR[*k].red != ours && crate::sim::at_war(*k) && (!AIR[*k].sea || !ours && crate::land::here().pac())).collect(); v[i / 2 % v.len()] }
 
 #[cfg(test)]
 mod tests { use crate::land::here;

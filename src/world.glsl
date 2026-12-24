@@ -4,7 +4,7 @@ in vec2 uv; uniform sampler2D Texture; uniform sampler2D Relief; uniform sampler
 uniform sampler2D Coarse;
 #endif
 vec2 cell(vec2 p) { return ((p - MID) / CELL + 512.5) / 1024.0; }
-vec3 raw(vec2 p) { vec4 m = texture2D(Texture, cell(p)), r = texture2D(Relief, (p / 40.0 + 0.5) / 512.0); float shore = (m.b - 0.5) * 2000.0 + (r.a - 0.5) * 260.0; if (shore <= 0.0) return vec3(0.0, shore, 0.0); float h = (m.r * 65280.0 + m.g * 255.0) / 16.0 + ((r.r * 65280.0 + r.g * 255.0) / 65535.0 - 0.5) * m.a * 480.0; return vec3(min(max(h, 1.0), 2.0 + shore * 0.35 + smoothstep(700.0, 950.0, shore) * 5000.0), shore, m.a > 0.01 ? r.b + m.a * 0.5 - 0.05 : 0.0); }
+vec3 raw(vec2 p) { vec4 m = texture2D(Texture, cell(p)), r = texture2D(Relief, (p / 40.0 + 0.5) / 512.0); float shore = (m.b - 0.5) * 2000.0 + (r.a - 0.5) * 260.0; if (shore <= 0.0) return vec3(0.0, shore, 0.0); float h = (m.r * 65280.0 + m.g * 255.0) / 16.0 + ((r.r * 65280.0 + r.g * 255.0) / 65535.0 - 0.5) * m.a * 480.0; return vec3(min(max(h, 1.0), 2.0 + shore * 0.35 + smoothstep(700.0, 950.0, shore) * 5000.0), shore, m.a > 0.01 ? r.b + m.a * 0.5 - 0.05 + (PAC ? 0.14 : 0.0) : 0.0); }
 vec3 land(vec2 p) { vec3 l = raw(p); if (l.z > 0.56 && (l.x > 3000.0 || texture2D(Cover, cell(p)).r > 0.4)) l.z = 0.0; return l; }
 // tree crowns: how far the leaves here stay below the top of the wood, 0 to 1, and a number for the tree
 vec2 crown(vec2 p) { vec2 q = p / 11.0, i = floor(q); float near = 9.0, id = 0.0; for (int k = 0; k < 4; k++) { vec2 c = i + vec2(mod(float(k), 2.0), floor(float(k) / 2.0)) - step(fract(q), vec2(0.5)); vec2 d = q - c - 0.5 - (vec2(h2(c), h2(c + 71.0)) - 0.5) * 0.5; float e = dot(d, d) * (1.1 + h2(c + 9.0)); if (e < near) { near = e; id = h2(c + 33.0); } } return vec2(min(near, 1.0), id); }
@@ -83,8 +83,13 @@ vec3 ground(vec2 p, float t, float D, vec3 ray) {
         if (abs(x - 26.0) < max(0.8, px * 0.6) && y < 1370.0 && fract(p.y / 60.0) < max(0.03, px / 60.0)) glow = 1.0; p = Field.xy + a0;
     } else {
         vec2 bend = (vec2(vn(p / 900.0 + 40.0), vn(p / 900.0 + 90.0)) - 0.5) * 420.0, q = vec2(p.x * 0.94 + p.y * 0.34, -p.x * 0.34 + p.y * 0.94) + bend; float near = 0.5 - cover.r + broad * 0.2, high = l.x + broad * 500.0, steep = 1.0 - n.z;
-        if (near < 0.0) { c = streets(p, lum - 0.1, t, grain, glow); }
+        if (near < 0.0 && PAC) c = mix(soil(lum + 1.1 + grain * 1.3), grass(lum + 0.2 + grain * 1.5), clamp((vn(p / 34.0) - 0.42) * 4.0, 0.0, 0.9));
+        else if (near < 0.0) { c = streets(p, lum - 0.1, t, grain, glow); }
         else if (cover.g > 0.05) { c = high > 2700.0 ? mix(soil(lum + 1.4 + grain * 1.6), road(lum + 1.4 + grain * 1.6), 0.6) : grass(lum - 0.4 + broad * 2.0 + grain * 1.6 + (vn(p / 60.0) - 0.5) * 1.8 * vis(60.0)); if (steep > 0.17 + broad * 0.12) c = mix(soil(lum + 1.0 + grain), road(lum + 0.6 + grain + sin(l.x * 0.35 + broad * 30.0) * 1.2 * vis(9.0)), 0.5); }
+        else if (PAC) {                                                  // kunai grass, and coconut palms in rows near the coast
+            c = mix(grass(lum + 0.2 + broad * 1.5 + grain * 1.5), wheat(lum - 0.6 + grain * 1.4), clamp((vn(p / 210.0) - 0.45) * 1.6 + broad, 0.0, 0.55));
+            if (l.y < 5000.0 && vn(p / 1300.0 + 11.0) > 0.52) { vec2 o = q / 10.0, d = fract(o) - 0.5 + (vec2(h2(floor(o)), h2(floor(o) + 7.0)) - 0.5) * 0.25; float palm = px < 5.0 ? 1.0 - smoothstep(0.30, 0.42, length(d)) : 0.45; vec2 way = abs(fract(q / 620.0) - 0.5) * 620.0; if (max(way.x, way.y) > 306.0) c = soil(lum + 1.4 + grain); else c = mix(c, wood(lum + 0.9 + grain * 1.4 - length(d) * 2.0), palm); }
+        }
         else c = fields(p, q, lum + broad * 0.8, grain, t);
         if (abs(p.x) < 13000.0) { float d = abs(p.y - 5200.0 - p.x * 0.12 - 90.0 * sin(p.x / 700.0)); if (d < max(6.0, px) && t < 12000.0) c = d < max(0.2, px * 0.4) && fract(p.x / 12.0) < 0.5 && px < 1.5 ? road(7.0) : road(lum - 0.8 + grain * 0.7 + (d > 5.2 ? 2.5 : 0.0)); else if (d < 9.5 && px < 3.0) c = soil(lum + 1.2 + grain * 1.4); }
         if (l.z > 0.56) { vec2 k = px > 5.0 ? vec2(0.35, h2(floor(p / max(11.0, px * 1.6)) + 3.0)) : crown(p); float leaf = grain * 1.1 + (h2(floor(p / max(0.8, px * 1.4))) - 0.5) * 1.5; if (px > 5.0) { float m = max(11.0, px * 1.6); leaf = (h2(floor(p / m)) - 0.5) * 2.2; }

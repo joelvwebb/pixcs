@@ -1,15 +1,15 @@
 # PixCS, Pixel Combat Simulator
 
-A combat flight simulator in pixels, for Windows and Linux. Start your engines on a carrier in the Gulf of Tonkin, a Taiwanese airfield or a field outside Hanoi, and fly in a war that carries on without you.
+A combat flight simulator in pixels, for Windows and Linux. Start your engines on an island strip in the Solomons, a carrier in the Gulf of Tonkin or a Taiwanese airfield, and fly in a war that carries on without you.
 
 ![F/A-18C cockpit at dusk](website/shots/44.png)
 
 **[Download the game](https://pixcs.joelvwebb.com/download.html)** | **[Website and video](https://pixcs.joelvwebb.com)** | **[Flight manual](https://pixcs.joelvwebb.com/manual.html)** | **[Changes](https://pixcs.joelvwebb.com/changes.html)**
 
-This is version 1.2.1. PixCS is free, plays offline, and is written in Rust.
+This is version 1.3.0. PixCS is free, plays offline, and is written in Rust.
 
-- **27 aircraft**, from the A-1 Skyraider to the F-15C and the MiG-31, each with its own cockpit and its own way of flying
-- **3 campaigns** in real time: Taiwan 1998, Vietnam 1966 and Vietnam 1972, from either side
+- **37 aircraft**, from the F4U Corsair and the Zero to the F-15C and the MiG-31, each with its own cockpit and its own way of flying
+- **4 campaigns** in real time: Solomons 1943, Vietnam 1966, Vietnam 1972 and Taiwan 1998, from either side
 - **Full-size maps** with airfields, carriers, weather, and day and night
 - **Multiplayer** on your own server, up to 24 pilots in one lasting war
 - **A companion app** that puts the switches, the map and the manual on your phone or tablet
@@ -27,6 +27,7 @@ This is version 1.2.1. PixCS is free, plays offline, and is written in Rust.
 - [Build it yourself](#build-it-yourself)
 - [How the code is laid out](#how-the-code-is-laid-out)
 - [What comes next](#what-comes-next)
+- [Report a problem](#report-a-problem)
 
 ## In the cockpit
 
@@ -42,6 +43,11 @@ Every cockpit is drawn after the real one, and the instruments are right for the
 <td width="50%"><img src="website/shots/nam-pit.png" alt="F-4 Phantom on the way north in 1972"><br><sub>F-4 Phantom on the way north in 1972</sub></td>
 </tr></table>
 
+<table><tr>
+<td width="50%"><img src="website/shots/pit-f4u.png" alt="F4U-1A Corsair, 1943"><br><sub>F4U-1A Corsair, 1943</sub></td>
+<td width="50%"><img src="website/shots/pit-kate.png" alt="B5N Kate: a bar with pegs for a sight"><br><sub>B5N Kate: a bar with pegs for a sight</sub></td>
+</tr></table>
+
 Fly with the keyboard, a game pad, a joystick, or a full HOTAS with pedals. Every axis and button can be set as you like. You can also step outside and look at the aircraft from all sides, put on night vision goggles, and eject when it all goes wrong.
 
 <table><tr>
@@ -51,11 +57,27 @@ Fly with the keyboard, a game pad, a joystick, or a full HOTAS with pedals. Ever
 
 ## The campaigns
 
-The war runs in real time. Trucks drive to the front, ships cross the water, and both air forces send patrols, strikes and bombers of their own. What you destroy stays destroyed. Pick a task from the board in the ready room, or click on the map and set your own.
+The war runs in real time. Trucks drive to the front, ships cross the water, and both air forces send patrols, strikes and bombers of their own. What you destroy stays destroyed. The war goes on while you sit in the ready room, and you can make time run faster there.
+
+Pick a task from the board, or click on the map and set your own. Or take no orders at all: choose your aircraft, your base and your weapons, go out, and hit what you find. It all counts.
 
 <table><tr>
 <td width="50%"><img src="website/shots/37.png" alt="Taiwan 1998: the ready room map"><br><sub>Taiwan 1998: the ready room map</sub></td>
 <td width="50%"><img src="website/shots/nam-map.png" alt="Vietnam: the map with the trail and the front"><br><sub>Vietnam: the map with the trail and the front</sub></td>
+</tr></table>
+
+**Solomons 1943.** The Marines hold a beach on Bougainville, and Rabaul lies two hundred miles beyond. Fly the Corsair or the Lightning from island strips, or Hellcats, Wildcats, dive bombers and torpedo bombers from the carriers. Or fly the Zero, the Val and the Kate for Japan. There are no missiles and no radar.
+
+<table><tr>
+<td width="50%"><img src="website/shots/pac-dive.png" alt="A steep dive on a transport. The gunner reads out the height"><br><sub>A steep dive on a transport. The gunner reads out the height</sub></td>
+<td width="50%"><img src="website/shots/pac-torpedo.png" alt="A torpedo run: low, slow and straight"><br><sub>A torpedo run: low, slow and straight</sub></td>
+</tr></table>
+
+There is no moving map either. You have a compass, a clock and a paper chart. Every two minutes the pilot pencils in a dot where you should be by now, and the wind sees to it that you are not quite there. Find an island you know, listen for the homing signal in Morse, or ask a tower for a steer. A switch in the settings shows your true place.
+
+<table><tr>
+<td width="50%"><img src="website/shots/pac-chart.png" alt="Where am I? The chart of 1943"><br><sub>Where am I? The chart of 1943</sub></td>
+<td width="50%"><img src="website/shots/pac-rescue.png" alt="The flying boat comes for a pilot in the water"><br><sub>The flying boat comes for a pilot in the water</sub></td>
 </tr></table>
 
 **Taiwan Strait 1998.** PLA forces hold three beachheads on the west coast. The American battle group stands off the east coast while the Marines prepare to land. Fly as an American naval aviator, a Taiwanese fighter pilot, or for the PLA from Fujian or the carrier Liaoning. Taiwan holds when every beachhead is gone or the Chinese regiment has no aircraft left. It falls with two of its cities, the battle group, or your last aircraft.
@@ -69,16 +91,16 @@ The war runs in real time. Trucks drive to the front, ships cross the water, and
 <td width="50%"><img src="website/shots/nam-rescue.png" alt="Covering a rescue in the A Shau valley"><br><sub>Covering a rescue in the A Shau valley</sub></td>
 </tr></table>
 
-Tasks come up as the war needs them: ground support, road columns, depots and airfields, missile sites, ships, enemy fighters, escorts, rescues, and the defence of bases and the fleet. You can take up to two wingmen. Every war also has single missions for both sides, and free flight over its whole map.
+Tasks come up as the war needs them: ground support, road columns, depots and airfields, missile sites, ships, enemy fighters, escorts, rescues, and the defence of bases and the fleet. You can take up to three wingmen, and choose the weapons of each. Every war also has single missions for both sides, and free flight over its whole map.
 
-The wars in PixCS are invented, and a few of the aircraft in the 1998 war were not really there.
+The wars in PixCS are invented. A few of the aircraft in the 1998 war were not really there, and of the battles in the Solomons only the one for Torokina is as it was.
 
 ## Weapons and defence
 
-Choose what hangs under each wing: heat and radar missiles, Maverick, HARM and Shrike, Harpoon, laser bombs, plain and cluster bombs, rocket pods, and fuel tanks that cost you weight and drag. Each aircraft carries only what suits it and its year.
+Choose what hangs under each wing, for yourself and for each wingman: heat and radar missiles, torpedoes, Maverick, HARM and Shrike, Harpoon, laser bombs, plain and cluster bombs, rocket pods, and fuel tanks that cost you weight and drag. Each aircraft carries only what suits it and its year.
 
 <table><tr>
-<td width="50%"><img src="website/shots/board.png" alt="Choosing what hangs under the wings"><br><sub>Choosing what hangs under the wings</sub></td>
+<td width="50%"><img src="website/shots/wing-arms.png" alt="Choosing the weapons of a wingman"><br><sub>Choosing the weapons of a wingman</sub></td>
 <td width="50%"><img src="website/shots/missile.png" alt="A missile is coming: which side, how long, what to do"><br><sub>A missile is coming: which side, how long, what to do</sub></td>
 </tr></table>
 
@@ -104,6 +126,23 @@ You begin parked. Call the tower, taxi out, and take off. On a carrier, the deck
 </tr></table>
 
 ## The aircraft
+
+### Solomons 1943
+
+Propellers, guns, bombs and torpedoes. No radar and no missiles.
+
+| | Aircraft | Flies for | What it is like | Weapons |
+|---|---|---|---|---|
+| <img src="website/shots/jet-f4u.png" width="150" alt="F4U-1A Corsair"> | **F4U-1A Corsair** | US Marines | The fastest thing in the Solomons, with a long nose that hides the runway. Dive, shoot, climb away. | Six machine guns, bombs, drop tank |
+| <img src="website/shots/jet-p38.png" width="150" alt="P-38G Lightning"> | **P-38G Lightning** | US Army | Two engines, and all its guns in the nose, so they hit at any distance. Climbs away from everything. | One cannon, four machine guns, bombs, drop tanks |
+| <img src="website/shots/jet-f6f.png" width="150" alt="F6F-3 Hellcat"> | **F6F-3 Hellcat** | US Navy | Nearly as fast as the Corsair and much kinder on a deck. The best one to start with. | Six machine guns, bombs, drop tank |
+| <img src="website/shots/jet-f4f.png" width="150" alt="F4F-4 Wildcat"> | **F4F-4 Wildcat** | US Navy | The fighter of the hard first year. Slower than a Zero, but it holds together. | Six machine guns, two small bombs, drop tanks |
+| <img src="website/shots/jet-sbd.png" width="150" alt="SBD-5 Dauntless"> | **SBD-5 Dauntless** | US Navy | Slow and steady, with holes in its brakes, and a bomb that goes where you point. A gunner sits behind you. | One 1,000 lb bomb, small bombs, two machine guns |
+| <img src="website/shots/jet-sb2c.png" width="150" alt="SB2C-1C Helldiver"> | **SB2C-1C Helldiver** | US Navy | The bigger, faster dive bomber that took over from the Dauntless. Heavy in the hands. | Bomb bay for 1,000 lb, two cannons |
+| <img src="website/shots/jet-tbf.png" width="150" alt="TBF-1C Avenger"> | **TBF-1C Avenger** | US Navy | The torpedo bomber. Go in low and slow, aim ahead of the bow, and turn away behind the ship. | Mk 13 torpedo or four 500 lb bombs, two machine guns |
+| <img src="website/shots/jet-zero.png" width="150" alt="A6M Zero"> | **A6M Zero** | Japan | Turns inside everything and flies for hours. No armour, and tanks that burn. | Two cannons, two machine guns, small bombs, drop tank |
+| <img src="website/shots/jet-val.png" width="150" alt="D3A Val"> | **D3A Val** | Japan | Fixed wheels, a very steady dive, and light enough to fight once the bomb is gone. | One 250 kg bomb, small bombs, two machine guns |
+| <img src="website/shots/jet-kate.png" width="150" alt="B5N Kate"> | **B5N Kate** | Japan | Carries the best torpedo of the war, and no gun for the pilot. Go in low and leave low. | Type 91 torpedo or two 250 kg bombs |
 
 ### Taiwan Strait 1998
 
@@ -149,7 +188,7 @@ Linebacker. The Skyhawk, the Intruder and the MiG-17 of 1966 are still here, and
 
 ### Free flight only
 
-These four wait for campaigns of their own. Take them up in free flight over either map.
+These four wait for campaigns of their own. Take them up in free flight over any map.
 
 | | Aircraft | Flies for | What it is like | Weapons |
 |---|---|---|---|---|
@@ -233,7 +272,11 @@ The game is written with [macroquad](https://macroquad.rs). `src/sim.rs` holds t
 
 ## What comes next
 
-Version 1.3 goes to the Solomon Islands in 1943, with a Corsair squadron on an island strip, carrier fighters, dive bombers and torpedo bombers, and a paper chart instead of a moving map. After that come the Gulf War and Korea. Nothing here has a date.
+The Gulf War comes next, and after it Korea, with the last propeller fighters and the first jets. Nothing here has a date.
+
+## Report a problem
+
+Found a bug, or something that does not work in the game, the app or the server? [Open an issue](https://github.com/joelvwebb/pixcs/issues). Say which version you have (it is at the bottom left of the first screen), Windows or Linux, the aircraft and mission, what you did, and what happened. A picture helps.
 
 ## Licence
 

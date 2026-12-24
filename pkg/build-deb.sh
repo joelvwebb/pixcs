@@ -13,6 +13,7 @@ T=$(mktemp -d); trap 'rm -rf "$T"' EXIT; chmod 755 "$T"
 install -Dm755 target/release/pixcs "$T/usr/games/pixcs"
 install -Dm644 pkg/pixcs.desktop "$T/usr/share/applications/pixcs.desktop"
 install -Dm644 pkg/pixcs.png "$T/usr/share/icons/hicolor/256x256/apps/pixcs.png"
+install -Dm644 pkg/pixcs.metainfo.xml "$T/usr/share/metainfo/pixcs.metainfo.xml"
 mkdir -p "$T/DEBIAN" dist
 # -1 is the package revision: raise it when only the package changes, because the game and the server compare the version before it.
 cat > "$T/DEBIAN/control" <<C
@@ -41,9 +42,9 @@ Description: Pixel-art combat flight simulator, alone or with others
   * A complete flight manual, in the menu and in the air
   * PixCS Companion, an app with your switches and map on a phone or tablet
  .
- This version has twenty-seven aircraft, from the A-1H Skyraider and the
- MiG-17 to the F/A-18C Hornet and the Su-33, and three campaigns: Vietnam
- 1966, Vietnam 1972 and Taiwan Strait 1998. It plays offline unless you join
- a server.
+ This version has thirty-seven aircraft, from the F4U Corsair and the Zero
+ to the F/A-18C Hornet and the Su-33, and four campaigns: Solomons 1943,
+ Vietnam 1966, Vietnam 1972 and Taiwan Strait 1998. It plays offline unless
+ you join a server.
 C
 dpkg-deb --root-owner-group --build "$T" "dist/pixcs_${V}_amd64.deb"

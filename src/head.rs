@@ -55,9 +55,9 @@ impl View {
             surface(to, turn, vec3(1., 0.31, -0.373), Vec3::NEG_X, Vec3::Y); plate(0., 0., 1.6, 0.15, 1.); for i in 0..4 { let x = 0.72 + i as f32 * 0.21; draw_rectangle(x, 0.012, 0.19, 0.126, shade(0.4)); for k in 0..3 { draw_circle(x + 0.04 + k as f32 * 0.055, 0.075, 0.014, shade(1.6)) } }
             surface(to, turn, vec3(1., 0.31, -0.373), Vec3::NEG_X, Vec3::NEG_Z); plate(0., 0., 1.6, 0.75, 0.45);
         }
-        // the seat: its back, the head box and the two handles on top
+        // the seat: its back, the head box and the two handles on top, which a seat without rockets does not have
         surface(to, turn, vec3(-0.8, 0., 0.), Vec3::Y, Vec3::NEG_Z); draw_rectangle(-0.36, 0.2, 0.72, 1., shade(0.55)); draw_rectangle(-0.36, 0.2, 0.72, 0.015, shade(1.2)); draw_rectangle(-0.17, -0.1, 0.34, 0.32, shade(0.7)); draw_rectangle(-0.17, -0.1, 0.34, 0.015, shade(1.5)); draw_rectangle(-0.145, -0.06, 0.29, 0.2, Color::new(0.20 * l, 0.23 * l, 0.16 * l, 1.)); draw_rectangle(-0.145, 0.035, 0.29, 0.008, shade(0.4));
-        for s in [-1f32, 1.] { for i in 0..6 { draw_rectangle(s * 0.09 - 0.05 + i as f32 * 0.0167, -0.135, 0.0168, 0.035, if i % 2 == 0 { Color::new(0.85 * l, 0.68 * l, 0.15 * l, 1.) } else { shade(0.2) }) } draw_rectangle(s * 0.27 - 0.025, 0.2, 0.05, 1., shade(0.9)) }
+        for s in [-1f32, 1.] { if !f.jets[0].air().old { for i in 0..6 { draw_rectangle(s * 0.09 - 0.05 + i as f32 * 0.0167, -0.135, 0.0168, 0.035, if i % 2 == 0 { Color::new(0.85 * l, 0.68 * l, 0.15 * l, 1.) } else { shade(0.2) }) } } draw_rectangle(s * 0.27 - 0.025, 0.2, 0.05, 1., shade(0.9)) }
     }
 }
 

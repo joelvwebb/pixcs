@@ -5,31 +5,37 @@ pub const WIRES: [f32; 4] = [55., 67., 79., 91.];   // metres up the angled stri
 /// The Liaoning's: shorter, with a ramp at the bow instead of catapults. art/ground.py builds the ship to the same numbers.
 const RED_WIRES: [f32; 4] = [45., 57., 69., 81.];
 const RED_CATS: [Vec2; 2] = [vec2(11., 46.), vec2(-11., 46.)];
+/// The Essex class of 1943: a straight deck, 263 m long, that ends at both bow corners. Its hydraulic catapults push gently.
+const OLD_CATS: [Vec2; 2] = [vec2(7., 30.), vec2(-7., 30.)];
 const RAMP: f32 = 99.;                              // the ramp begins this far before the middle and ends at the bow
 pub const CATS: [Vec2; 2] = [vec2(13., 62.), vec2(-9., 62.)];      // both bow catapults, where world.glsl paints them
 pub const STROKE: f32 = 94.;
 pub struct Deck { pub red: bool, pub name: &'static str, from: Vec3, pub pos: Vec3, pub moved: Vec3, pub heading: f32, pub speed: f32 }
+/// Straight decks, as in the Pacific.
+pub fn old() -> bool { crate::land::here().pac() }
 fn way(deg: f32) -> Vec2 { let a = deg.to_radians(); vec2(a.sin(), a.cos()) }
 impl Deck {
     pub fn new(name: &'static str, at: Vec2, heading: f32) -> Deck { Deck { red: false, name, from: at.extend(0.), pos: at.extend(0.), moved: Vec3::ZERO, heading, speed: 13. } }
     pub fn red(name: &'static str, at: Vec2, heading: f32) -> Deck { Deck { red: true, ..Deck::new(name, at, heading) } }
-    pub fn cats(&self) -> &'static [Vec2; 2] { if self.red { &RED_CATS } else { &CATS } }
+    pub fn cats(&self) -> &'static [Vec2; 2] { if self.red { &RED_CATS } else if old() { &OLD_CATS } else { &CATS } }
     pub fn wires(&self) -> &'static [f32; 4] { if self.red { &RED_WIRES } else { &WIRES } }
     /// Push of the catapult in m/s2. The ramp has none: the engines do it all.
-    pub fn push(&self) -> f32 { if self.red { 0. } else { 27.5 } }
+    pub fn push(&self) -> f32 { if self.red { 0. } else if old() { 10. } else { 27.5 } }
     /// How far the strip points left of the bow, in degrees, and where it begins.
-    fn strip_at(&self) -> (f32, Vec2) { if self.red { (7., vec2(4., -150.)) } else { (9., vec2(8., -166.)) } }
+    fn strip_at(&self) -> (f32, Vec2) { if self.red { (7., vec2(4., -150.)) } else if old() { (0., vec2(0., -131.)) } else { (9., vec2(8., -166.)) } }
     /// Height above the sea of a place on the deck, and how steeply it climbs towards the bow.
     pub fn high(&self, p: Vec3) -> (f32, f32) { let k = ((self.local(p).y - RAMP) / 53.).clamp(0., 1.); if self.red { (HIGH + 6.6 * k * k, 0.249 * k) } else { (HIGH, 0.) } }
     /// Worked out from the start each time, so that rounding never makes the ship slide away from under a parked jet.
     pub fn sail(&mut self, t: f32) { let p = self.from + self.vel() * t; self.moved = p - self.pos; self.pos = p }
+    /// Count its way from here, for a clock that starts again.
+    pub fn anew(&mut self) { self.from = self.pos }
     pub fn vel(&self) -> Vec3 { way(self.heading).extend(0.) * self.speed }
     /// Metres right of the keel, and forward of the middle.
     pub fn local(&self, p: Vec3) -> Vec2 { let (d, f) = ((p - self.pos).truncate(), way(self.heading)); vec2(d.x * f.y - d.y * f.x, d.dot(f)) }
     pub fn world(&self, q: Vec2) -> Vec3 { let f = way(self.heading); (self.pos.truncate() + vec2(f.y, -f.x) * q.x + f * q.y).extend(HIGH) }
     /// The deck's edge: world.glsl draws the same outline.
     pub fn over(&self, p: Vec3) -> bool {
-        let q = self.local(p); let y = q.y; if self.red { let right = if y < -128. { 24. } else if y < 40. { 36. } else { 36. - 21. * (y - 40.) / 112. }; let left = if y < -110. { 24. } else if y < 60. { 36. } else { 36. - 21. * (y - 60.) / 92. }; return y.abs() < 152. && q.x < right && q.x > -left } let right = if y < -150. { 30. } else if y < 60. { 37. } else { 37. - 21. * (y - 60.) / 106. }; let left = if y < -130. { 28. } else if y < 80. { 42. } else if y < 100. { 42. - (y - 80.) } else { 22. - 6. * (y - 100.) / 66. };
+        let q = self.local(p); let y = q.y; if old() && !self.red { return y.abs() < 131. && q.x.abs() < 15. } if self.red { let right = if y < -128. { 24. } else if y < 40. { 36. } else { 36. - 21. * (y - 40.) / 112. }; let left = if y < -110. { 24. } else if y < 60. { 36. } else { 36. - 21. * (y - 60.) / 92. }; return y.abs() < 152. && q.x < right && q.x > -left } let right = if y < -150. { 30. } else if y < 60. { 37. } else { 37. - 21. * (y - 60.) / 106. }; let left = if y < -130. { 28. } else if y < 80. { 42. } else if y < 100. { 42. - (y - 80.) } else { 22. - 6. * (y - 100.) / 66. };
         y.abs() < 166. && q.x < right && q.x > -left
     }
     /// Metres up the angled strip from the stern, and right of its middle line.

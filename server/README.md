@@ -22,7 +22,7 @@ At home, players can also type the number of the computer, such as `192.168.1.20
 
 ## Scenarios
 
-Choose the scenario on the admin page, save, and press "Restart the server". Each scenario keeps its own war (`war-<name>.json`), so you can go back later. A game set to another scenario is told so when it tries to join. The game and the server must have the same version.
+Choose the scenario on the admin page, save, and press "Restart the server". Each scenario keeps its own war (`war-<name>.json`), so you can go back later. The scenarios are Taiwan 1998, Vietnam 1966, Vietnam 1972 and Solomons 1943. Whoever joins plays the one that is running. A war goes on while nobody is there, unless you switch that off on the admin page. The game and the server must have the same version.
 
 ## Update
 

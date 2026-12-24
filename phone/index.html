@@ -58,7 +58,7 @@ function gate(why){$('#gate').hidden=false;$('#why').textContent=why;}
 $('#gate').onsubmit=async e=>{e.preventDefault();const b=$('#gate button');b.disabled=true;code=$('#code').value;try{const r=await call('/state');if(r.ok){localStorage.code=code;$('#gate').hidden=true;$('#code').blur()}else{code='';gate('That is not the code. Look at the first screen of the game.')}}catch{gate('The game did not answer. Is it running, with the phone link on?')}b.disabled=false};
 async function tick(){
   if(busy||document.hidden||!$('#gate').hidden)return;busy=true;
-  try{const r=await call('/state');if(r.status==403){gate(code?'The code has changed. Type the new one.':$('#why').textContent)}else{const s=await r.json();lost=0;if(s.buttons){S=s;if(B&&S.war!=B.war){B.war=S.war;chart.src='/chart.png?'+S.war;start()}show()}}}
+  try{const r=await call('/state');if(r.status==403){gate(code?'The code has changed. Type the new one.':$('#why').textContent)}else{const s=await r.json();lost=0;if(s.buttons){S=s;if(B&&S.world!=B.world){B.world=S.world;chart.src='/chart.png?'+S.world;start()}show()}}}
   catch{if(++lost>2){const p=$('#say');p.textContent='Lost the game. Trying again.';p.className='lost'}}
   busy=false}
 function show(){
@@ -74,7 +74,7 @@ function mission(){
   const m=$('#mission'),top=m.scrollTop,out=[];const box=(t,...k)=>{const d=el('div',null,'box');d.append(el('h2',t),...k);out.push(d)};
   const a=el('div');a.append(el('p',S.text));if(S.up&&S.goal[1])a.append(el('p',`Done ${S.goal[0]} of ${S.goal[1]}`));a.append(el('p',`${S.clock}, ${S.sky}`));box(S.title||'Mission',a);
   if(S.up){const d=el('div',null,'dials');for(const [n,v,u] of S.dials){const c=el('div',n);c.append(el('b',n=='Heading'?String(v).padStart(3,'0'):v.toLocaleString('en-US')+(u?' '+u:'')));d.append(c)}
-    const [n,b,k]=S.steer,c=el('div','Steer to '+n,'wide');c.append(el('b',String(b).padStart(3,'0')+', '+k.toFixed(k<10?1:0)+' nm'));d.append(c);box(S.jet,d);
+    const [n,b,k]=S.steer,c=el('div','Steer to '+n,'wide');c.append(el('b',String(b).padStart(3,'0')+', '+k.toFixed(k<10?1:0)+' nm'));d.append(c);if(S.trail&&S.trail[2])d.append(el('div',S.trail[2],'wide'));box(S.jet,d);
     if(S.radio.length){const u=el('ul');S.radio.forEach(r=>u.append(el('li',r)));box('Radio',u)}}
   if(S.war){const w=S.war,d=el('div');for(const [n,k,ours] of w.bars){const g=el('div',null,'gauge'+(ours?' ours':'')),i=el('i');i.style.width=k*100+'%';g.append(i);d.append(el('div',n),g)}d.append(el('div','Jets in the squadron: '+w.jets));box('The war',d);
     const t=el('ul');for(const [n,p,l,on] of w.tasks){const r=el('li',null,'row'+(on?' pick':''));r.append(el('span',n+', '+p),el('span',l?`${l/60|0}h ${String(l%60).padStart(2,'0')}m left`:''));t.append(r)}box('Tasks',t);
@@ -93,7 +93,8 @@ function map(){
   const names=[];for(const [p,n,hd,ours] of B.bases){const [x,y]=at(p),a=hd*Math.PI/180,k=Math.max(6,zoom/900);cx.strokeStyle=ours!=!!(S&&S.red)?'#efeadb':'#ff5c40';cx.lineWidth=2;cx.beginPath();cx.moveTo(x-Math.sin(a)*k,y+Math.cos(a)*k);cx.lineTo(x+Math.sin(a)*k,y-Math.cos(a)*k);cx.stroke();names.push([n,x,y,cx.strokeStyle])}
   if(S){let f=at(S.me[0]);for(const [p,n,live] of S.route){const t=at(p);cx.strokeStyle=live?'#ffbe48':'#efeadb90';cx.setLineDash(live?[]:[6,5]);cx.beginPath();cx.moveTo(...f);cx.lineTo(...t);cx.stroke();cx.setLineDash([]);f=t;cx.save();cx.translate(...t);cx.rotate(Math.PI/4);cx.fillStyle='#14161d';cx.fillRect(-6,-6,12,12);cx.strokeRect(-6,-6,12,12);cx.restore();names.unshift([n,...t,live?'#ffbe48':'#efeadb'])}
     for(const [p,k,n,hd] of S.marks){const [x,y]=at(p);if(x<-9||y<-9||x>w+9||y>h+9)continue;cx.fillStyle=cx.strokeStyle=TONE[k];if(hd!=null){dart(x,y,hd,6)}else if(k=='tanker'){cx.beginPath();cx.arc(x,y,5,0,7);cx.stroke()}else if(k=='deck')cx.fillRect(x-3,y-6,6,12);else cx.fillRect(x-3,y-3,6,6);if(k=='deck'||k=='tanker'||zoom>9000||k=='pal')names.push([n,x,y,TONE[k]])}
-    const [x,y]=at(S.me[0]);cx.fillStyle='#8eff96';dart(x,y,S.me[1],11);taken.push([x-11,y-11,22,22])}
+    const [x,y]=at(S.me[0]);if(S.trail){const [ps,r]=S.trail;cx.strokeStyle=cx.fillStyle='#ffbe48';cx.lineWidth=2;cx.setLineDash([2,5]);cx.beginPath();ps.forEach((p,i)=>cx[i?'lineTo':'moveTo'](...at(p)));cx.lineTo(x,y);cx.stroke();for(const p of ps.slice(1)){const [a,b]=at(p);cx.beginPath();cx.arc(a,b,3,0,7);cx.fill()}cx.beginPath();cx.arc(x,y,Math.max(8,r*zoom),0,7);cx.stroke();cx.setLineDash([]);cx.beginPath();cx.moveTo(x-8,y);cx.lineTo(x+8,y);cx.moveTo(x,y-8);cx.lineTo(x,y+8);cx.stroke()}
+    else{cx.fillStyle='#8eff96';dart(x,y,S.me[1],11)}taken.push([x-11,y-11,22,22])}
   for(const [p,n] of B.cities)if(zoom>2500)names.push([n,...at(p),'#f0c890']);names.forEach(n=>tag(...n))}
 function dart(x,y,hd,k){const a=hd*Math.PI/180,s=Math.sin(a),c=-Math.cos(a);cx.beginPath();cx.moveTo(x+s*k,y+c*k);cx.lineTo(x-s*k*.7-c*k*.6,y-c*k*.7+s*k*.6);cx.lineTo(x-s*k*.7+c*k*.6,y-c*k*.7-s*k*.6);cx.fill()}
 const scale=(k,x,y)=>{const z=Math.min(40000,Math.max(500,zoom*k)),w=cv.clientWidth/2,h=cv.clientHeight/2;if(!follow){mid[0]+=(x-w)*(1/zoom-1/z);mid[1]+=(y-h)*(1/zoom-1/z)}zoom=z;map()};

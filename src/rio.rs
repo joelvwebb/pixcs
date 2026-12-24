@@ -5,9 +5,11 @@ use macroquad::math::{Vec3, Vec3Swizzles};
 
 /// What a crew remembers between two words. `lock` and `mark` are the last ones spoken about.
 #[derive(Default, Clone)]
-pub struct Rio { pub open: bool, pub decoys: bool, pub hush: bool, next: f32, lock: Option<usize>, mark: Option<usize>, since: f32, ready: bool, pub(crate) stores: u32, active: bool, six: f32, fuel: u8, checks: bool, ball: bool, ridge: f32 }
+pub struct Rio { pub open: bool, pub decoys: bool, pub hush: bool, next: f32, lock: Option<usize>, mark: Option<usize>, since: f32, ready: bool, pub(crate) stores: u32, active: bool, six: f32, fuel: u8, checks: bool, ball: bool, ridge: f32, step: usize }
+/// Feet above the ground, and what the gunner calls out in a dive.
+const DIVE: [(u32, &str); 7] = [(8000, "eight thousand."), (6000, "six thousand."), (5000, "five."), (4000, "four."), (3000, "three. Stand by!"), (2000, "two thousand. Drop!"), (1300, "pull out! Pull out!")];
 /// Who talks, if anyone does.
-pub fn mate(make: usize) -> Option<&'static str> { match crate::sim::base(make) { 5 => Some("RIO"), 10 | 15 => Some("WSO"), 13 => Some("BN"), _ => None } }
+pub fn mate(make: usize) -> Option<&'static str> { match crate::sim::base(make) { 5 => Some("RIO"), 10 | 15 => Some("WSO"), 13 => Some("BN"), 30..=32 | 35 | 36 => Some("Gunner"), _ => None } }
 
 impl Fight {
     /// Degrees right of the nose, seen on the map.
@@ -26,7 +28,7 @@ impl Fight {
 
     /// What can be asked, once the menu is open.
     pub(crate) fn asks(&self) -> Vec<(Call, String)> {
-        let mut v = vec![]; let mut add = |c, s: &str| v.push((c, s.to_string()));
+        let mut v = vec![]; let mut add = |c, s: &str| v.push((c, s.to_string())); if mate(self.jets[0].make()) == Some("Gunner") { add(Call::Picture, "What do you see?"); add(Call::Six, "Check six"); add(Call::Home, "Fuel, and the way home"); add(Call::Hush, if self.rio.hush { "Talk to me again" } else { "Only the important things" }); return v }
         if crate::sim::base(self.jets[0].make()) == 13 { add(Call::Mark, "Find me a target") } else { add(Call::Near, "Lock the nearest"); }
         add(Call::Picture, "What do you see?"); add(Call::Six, "Check six"); add(Call::Weapon, "Next weapon"); add(Call::Jam, if self.jets[0].jam { "Jammer off" } else { "Jammer on" }); add(Call::Decoys, if self.rio.decoys { "I work chaff and flares" } else { "You work chaff and flares" });
         add(Call::Home, "Fuel, and the way home"); add(Call::Hush, if self.rio.hush { "Talk to me again" } else { "Only the important things" }); v
@@ -35,12 +37,13 @@ impl Fight {
         let make = crate::sim::base(self.jets[0].make()); let s = match c {
             Call::Near => { let v = self.seen(); match v.iter().find(|i| self.on_radar(**i)) { Some(i) => { let i = *i; (self.lock, self.rio.lock) = (Some(i), Some(i)); if self.mode != Mode::Air { self.set_mode(Mode::Air) } format!("locked, {}.", self.contact(i)) } None => "nothing on the radar. Turn us towards them.".into() } }
             Call::Mark => { let had = self.mark; if self.mode != Mode::Ground { self.set_mode(Mode::Ground) } if self.mark.is_none() || self.mark == had { self.next_target() } self.rio.mark = self.mark; match self.mark { Some(m) => self.found(m), None => "nothing ahead of us. Try another heading.".into() } }
+            Call::Picture if mate(make) == Some("Gunner") => { let v = self.seen(); match v.first() { None => "nobody up here but us.".into(), Some(i) => { let e = &self.jets[*i]; format!("{}{}, {}, {}.", if v.len() > 1 { format!("{} of them. Nearest: ", v.len()) } else { String::new() }, e.called(), self.clock_of(e.pos), self.far(e.pos)) } } }
             Call::Picture => { let v = self.seen(); let ground = if make == 13 { self.marks().len() } else { 0 }; let mut s = match v.len() { 0 => "picture is clean".to_string(), 1 => format!("one contact, {}", self.contact(v[0])), n => format!("{n} contacts, nearest {}", self.contact(v[0])) }; if ground > 0 { s += &format!(". On the ground, {ground} targets ahead") } s + "." }
             Call::Six => match self.chaser() { Some(i) => { let p = self.jets[i].pos; format!("bandit, {}, {}. {}!", self.clock_of(p), self.far(p), self.turn(p, false)) } None => "six is clear.".into() },
             Call::Weapon => { self.next_weapon(); let k = self.arm as usize; if self.arm == Arm::Gun { format!("{}, {:.0} rounds.", store(0, make).0, self.jets[0].rounds) } else { format!("{}, {} left.", store(k, make).0, self.jets[0].stores[k]) } }
             Call::Jam => { let j = &mut self.jets[0]; j.jam = !j.jam; if j.jam { "music is on." } else { "music is off." }.into() }
             Call::Decoys => { self.rio.decoys = !self.rio.decoys; if self.rio.decoys { "I have the chaff and flares. You just fly." } else { "chaff and flares are yours." }.into() }
-            Call::Home => { let naval = self.jets[0].naval(); if self.way != 1 && self.way != 2 { self.way = if naval && self.jets[0].pos.distance(self.steer_to(2).1) < self.jets[0].pos.distance(self.steer_to(1).1) { 2 } else { 1 } } let (_, p, name) = self.steer_to(self.way); let d = p - self.jets[0].pos; let j = &self.jets[0]; format!("{:.0} hundred pounds, {:.0} percent. {name} is {:03.0}, {}.", j.fuel * 0.022046, j.fuel / j.full() * 100., d.x.atan2(d.y).to_degrees().rem_euclid(360.), self.far(p)) }
+            Call::Home => { let naval = self.afloat(); if self.way != 1 && self.way != 2 { self.way = if naval && self.jets[0].pos.distance(self.steer_to(2).1) < self.jets[0].pos.distance(self.steer_to(1).1) { 2 } else { 1 } } if self.lost() { let (_, _, name) = self.steer_to(self.way); let d = self.onward().1; let j = &self.jets[0]; let s = format!("fuel {:.0} percent. By my plot, {name} is about {:03.0}, {:.0} miles.", j.fuel / j.full() * 100., (d.x.atan2(d.y).to_degrees() / 10.).round().rem_euclid(36.) * 10., (d.length() / NM).round()); return self.mutter(s) } let (_, p, name) = self.steer_to(self.way); let d = p - self.jets[0].pos; let j = &self.jets[0]; format!("{:.0} hundred pounds, {:.0} percent. {name} is {:03.0}, {}.", j.fuel * 0.022046, j.fuel / j.full() * 100., d.x.atan2(d.y).to_degrees().rem_euclid(360.), self.far(p)) }
             Call::Hush => { self.rio.hush = !self.rio.hush; if self.rio.hush { "I will keep it short." } else { "talking." }.into() }
             _ => return };
         self.mutter(s)
@@ -55,6 +58,8 @@ impl Fight {
         let make = crate::sim::base(self.jets[0].make()); if mate(make).is_none() || self.jets[0].dead || self.seat.is_some() || self.over.is_some() || self.t < self.rio.next { return } if self.jets[0].ground { let Rio { decoys, hush, .. } = self.rio; self.rio = Rio { decoys, hush, open: self.rio.open, ..Rio::default() }; return } let quiet = self.rio.hush; let me = &self.jets[0]; let t = self.t; let low = me.pos.z - self.land.height(me.pos.x, me.pos.y);
         if t > self.rio.six { self.rio.six = t + 1.; if let Some(i) = self.chaser() { self.rio.six = t + 14.; let p = self.jets[i].pos; let s = format!("check six! Bandit, {}, {}. {}!", self.clock_of(p), self.far(p), self.turn(p, false)); return self.mutter(s) } }
         let part = me.fuel / me.full(); let level = if part < 0.14 { 2 } else { (part < 0.32) as u8 }; if level > self.rio.fuel { self.rio.fuel = level; return self.mutter(if level == 2 { "bingo fuel. We go home now." } else { "joker fuel. Finish up here." }.into()) } if level == 0 { self.rio.fuel = 0 }
+        if mate(make) == Some("Gunner") {       // the pilot looks through the sight, so the gunner reads the altimeter aloud
+            if me.vel.z > me.speed() * -0.5 { self.rio.step = 0; return } let n = DIVE.iter().filter(|s| low * FT < s.0 as f32).count(); if n <= self.rio.step { return } let first = self.rio.step == 0; self.rio.step = n; if first && low * FT < DIVE[n - 1].0 as f32 - 500. { return } self.mutter(DIVE[n - 1].1.into()); self.rio.next = self.t + 0.4; return }
         // the bombardier watches the ground ahead on his radar when it is dark or thick
         if make == 13 && me.gear_at < 0.5 && t > self.rio.ridge { self.rio.ridge = t + 0.5; let p = me.pos + me.vel * 9.; if self.land.top(p.x, p.y) + 60. > p.z && me.vel.length() > 80. && low < 1500. { self.rio.ridge = t + 9.; return self.mutter("terrain ahead. Pull up!".into()) } }
         let k = self.arm as usize; let left = me.stores.iter().enumerate().filter(|(k, _)| *k != 8).map(|q| q.1).sum::<u32>(); let shot = left < self.rio.stores; self.rio.stores = left;

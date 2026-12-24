@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Lets the Software app list the game and uninstall it. The file name must match the id. -->
+<component type="desktop-application">
+  <id>pixcs</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <name>PixCS</name>
+  <summary>Pixel-art combat flight simulator, alone or with others</summary>
+  <description>
+    <p>PixCS, the Pixel Combat Simulator, puts you in the cockpit of a fighter in a war that carries on around you. The aircraft and their systems are realistic enough to be worth learning, and simple enough to enjoy on the first evening.</p>
+  </description>
+  <launchable type="desktop-id">pixcs.desktop</launchable>
+  <icon type="stock">pixcs</icon>
+  <categories>
+    <category>Game</category>
+    <category>Simulation</category>
+  </categories>
+</component>

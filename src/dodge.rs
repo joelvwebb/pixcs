@@ -29,7 +29,7 @@ impl Fight {
     pub(crate) fn alarm(&mut self, dt: f32) {
         if self.role == Role::Host || self.jets[0].dead || self.jets[0].ground || self.seat.is_some() || self.over.is_some() { self.alarm = Alarm::default(); return }
         let near = self.shot(); let n = if near.is_some() { self.missiles.iter().filter(|m| m.target == Some(0) && m.enemy != self.jets[0].enemy).count() } else { 0 }; let hp = self.jets[0].hp; let was = self.alarm.clone(); if was.count == 0 && n == 0 { return }
-        let who = mate(self.jets[0].make()).map(String::from).or_else(|| { let me = &self.jets[0]; self.friends().map(|i| &self.jets[i]).find(|j| j.boss == 0 && j.lead.is_some() && j.pos.distance(me.pos) < 7000.).map(|j| crate::wing::NAMES[j.lead.unwrap().min(2)].into()) });
+        let who = mate(self.jets[0].make()).map(String::from).or_else(|| { let me = &self.jets[0]; self.friends().map(|i| &self.jets[i]).find(|j| j.boss == 0 && j.lead.is_some() && j.pos.distance(me.pos) < 7000.).map(|j| crate::wing::NAMES[j.lead.unwrap().min(crate::wing::WING)].into()) });
         let Some(s) = near else { self.alarm.clear += dt; if self.alarm.clear > 0.6 { self.alarm = Alarm::default(); if hp >= was.hp { let t = if self.jets[0].hp < 50. { "That one missed. You are smoking, go home." } else { "You beat it. Find your speed again." }; match who { Some(w) => self.say(&format!("{w}: {t}")), None => self.say("Missile is gone.") } } } return };
         self.alarm.clear = 0.; if was.count == 0 { self.alarm.hp = hp } self.alarm.count = n; let Some(who) = who else { return };
         if n > was.count { self.alarm.last = s.secs < 3.5; let t = format!("{who}: {}! {}! {}!", if s.radar { "Missile" } else { "Heat missile" }, self.clock_of(s.pos), self.turn(s.pos, s.radar)); self.say(&t) }
