@@ -220,6 +220,7 @@ An Android app puts the switches, the moving map, the mission and the flight man
 |---|---|---|
 | Windows | 64-bit Windows 10 or 11 | [Download](https://pixcs.joelvwebb.com/download.html) the one file and open it. Windows may warn you, because the file has no paid signature: choose More info, then Run anyway |
 | Linux | 64-bit Ubuntu 22.04, Linux Mint 21, Zorin OS 17, Debian 12 or newer | [Download](https://pixcs.joelvwebb.com/download.html) the `.deb` file and open it |
+| Linux with Snap (new, still being tested) | 64-bit Ubuntu or another system with Snap | [Download](https://pixcs.joelvwebb.com/download.html) the `.snap` file and follow [these steps](https://pixcs.joelvwebb.com/setup.html#snap). To build it yourself, see [pkg/SNAP.md](pkg/SNAP.md) |
 
 For your first flight, choose Single missions, then First flight. The game tells you what to do, step by step.
 

@@ -18,11 +18,11 @@ mkdir -p "$T/DEBIAN" dist
 # -1 is the package revision: raise it when only the package changes, because the game and the server compare the version before it.
 cat > "$T/DEBIAN/control" <<C
 Package: pixcs
-Version: $V-1
+Version: $V-3
 Architecture: amd64
 Maintainer: PixCS developers <noreply@localhost>
 Installed-Size: $(du -sk "$T/usr" | cut -f1)
-Depends: libc6 (>= $(objdump -T target/release/pixcs | grep -o 'GLIBC_[0-9.]*' | sed 's/GLIBC_//' | sort -V | tail -1)), libgl1, libx11-6, libxi6, libxkbcommon0, libasound2 | libasound2t64, libssl3t64 | libssl3
+Depends: libc6 (>= $(objdump -T target/release/pixcs | grep -v ' w ' | grep -o 'GLIBC_[0-9.]*' | sed 's/GLIBC_//' | sort -V | tail -1)), libgl1, libx11-6, libxi6, libxkbcommon0, libasound2 | libasound2t64, libssl3t64 | libssl3
 Section: games
 Priority: optional
 Description: Pixel-art combat flight simulator, alone or with others
