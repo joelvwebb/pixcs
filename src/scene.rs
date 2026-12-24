@@ -1,0 +1,94 @@
+//! Solid things on the graphics chip: every model once, and a list of places for each picture. Also the houses and trees that stand on the land near by.
+//! The noise and the plots are those of common.glsl and world.glsl, so that what is painted far off is what stands there close up.
+use crate::land::{Base, Land, RANGE};
+use macroquad::miniquad::*;
+use macroquad::prelude::{vec2, vec3, Vec2, Vec3, Vec4};
+use std::collections::HashMap;
+
+#[derive(serde::Deserialize)] struct Face { m: String, #[serde(default)] t: String, p: Vec<[f32; 3]>, c: Option<[f32; 3]> }
+#[derive(serde::Deserialize)] struct Models { ramps: HashMap<String, Vec<[f32; 3]>>, models: HashMap<String, Vec<Face>> }
+const PATTERNS: [&str; 27] = ["", "win", "shop", "sign", "tiles", "rib", "conc", "brick", "balcony", "tower", "panes", "board", "cloth", "door", "camo", "panel", "track", "bags", "drum", "plate", "ports", "bridge", "deck", "pad", "leaf", "skin", "canopy"];
+#[repr(C)] #[derive(Clone, Copy)] struct Corner { at: [f32; 3], n: [f32; 3], look: [f32; 2] }
+/// Where one copy stands, relative to the eye: its three axes with what it is, a number for its looks and how much haze it takes, then its place and the ground under its shadow.
+#[repr(C)] #[derive(Clone, Copy)] pub struct Copy1 { x: Vec4, y: Vec4, z: Vec4, at: Vec4 }
+#[repr(C)] #[derive(Clone, Copy)] pub struct Common { pub eye: [f32; 4], pub fwd: [f32; 4], pub right: [f32; 4], pub up: [f32; 4], pub sun: [f32; 4], pub air: [f32; 4], pub grid: [f32; 4] }
+#[derive(Clone, Copy, PartialEq)] pub enum Kind { Plain = 0, Lit = 1, Flame = 2, Shadow = 3 }
+struct Stand { name: usize, at: Vec3, x: Vec2, size: Vec3, seed: f32 }
+struct Mesh { from: i32, n: i32, places: BufferId, room: usize, shadows: BufferId, dark_room: usize, list: Vec<Copy1>, dark: Vec<Copy1> }
+pub struct Scene { corners: BufferId, order: BufferId, ramps: TextureId, solid: Pipeline, shade: Pipeline, names: HashMap<String, usize>, meshes: Vec<Mesh>, plots: HashMap<(i32, i32), Vec<Stand>> }
+
+fn h2(p: Vec2) -> f32 { let f = |v: f32| v - v.floor(); let mut q = vec3(f(p.x * 0.1031), f(p.y * 0.1031), f(p.x * 0.1031)); q += q.dot(vec3(q.y, q.z, q.x) + 33.33); f((q.x + q.y) * q.z) }
+fn vn(p: Vec2) -> f32 { let i = p.floor(); let f = p - i; let f = f * f * (Vec2::splat(3.) - 2. * f); let m = |a: f32, b: f32, k: f32| a + (b - a) * k; m(m(h2(i), h2(i + vec2(1., 0.)), f.x), m(h2(i + vec2(0., 1.)), h2(i + vec2(1., 1.)), f.x), f.y) }
+fn fbm(p: Vec2) -> f32 { vn(p) * 0.6 + vn(p * 2.1 + 17.) * 0.4 }
+/// The country's own grid of lanes, which bends gently: see `ground` in world.glsl.
+fn lanes(p: Vec2) -> Vec2 { vec2(p.x * 0.94 + p.y * 0.34, -p.x * 0.34 + p.y * 0.94) + (vec2(vn(p / 900. + 40.), vn(p / 900. + 90.)) - 0.5) * 420. }
+const PLOT: f32 = 270.;
+/// Houses and trees are worked out this far from the eye. Beyond it they are painted on the ground.
+const NEAR: f32 = 1650.;
+/// What stands on one square of land. The same square always gives the same.
+fn plot(land: &Land, key: (i32, i32), names: &HashMap<String, usize>) -> Vec<Stand> {
+    let from = vec2(key.0 as f32, key.1 as f32) * PLOT; let mut v = vec![]; let mut put = |name: &str, p: Vec2, turn: f32, size: Vec3, seed: f32| { let l = land.look(p.x, p.y); if l.2 > 25. { v.push(Stand { name: names[name], at: p.extend(l.0), x: Vec2::from_angle(turn), size, seed }) } };
+    let clear = |p: Vec2| { let b = Base::near(p.extend(0.)); let q = b.local(p.extend(0.)); (q.x.abs() > 440. || q.y.abs() > 1760.) && p.distance(vec2(RANGE.0, RANGE.1)) > 470. && (p.x.abs() > 13000. || (p.y - crate::land::road(p.x)).abs() > 15.) };
+    let town = |p: Vec2| land.town(p.x, p.y) - (fbm(p / 700.) - 0.5) * 0.2;
+    for n in 0..100 { let i = (from / 27.).round() + vec2((n % 10) as f32, (n / 10) as f32); let p = (i + 0.52) * 27.; let dense = town(p); if dense < 0.5 || !clear(p) { continue }
+        let (g, b) = (vec2(i.x.rem_euclid(4.), i.y.rem_euclid(3.)), vec2((i.x / 4.).floor(), (i.y / 3.).floor())); let r = h2(i + 7.); let kind = (r * 37.).fract(); let p = p + vec2(if g.x < 0.5 { 3. } else { 0. }, if g.y < 0.5 { 2.5 } else { 0. }); let turn = [0., std::f32::consts::PI][(h2(i + 55.) > 0.5) as usize];
+        if h2(b + 3.) > 0.93 { for k in 0..3 { let q = vec2(h2(i + 81. + k as f32), h2(i + 91. + k as f32)); put(["oak", "camphor", "palm"][k], p + (q - 0.5) * 22., q.x * 6., Vec3::splat(0.7 + q.y * 0.4), q.x) } continue }
+        if r <= 0.12 { if r > 0.05 { put("camphor", p, r * 60., Vec3::splat(0.8), r) } continue } let tall = 0.8 + ((dense - 0.6) * 2.).clamp(0., 0.8) + h2(i + 23.) * 0.3;
+        let (name, size) = if kind < 0.38 { ("house", vec3(0.95, 1.05, 1.)) } else if kind < 0.72 { ("flat", vec3(0.98, 1., tall)) } else if kind < 0.88 { ("shed", vec3(0.8, 1., 1.)) } else if dense > 0.72 { ("flats", vec3(0.95, 1., tall)) } else if kind < 0.89 { ("temple", vec3(0.8, 0.8, 0.9)) } else { ("flat", vec3(0.98, 1., tall)) }; put(name, p, turn, size, r); if kind < 0.3 { put("bush", p + vec2(-9., 9.), 0., Vec3::ONE, r) }
+    }
+    // country lanes: rows of trees, and a farm where two lanes meet
+    let mut farms = vec![]; for n in 0..441 { let p = from + vec2((n % 21) as f32, (n / 21) as f32) * 13. + 0.5; if p.x >= from.x + PLOT || p.y >= from.y + PLOT { continue } let q = lanes(p); let b = vec2((q.x / 320.).floor(), (q.y / 300.).floor()); let e = q - b * vec2(320., 300.); let lane = e.x.min(320. - e.x).min(e.y).min(300. - e.y); if lane > 45. || town(p) > 0.47 || !clear(p) { continue } let l = land.look(p.x, p.y); if l.1 > 0. || l.0 > 260. || land.hills(p.x, p.y) > 0.05 { continue }
+        let r = h2(b + 2.); if e.x > 14. && e.x < 40. && e.y > 14. && e.y < 40. && r > 0.45 { if !farms.contains(&b.as_ivec2()) { farms.push(b.as_ivec2()); put(if r > 0.62 { "farm" } else { "house" }, p, -0.347, Vec3::ONE, r); for (k, d) in [vec2(-15., -9.), vec2(16., -8.), vec2(-14., 12.)].into_iter().enumerate() { put(["bamboo", "camphor", "palm"][k], p + d, r * 20., Vec3::splat(0.9), r) } } }
+        else if lane < 13. && lane > 4. { let row = h2(b + if e.x < 13. { 40. } else if e.y < 13. { 60. } else { 80. }); let id = h2((q / 13.).floor() + 11.); if row > 0.5 && id > 0.35 { put(if row > 0.86 { "palm" } else if row > 0.74 { "bamboo" } else if id > 0.7 { "camphor" } else { "oak" }, p, id * 40., Vec3::splat(0.6 + id * 0.45), (id * 7.).fract()) } else if id > 0.25 && id < 0.35 { put("bush", p, id * 90., Vec3::ONE, (id * 9.).fract()) } }
+    }
+    v
+}
+
+impl Scene {
+    pub fn new(ctx: &mut dyn RenderingBackend) -> Scene {
+        let all: Models = serde_json::from_str(include_str!("../assets/models.json")).expect("models.json"); let mut rows: Vec<&String> = all.ramps.keys().collect(); rows.sort(); assert!(rows.len() <= 128); let mut dots = vec![255u8; 8 * 128 * 4]; for (r, k) in rows.iter().enumerate() { for (i, c) in all.ramps[*k].iter().enumerate() { for q in 0..3 { dots[(r * 8 + i) * 4 + q] = c[q] as u8 } } }
+        let ramps = ctx.new_texture_from_data_and_format(&dots, TextureParams { width: 8, height: 128, min_filter: FilterMode::Nearest, mag_filter: FilterMode::Nearest, ..Default::default() });
+        let (mut corners, mut order, mut names, mut meshes): (Vec<Corner>, Vec<u32>, _, _) = (vec![], vec![], HashMap::new(), vec![]); let mut list: Vec<_> = all.models.iter().collect(); list.sort_by_key(|q| q.0);
+        for (name, faces) in list {
+            // faces that meet at a shallow angle share their light, so round things look round
+            let flat: Vec<Vec3> = faces.iter().map(|f| { let p: Vec<Vec3> = f.p.iter().map(|q| Vec3::from(*q)).collect(); (1..p.len() - 1).map(|i| (p[i] - p[0]).cross(p[i + 1] - p[0])).fold(Vec3::ZERO, |a, b| a + b).normalize_or(Vec3::Z) }).collect(); let spot = |p: &[f32; 3]| p.map(|v| (v * 200.).round() as i32); let mut meet: HashMap<([i32; 3], &str), Vec<usize>> = HashMap::new(); for (i, f) in faces.iter().enumerate() { for p in &f.p { meet.entry((spot(p), f.m.as_str())).or_default().push(i) } }
+            let from = order.len();
+            for (i, f) in faces.iter().enumerate() { let first = corners.len() as u32; let row = rows.iter().position(|r| **r == f.m).unwrap() as f32; let pat = PATTERNS.iter().position(|t| *t == f.t).unwrap_or_else(|| panic!("pattern {}", f.t)) as f32;
+                for p in &f.p { let at = Vec3::from(*p); let n = match f.c { Some(c) => at - Vec3::from(c), None => meet[&(spot(p), f.m.as_str())].iter().map(|k| flat[*k]).filter(|n| n.dot(flat[i]).abs() > 0.74).fold(Vec3::ZERO, |a, n| a + n * n.dot(flat[i]).signum()) }.normalize_or(flat[i]); corners.push(Corner { at: *p, n: n.into(), look: [row, pat] }) }
+                for k in 1..f.p.len() as u32 - 1 { order.extend([first, first + k, first + k + 1]) } }
+            names.insert(name.clone(), meshes.len()); let mut empty = || ctx.new_buffer(BufferType::VertexBuffer, BufferUsage::Stream, BufferSource::empty::<Copy1>(1)); meshes.push(Mesh { from: from as i32, n: (order.len() - from) as i32, places: empty(), room: 1, shadows: empty(), dark_room: 1, list: vec![], dark: vec![] })
+        }
+        let common = include_str!("common.glsl"); let body = include_str!("solid.glsl"); let (vertex, fragment) = (format!("{}#define VERTEX\n{body}", common), format!("{common}{body}")); let four = |n: &str| UniformDesc::new(n, UniformType::Float4);
+        let shader = ctx.new_shader(ShaderSource::Glsl { vertex: &vertex, fragment: &fragment }, ShaderMeta { images: vec!["Ramps".into()], uniforms: UniformBlockLayout { uniforms: ["Eye", "Fwd", "Right", "Up", "Sun", "Air", "Grid"].map(four).to_vec() } }).expect("solid shader");
+        let layout = [BufferLayout::default(), BufferLayout { step_func: VertexStep::PerInstance, ..Default::default() }]; let at = VertexAttribute::with_buffer; let parts = [at("position", VertexFormat::Float3, 0), at("normal", VertexFormat::Float3, 0), at("look", VertexFormat::Float2, 0), at("ax", VertexFormat::Float4, 1), at("ay", VertexFormat::Float4, 1), at("az", VertexFormat::Float4, 1), at("at", VertexFormat::Float4, 1)];
+        let solid = ctx.new_pipeline(&layout, &parts, shader, PipelineParams { depth_test: Comparison::LessOrEqual, depth_write: true, ..Default::default() }); let mix = BlendState::new(Equation::Add, BlendFactor::Value(BlendValue::SourceAlpha), BlendFactor::OneMinusValue(BlendValue::SourceAlpha)); let shade = ctx.new_pipeline(&layout, &parts, shader, PipelineParams { depth_test: Comparison::Less, depth_write: true, color_blend: Some(mix), alpha_blend: Some(BlendState::new(Equation::Add, BlendFactor::Zero, BlendFactor::One)), ..Default::default() });
+        Scene { corners: ctx.new_buffer(BufferType::VertexBuffer, BufferUsage::Immutable, BufferSource::slice(&corners)), order: ctx.new_buffer(BufferType::IndexBuffer, BufferUsage::Immutable, BufferSource::slice(&order)), ramps, solid, shade, names, meshes, plots: HashMap::new() }
+    }
+    /// One more thing in the next picture. `at` is relative to the eye; `floor` is the height of the ground under it, if it throws a shadow there.
+    pub fn put(&mut self, name: &str, at: Vec3, (x, y, z): (Vec3, Vec3, Vec3), kind: Kind, seed: f32, haze: f32, floor: Option<f32>) { let m = &mut self.meshes[self.names[name]]; let c = Copy1 { x: x.extend(kind as u8 as f32), y: y.extend(seed), z: z.extend(haze), at: at.extend(0.) }; m.list.push(c); if let Some(f) = floor { m.dark.push(Copy1 { x: x.extend(Kind::Shadow as u8 as f32), at: at.extend(f), ..c }) } }
+    /// Houses and trees round the eye. A few new squares of land for each picture, the nearest first.
+    pub fn stand(&mut self, land: &Land, eye: Vec3, look: Vec3, near: f32) {
+        let near = near * NEAR; if eye.z - land.height(eye.x, eye.y) > near { return } let me = (eye.truncate() / PLOT).floor().as_ivec2(); let r = (near / PLOT).ceil() as i32; let far = |k: &(i32, i32)| ((vec2(k.0 as f32, k.1 as f32) + 0.5) * PLOT).distance(eye.truncate());
+        if self.plots.len() > 700 { self.plots.retain(|k, _| far(k) < near * 1.6) } let mut want: Vec<(i32, i32)> = (-r..=r).flat_map(|x| (-r..=r).map(move |y| (me.x + x, me.y + y))).filter(|k| far(k) < near + PLOT * 0.7).collect(); want.sort_by(|a, b| far(a).total_cmp(&far(b)));
+        for k in want.iter().filter(|k| !self.plots.contains_key(*k)).take(if self.plots.is_empty() { 999 } else { 4 }).copied().collect::<Vec<_>>() { let v = plot(land, k, &self.names); self.plots.insert(k, v); }
+        for k in want { let Some(v) = self.plots.get(&k) else { continue }; let mid = ((vec2(k.0 as f32, k.1 as f32) + 0.5) * PLOT).extend(v.first().map_or(0., |s| s.at.z)) - eye; if mid.dot(look) < mid.length() * 0.45 - PLOT * 1.1 { continue }
+            for s in v { let at = s.at - eye; let d = at.length(); if d > near || d > 700. && s.size.x < 0.62 { continue } let (x, y) = (s.x.extend(0.) * s.size.x, s.x.perp().extend(0.) * s.size.y); let z = Vec3::Z * s.size.z; let m = &mut self.meshes[s.name]; let c = Copy1 { x: x.extend(Kind::Lit as u8 as f32), y: y.extend(s.seed), z: z.extend(1.), at: at.extend(0.) }; m.list.push(c); if d < near * 0.75 { m.dark.push(Copy1 { x: x.extend(Kind::Shadow as u8 as f32), at: at.extend(at.z), ..c }) } } }
+    }
+    /// Draw all that was put, then forget it. Runs inside no other pass.
+    pub fn draw(&mut self, ctx: &mut dyn RenderingBackend, onto: RenderPass, common: &Common) {
+        ctx.begin_pass(Some(onto), PassAction::Nothing);
+        for dark in [false, true] { ctx.apply_pipeline(if dark { &self.shade } else { &self.solid }); for m in &mut self.meshes { let (list, buffer, room) = if dark { (&mut m.dark, &mut m.shadows, &mut m.dark_room) } else { (&mut m.list, &mut m.places, &mut m.room) }; if list.is_empty() { continue }
+            if list.len() > *room { ctx.delete_buffer(*buffer); *room = list.len() * 2; *buffer = ctx.new_buffer(BufferType::VertexBuffer, BufferUsage::Stream, BufferSource::empty::<Copy1>(*room)) } ctx.buffer_update(*buffer, BufferSource::slice(list)); ctx.apply_bindings_from_slice(&[self.corners, *buffer], self.order, &[self.ramps]); ctx.apply_uniforms(UniformsSource::table(common)); ctx.draw(m.from, m.n, list.len() as i32); list.clear() } }
+        ctx.end_render_pass()
+    }
+}
+
+#[cfg(test)]
+mod tests { use crate::land::here;
+    use super::*;
+    #[test] fn plots_are_sound() {
+        let land = crate::land::country(); let all: Models = serde_json::from_str(include_str!("../assets/models.json")).unwrap(); for (n, v) in &all.models { for f in v { assert!(f.p.len() > 2 && PATTERNS.contains(&f.t.as_str()) && all.ramps.contains_key(&f.m), "{n} {} {}", f.m, f.t) } } let names: HashMap<String, usize> = all.models.keys().cloned().enumerate().map(|(i, k)| (k, i)).collect();
+        let count = |p: Vec2| { let k = ((p.x / PLOT).floor() as i32, (p.y / PLOT).floor() as i32); let v = plot(&land, k, &names); assert_eq!(v.len(), plot(&land, k, &names).len()); for s in &v { assert!((s.at.z - land.height(s.at.x, s.at.y)).abs() < 0.01 && !land.sea(s.at.x, s.at.y) && !Land::paved(s.at), "{:?}", s.at) } v.len() };
+        for c in here().cities { assert!(count(c.at) > 40, "{} has no houses", c.name) } assert_eq!(count(vec2(-60000., -20000.)), 0, "nothing stands in the strait"); assert_eq!(count(Vec2::ZERO), 0, "nor on a runway"); assert!((0..40).map(|i| count(vec2(6000. + i as f32 * PLOT, -30000.))).sum::<usize>() > 60, "the country has trees");
+    }
+}

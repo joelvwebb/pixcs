@@ -1,0 +1,267 @@
+//! The multiplayer server: one war that goes on, the pilots who come and go in it, and the admin page.
+use crate::{http, log, net::{self, clean, secret, Down, Hello, Pilot, Place, Up, Work, VERSION}, ramp::SPOTS, sock::{self, Lines}, sim::{starts, Fight, Jet, Load, News, AIR, CREW, shore, SIDE}, war::{scenario, Task, War}, wing::Job};
+use macroquad::math::Vec3;
+use serde::{Deserialize, Serialize};
+use serde_json::json;
+use std::{io::{BufReader, Read, Write}, net::{Ipv4Addr, SocketAddr, TcpListener, TcpStream}, path::PathBuf, sync::{atomic::{AtomicUsize, Ordering::SeqCst}, mpsc, Arc, Mutex}, time::{Duration, Instant}};
+
+const CROWD: usize = 64;                // lines open at once, the admin page's too
+const WAIT: Duration = Duration::from_secs(10);
+const TASKS: usize = 200;               // tasks laid out in one watch; the pilots' own stop there
+const SQUADRON: u32 = 24;               // aircraft each side has on hand; one more arrives every hour of the war
+const LONG: f32 = 10800.;               // after three hours the ships have sailed far enough: the watch changes as soon as nobody is in the air
+#[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Rules { pub name: String, pub password: String, pub admin: String, pub most: usize, pub level: usize, pub always: bool, pub pace: f32, pub scenario: String, pub bans: Vec<(String, String)> }
+impl Default for Rules { fn default() -> Rules { Rules { name: "PixCS server".into(), password: String::new(), admin: String::new(), most: CREW, level: 1, always: false, pace: 1., scenario: crate::land::WORLDS[0].id.into(), bans: vec![] } } }
+impl Rules { fn sound(&self) -> bool { self.most <= CREW && self.level < 3 && (0.25..=20.).contains(&self.pace) && crate::land::WORLDS.iter().any(|s| s.id == self.scenario) } }
+/// What the admin page can ask for.
+#[derive(Debug, Deserialize)]
+enum Do { Look, Rules { name: String, password: String, most: usize, level: usize, always: bool, pace: f32, scenario: String }, Restart, Time(u32), Weather(Option<f32>), Updates, Kick(u64), Ban(u64), Unban(String), Say(String), NewWar }
+type Mail = mpsc::SyncSender<Arc<[u8]>>;
+enum In { New(u64, Hello, Mail, TcpStream), Up(u64, Up), Gone(u64), Admin(Do, mpsc::Sender<String>) }
+struct Guest { id: u64, name: String, key: String, mail: Mail, line: TcpStream, place: Option<Place>, row: usize, order: usize, lost: bool, silent: f32, asked: f32, /// Whoever hit this pilot last.
+    by: usize }
+/// What the threads that hold the lines share with the one that runs the war. `playing` is the scenario that runs now; the one in the rules takes over at the next restart.
+struct Door { /// Lines that have not shown a password yet. They get a few seconds, so that nobody can fill the house by saying nothing.
+     rules: Mutex<Rules>, playing: Mutex<String>, guess: Mutex<()>, waiting: Mutex<Vec<(usize, Instant, TcpStream)>>, crowd: AtomicUsize, next: AtomicUsize }
+pub struct Server { rx: mpsc::Receiver<In>, door: Arc<Door>, dir: PathBuf, pub at: SocketAddr, pub war: War, pub f: Fight, guests: Vec<Guest>, log: Vec<String>, t: f32, sent: [f32; 4], empty: f32, over: f32, hour: u32, /* what the website said last */ site: Arc<Mutex<String>> }
+
+fn same(a: &str, b: &str) -> bool { a.len() == b.len() && a.bytes().zip(b.bytes()).fold(0, |s, (x, y)| s | (x ^ y)) == 0 }
+/// One line from beginning to end: a game that says hello, or a browser on the admin page.
+fn serve(me: usize, c: TcpStream, door: &Door, tx: &mpsc::SyncSender<In>) -> std::io::Result<()> {
+    c.set_read_timeout(Some(Duration::from_secs(20)))?; c.set_write_timeout(Some(Duration::from_secs(10)))?; c.set_nodelay(true)?; let mut out = c.try_clone()?; let mut r = BufReader::new(c);
+    let wrong = || { let _one = door.guess.lock().unwrap(); std::thread::sleep(Duration::from_secs(1)) };       // one guess a second for everybody together
+    loop { let Some(q) = http::ask(&mut r, 4096)? else { return Ok(()) };
+        if let ("/play", Some(key)) = (q.what.1.as_str(), q.field("Sec-WebSocket-Key")) { write!(out, "HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: {}\r\n\r\n", sock::accept(key))?; break }
+        let text = "application/json"; let (code, kind, data): (&str, &str, Vec<u8>) = match (q.what.0.as_str(), q.what.1.as_str()) {
+            ("GET", "/" | "/admin") => ("200 OK", "text/html; charset=utf-8", include_bytes!("admin.html").to_vec()), ("GET", "/icon.png") => ("200 OK", "image/png", include_bytes!("../pkg/pixcs.png").to_vec()),
+            ("POST", "/do") => { let known = same(q.field("X-Admin").unwrap_or(""), &door.rules.lock().unwrap().admin); if !known { wrong(); ("403 Forbidden", text, vec![]) } else { for w in door.waiting.lock().unwrap().iter_mut().filter(|w| w.0 == me) { w.1 = Instant::now() } match serde_json::from_slice::<Do>(&q.body) { Ok(d) => { let (back, rx) = mpsc::channel(); let _ = tx.send(In::Admin(d, back)); match rx.recv_timeout(Duration::from_secs(5)) { Ok(s) => ("200 OK", text, s.into()), Err(_) => ("503 Service Unavailable", text, vec![]) } } Err(e) => ("400 Bad Request", text, json!({ "error": e.to_string() }).to_string().into()) } } }
+            _ => ("404 Not Found", text, vec![]) };
+        http::answer(&mut out, code, kind, &data)?; if q.last() { return Ok(()) } }
+    let (mut lines, mut b, mut post) = (Lines::default(), vec![0; 1 << 14], std::collections::VecDeque::new()); let mut next = || -> Option<Vec<u8>> { loop { if let Some(s) = post.pop_front() { return Some(s) } let n = r.read(&mut b).ok().filter(|n| *n > 0)?; post.extend(lines.take(&b[..n], 8192)?) } };
+    let Some(Ok(h)) = next().map(|s| serde_json::from_slice::<Hello>(&s)) else { return Ok(()) }; let mut no = |why: &str| out.write_all(&line(&Down::No(why.into())));
+    if h.version != VERSION { return no(&format!("This server runs PixCS {VERSION} and you have {}. Both must be the same.", clean(&h.version, 12))) } let rules = door.rules.lock().unwrap().clone(); if !same(&h.password, &rules.password) { wrong(); return no(if h.password.is_empty() { "This server needs a password." } else { "That password is not right." }) }
+    let (key, name) = (clean(&h.key, 64), clean(&h.name, 16)); if key.len() < 16 || name.is_empty() { return no("Choose a pilot name first.") } if rules.bans.iter().any(|b| b.0 == key) { return no("You are not allowed on this server.") }
+    let id = door.next.fetch_add(1, SeqCst) as u64; let (mail, post) = mpsc::sync_channel::<Arc<[u8]>>(400); let mut w = out.try_clone()?; std::thread::spawn(move || { for s in post { if w.write_all(&s).is_err() { break } } let _ = w.shutdown(std::net::Shutdown::Both); });      // once nobody posts any more, the last words are sent and the line is closed
+    if tx.send(In::New(id, Hello { name, key, ..h }, mail, out)).is_err() { return Ok(()) }
+    door.waiting.lock().unwrap().retain(|w| w.0 != me);
+    // about six times what an honest game sends; more than that has to wait
+    let (mut from, mut count) = (std::time::Instant::now(), 0); while let Some(s) = next() { count += 1; if count > 400 { let left = Duration::from_secs(1).saturating_sub(from.elapsed()); std::thread::sleep(left); (from, count) = (std::time::Instant::now(), 0) } let Ok(m) = serde_json::from_slice(&s) else { break }; if tx.send(In::Up(id, m)).is_err() { break } }
+    let _ = tx.send(In::Gone(id)); Ok(())
+}
+fn line(m: &Down) -> Arc<[u8]> { sock::frame((serde_json::to_string(m).unwrap() + "\n").as_bytes(), false).into() }
+fn new_war(level: usize) -> War { let seed = u32::from_str_radix(&secret()[..8], 16).unwrap(); let mut w = War::new(seed, level); w.begun = true; w.share(SQUADRON); w }
+
+/// Every scenario has its own file, so that switching back finds its war as it was left.
+fn war_file(dir: &std::path::Path, id: &str) -> PathBuf { dir.join(format!("war-{id}.json")) }
+fn pick_up(dir: &std::path::Path, rules: &Rules) -> War { crate::land::go(&rules.scenario); let mut war = log::load(&war_file(dir, &rules.scenario), War::sound); if !war.begun || war.over.is_some() { let had = war.weather; war = new_war(rules.level); war.weather = had } war.level = rules.level; war.share(SQUADRON); war }
+
+impl Server {
+    /// Open the door and pick up the war where it was. `admin` sets the admin password; without it one is made up the first time.
+    pub fn open(dir: PathBuf, port: u16, admin: Option<String>) -> std::io::Result<Server> {
+        let file = dir.join("server.json"); let mut rules = log::load(&file, Rules::sound); if !file.exists() && file.with_extension("bad").exists() { return Err(std::io::Error::other("server.json is damaged and was put aside as server.bad. Without it the server would have no password and no bans, so it does not start. Repair it and name it server.json again, or delete server.bad to begin afresh.")) } if let Some(a) = admin.filter(|a| !a.is_empty()) { rules.admin = a } else if rules.admin.is_empty() { rules.admin = secret()[..12].into() } log::save(&rules, &dir.join("server.json"))?;
+        let war = pick_up(&dir, &rules);
+        let door = TcpListener::bind((Ipv4Addr::UNSPECIFIED, port))?; let at = door.local_addr()?; let (tx, rx) = mpsc::sync_channel(1000); let shared = Arc::new(Door { playing: Mutex::new(rules.scenario.clone()), rules: Mutex::new(rules), guess: Mutex::new(()), waiting: Mutex::new(vec![]), crowd: 0.into(), next: 1.into() });
+        let d = shared.clone(); std::thread::spawn(move || for c in door.incoming() { let Ok(c) = c else { std::thread::sleep(Duration::from_millis(50)); continue }; let mut late = false; d.waiting.lock().unwrap().retain(|w| { let old = w.1.elapsed() > WAIT; if old { late = true; let _ = w.2.shutdown(std::net::Shutdown::Both); } !old }); for _ in 0..50 { if !late || d.crowd.load(SeqCst) < CROWD { break } std::thread::sleep(Duration::from_millis(10)) } if d.crowd.fetch_add(1, SeqCst) >= CROWD { d.crowd.fetch_sub(1, SeqCst); continue } let (d, tx) = (d.clone(), tx.clone()); let me = d.next.fetch_add(1, SeqCst); if let Ok(w) = c.try_clone() { d.waiting.lock().unwrap().push((me, Instant::now(), w)) } std::thread::spawn(move || { let _ = serve(me, c, &d, &tx); d.waiting.lock().unwrap().retain(|w| w.0 != me); d.crowd.fetch_sub(1, SeqCst); }); });
+        let f = Fight::front(&war, 9); let hour = war.hour; Ok(Server { rx, door: shared, dir, at, war, f, guests: vec![], log: vec![], t: 0., sent: [0.; 4], empty: 0., over: 0., hour, site: Default::default() })
+    }
+    pub fn admin(&self) -> String { self.door.rules.lock().unwrap().admin.clone() }
+    fn rules(&self) -> Rules { self.door.rules.lock().unwrap().clone() }
+    fn playing(&self) -> String { self.door.playing.lock().unwrap().clone() }
+    fn note(&mut self, s: String) { println!("{}  {s}", self.war.clock()); self.log.push(format!("{}  {s}", self.war.clock())); if self.log.len() > 100 { self.log.remove(0); } }
+    pub fn save(&self) -> std::io::Result<()> { log::save(&self.war, &war_file(&self.dir, &self.playing()))?; log::save(&self.rules(), &self.dir.join("server.json")) }
+    /// Ask the website for a newer release, without holding up the war.
+    pub fn ask_site(&self) { let site = self.site.clone(); *site.lock().unwrap() = "Asking the website".into(); std::thread::spawn(move || { let s = match sock::newer() { Ok(Some(v)) => { println!("PixCS {v} is out. Get it from {}/download.html", sock::SITE); format!("PixCS {v} is out.") } Ok(None) => "This is the newest release.".into(), Err(e) => e }; *site.lock().unwrap() = s; }); }
+    /// A line that cannot keep up is closed; it is found gone when its reader stops.
+    fn post(g: &Guest, s: &Arc<[u8]>) { if g.mail.try_send(s.clone()).is_err() { let _ = g.line.shutdown(std::net::Shutdown::Both); } }
+    fn all(&self, m: &Down) { let s = line(m); for g in &self.guests { Server::post(g, &s) } }
+    fn to(&self, id: u64, m: &Down) { if let Some(g) = self.guests.iter().find(|g| g.id == id) { Server::post(g, &line(m)) } }
+    fn radio(&self, s: &str) { let s = line(&Down::News(News::Say(s.into()))); for g in self.guests.iter().filter(|g| g.row > 0) { Server::post(g, &s) } }
+    fn state(&self) -> Down { Down::War { server: self.rules().name, scenario: self.playing(), war: self.war.clone(), crew: self.guests.iter().map(|g| Pilot { name: g.name.clone(), place: g.place, row: g.row }).collect(), work: self.f.orders.iter().map(|o| Work { task: o.task.clone(), jets: o.jets.clone(), targets: o.targets.clone(), leaked: o.leaked, closed: o.closed }).collect() } }
+    /// Everything, for someone who has just come or when much has changed.
+    fn whole(&mut self) -> [Down; 3] { [net::ground(&self.f), net::air(&mut self.f), self.state()] }
+    fn tell_all(&mut self) { for m in self.whole() { self.all(&m) } }
+    /// Take a pilot's aircraft out of the world.
+    fn unseat(&mut self, k: usize) { let g = &mut self.guests[k]; let row = std::mem::take(&mut g.row); g.place = None; if row > 0 { let j = &mut self.f.jets[row]; (j.dead, j.gone, j.guest) = (true, true, false); for j in self.f.jets.iter_mut().filter(|j| j.boss == row && j.lead.is_some() && !j.dead) { (j.dead, j.gone) = (true, true) } } }
+    /// End every flight and set the world out afresh from the war.
+    fn renew(&mut self, why: &str) {
+        for i in 0..self.f.orders.len() { self.close(i) } for k in 0..self.guests.len() { if self.guests[k].row > 0 { self.unseat(k); let id = self.guests[k].id; self.to(id, &Down::Out(why.into())) } } let seed = (self.t * 1000.) as u32 ^ self.war.hour; self.f = Fight::front(&self.war, seed); self.tell_all()
+    }
+    /// Settle a task that is over, or that nobody flies any more. One that nobody began goes back on the board.
+    fn close(&mut self, i: usize) { let s = self.f.share(i); let o = &mut self.f.orders[i]; if o.told { return } let over = o.closed; (o.closed, o.told) = (true, true); let t = o.task.clone(); if over || s > 0. { self.war.report(&t, s); if let Some(n) = self.war.news.last().cloned() { self.note(n) } } else if !t.own { self.war.board.push(t) } }
+    /// The order for a task: one that is being flown already, or a new one laid out as seen from `p`.
+    fn order(&mut self, t: &Task, p: Vec3) -> Option<usize> {
+        if let Some(k) = self.f.orders.iter().position(|o| !o.closed && (&o.task == t || o.task.own && t.own && o.task.red == t.red && o.task.duty == t.duty && o.task.at().distance(t.at()) < 100.)) { return Some(k) }
+        let t = if t.own { if self.f.orders.len() >= TASKS || !(t.x.is_finite() && t.y.is_finite() && t.x.hypot(t.y) < 5e5) { return None } self.war.own(t.duty, t.at(), t.red) } else { self.war.board.iter().find(|b| (b.red, b.duty, b.x, b.y) == (t.red, t.duty, t.x, t.y))?.clone() };
+        self.war.board.retain(|b| *b != t); self.f.jets[0].pos = p; let sams = self.war.fronts[t.front].sams; self.f.lay(&t, sams); Some(self.f.orders.len() - 1)
+    }
+    fn join(&mut self, k: usize, start: usize, kind: usize, load: Load, wing: usize, task: Task) -> Result<(), &'static str> {
+        if self.guests[k].row > 0 { return Err("You are flying already.") } let red = start >= shore(); if kind >= AIR.len() || !crate::sim::at_war(kind) || AIR[kind].red != red || !starts(kind).contains(&start) || task.red != red { return Err("That aircraft cannot start there.") } if self.war.over.is_some() { return Err("This war is over. A new one begins soon.") }
+        if self.guests.iter().filter(|g| g.place.is_some_and(|p| (p.0 >= shore()) == red)).count() >= SIDE { return Err("Twelve pilots fly for this side already, and that is the most. Try the other side, or wait for a place.") } if *self.war.hangar(red) == 0 { return Err("There is no aircraft left. A new one arrives every hour of the war.") } if load.iter().any(|n| *n > 40) || crate::sim::weight(&load) > 9000. { return Err("That load is too heavy.") }
+        let taken = |n: usize| self.guests.iter().any(|g| g.place.is_some_and(|p| (p.0, p.2) == (start, n) && crate::ramp::shared(start, p.1, kind))); let Some(n) = (0..SPOTS).find(|n| !taken(*n)) else { return Err("Every parking place there is taken. Choose another base.") }; let Some(row) = (1..=CREW).find(|r| self.guests.iter().all(|g| g.row != *r)) else { return Err("Every aircraft is taken.") };
+        // stand on the parking place the way a flight alone does, and copy it
+        let mut mine = Fight::visit(&self.war, start, load, 1).flying(kind); let load = mine.jets[0].stores; mine.t = self.f.t; for d in &mut mine.decks { d.sail(self.f.t) } mine.park(start, n); let p = mine.jets[0].pos; let Some(order) = self.order(&task, p) else { return Err("That task is gone. Choose another one.") };
+        let mut me = std::mem::replace(&mut mine.jets[0], Jet::new(p, 0., 0., red)); (me.guest, me.foe) = (true, None); self.f.jets[row] = me;
+        for w in 1..=wing.min(2).min(*self.war.hangar(red) as usize - 1) { let mut j = Jet::new(p, 0., 0., red); (j.kind, j.stores, j.lead, j.job, j.boss) = (kind, load, Some(w), Job::Cover, row); j.stores[3] = 2; self.f.jets.push(j) }
+        let g = &mut self.guests[k]; (g.row, g.place, g.order, g.lost, g.by) = (row, Some((start, kind, n)), order, false, 0); let (id, name) = (g.id, g.name.clone()); let o = &self.f.orders[order].task; let s = format!("{name} flies the {} from {}: {}, {}.", AIR[kind].name, crate::sim::start_name(start), o.duty.name().to_lowercase(), o.place);
+        self.note(s); self.tell_all(); self.to(id, &Down::Seat { row, place: (start, kind, n), order }); Ok(())
+    }
+    fn pilot(&mut self, k: usize, m: Up) {
+        let (id, row) = (self.guests[k].id, self.guests[k].row); self.guests[k].silent = 0.; let up = row > 0 && !self.guests[k].lost;
+        if matches!(m, Up::Join { .. } | Up::Another) { if self.t - self.guests[k].asked < 0.3 { return } self.guests[k].asked = self.t }      // laying out a task is work for everybody
+        match m {
+            Up::Here => {} Up::Leave => { self.settle(k); self.unseat(k); let s = self.state(); self.all(&s) }
+            Up::Join { start, kind, load, wing, task } => if let Err(why) = self.join(k, start, kind, load, wing, task) { self.to(id, &Down::Out(why.into())) },
+            Up::Me(r, lock) if up && net::sound(&r) => { let n = self.f.jets.len(); let j = &mut self.f.jets[row]; net::heed(j, &r); j.foe = lock.filter(|l| *l < n) }
+            Up::Deed(d) if up => self.f.heed(row, d),
+            Up::Another if up => { let (p, red) = (self.f.jets[row].pos, self.f.jets[row].enemy); let t = self.war.board.iter().filter(|t| t.red == red).min_by_key(|t| self.war.time_left(t)).cloned(); match t.and_then(|t| Some((self.order(&t, p)?, t))) { Some((o, t)) => { self.guests[k].order = o; self.tell_all(); self.to(id, &Down::Order(o)); self.to(id, &Down::News(News::Say(format!("Strike: new task for you. {}, {}.", t.duty.name(), t.place)))) } None => self.to(id, &Down::News(News::Say("Strike: nothing for you right now. Come home when you like.".into()))) } }
+            Up::Lost(why) if up => self.lost(k, &why),
+            _ => {}
+        }
+    }
+    /// Going home or hanging up on the way down does not save the aircraft.
+    fn settle(&mut self, k: usize) { let g = &self.guests[k]; if g.row > 0 && !g.lost && self.f.jets[g.row].hp <= 0. { self.lost(k, "Shot down") } }
+    fn lost(&mut self, k: usize, why: &str) {
+        let row = self.guests[k].row; self.guests[k].lost = true; let red = self.f.jets[row].enemy; let left = self.war.hangar(red); *left = left.saturating_sub(1); let left = *left; let by = self.guests[k].by; if let Some(g) = self.guests.iter().find(|g| g.row == by && by > 0 && self.f.jets[by].enemy != red) { Server::post(g, &line(&Down::News(News::Jet(row)))) } let p = self.f.jets[row].pos; self.f.boom(p); let name = self.guests[k].name.clone(); let j = &mut self.f.jets[row]; (j.dead, j.guest) = (true, false); let s = format!("{name} is down. {}. {left} aircraft left on that side.", clean(why, 60)); self.radio(&format!("Mayday, {s}")); self.note(s)
+    }
+    fn part(&mut self, k: usize, how: &str) { self.settle(k); self.unseat(k); let g = self.guests.remove(k); self.note(format!("{} {how}.", g.name)); let s = self.state(); self.all(&s) }
+    fn command(&mut self, d: Do) -> Result<(), &'static str> {
+        let find = |s: &Server, id: u64| s.guests.iter().position(|g| g.id == id).ok_or("That pilot has left.");
+        match d {
+            Do::Look => return Ok(()),
+            Do::Rules { name, password, most, level, always, pace, scenario } => { let r = Rules { scenario, name: clean(&name, 40), password: clean(&password, 60), most, level, always, pace, ..self.rules() }; if !r.sound() || most == 0 || r.name.is_empty() { return Err("Those settings do not make sense.") } if password != r.password { return Err("Use plain letters, digits and signs in the password, 60 at most.") } *self.door.rules.lock().unwrap() = r; self.war.level = level; self.note("Settings changed.".into()) }
+            // the clock only ever goes forward, so that tasks and turns of the war keep their order
+            Do::Time(m) => { let now = self.war.now() % 1440; self.war.hour += ((m % 1440 + 1440 - now) % 1440).div_ceil(60) % 24; self.hour = self.war.hour; self.note("Time of day changed.".into()) }
+            Do::Weather(w) => { if w.is_some_and(|w| !(0. ..=1.).contains(&w)) { return Err("There is no such weather.") } self.war.weather = w; self.note("Weather changed.".into()) }
+            Do::Kick(id) => { let k = find(self, id)?; self.to(id, &Down::No("You were sent home by the server's admin.".into())); self.part(k, "was sent home") }
+            Do::Ban(id) => { let k = find(self, id)?; let b = (self.guests[k].key.clone(), self.guests[k].name.clone()); self.door.rules.lock().unwrap().bans.push(b); self.to(id, &Down::No("You are not allowed on this server any more.".into())); self.part(k, "was banned") }
+            Do::Unban(key) => self.door.rules.lock().unwrap().bans.retain(|b| b.0 != key),
+            Do::Say(s) => { let s = clean(&s, 120); if s.is_empty() { return Err("There is nothing to say.") } self.war.tell(format!("Admin: {s}")); self.radio(&format!("Admin: {s}")); self.note(format!("Admin: {s}")) }
+            // everything a restart of the program would do, without needing somebody at the computer
+            Do::Updates => self.ask_site(),
+            Do::Restart => { self.save().map_err(|_| "The war could not be saved, so the server goes on as it is. Is the data folder full or read-only?")?; for i in 0..self.f.orders.len() { self.close(i) } let _ = self.save(); let r = self.rules(); self.all(&Down::No(format!("The server has restarted. It now plays {}. Join again.", scenario(&r.scenario)))); self.guests.clear(); *self.door.playing.lock().unwrap() = r.scenario.clone(); self.war = pick_up(&self.dir, &r); (self.hour, self.over, self.empty) = (self.war.hour, 0., 0.); self.f = Fight::front(&self.war, (self.t * 1000.) as u32); self.note(format!("The server restarted with {}.", scenario(&r.scenario))) }
+            Do::NewWar => { let (l, w) = (self.war.level, self.war.weather); self.war = new_war(l); self.war.weather = w; self.hour = self.war.hour; self.over = 0.; self.f.orders.clear(); self.note("A new war begins.".into()); self.renew("A new war begins. Choose your task.") }
+        }
+        let s = self.state(); self.all(&s); self.save().map_err(|_| "That is set, but it could not be saved. Is the data folder full or read-only?")
+    }
+    /// What the admin page shows.
+    fn page(&self, bad: Option<&str>) -> String {
+        let (r, w) = (self.rules(), &self.war); json!({ "error": bad, "version": VERSION, "site": *self.site.lock().unwrap(), "page": format!("{}/download.html", sock::SITE), "rules": { "name": r.name, "password": r.password, "most": r.most, "level": r.level, "always": r.always, "pace": r.pace, "scenario": r.scenario }, "scenarios": crate::land::WORLDS.iter().map(|s| (s.id, s.name)).collect::<Vec<_>>(), "playing": scenario(&self.playing()), "waiting": r.scenario != self.playing(), "bans": r.bans, "clock": w.clock(), "minute": w.now() % 1440, "sky": w.sky().name(), "weather": w.weather, "bars": w.bars().map(|b| (b.0, b.1.clamp(0., 1.), b.2)), "squadron": w.squadron, "reds": w.reds, "over": w.over, "news": w.news, "tasks": w.board.iter().map(|t| (t.duty.name(), format!("{}{}", t.place, if t.red { " (red side)" } else { "" }))).collect::<Vec<_>>(), "log": self.log.iter().rev().take(40).collect::<Vec<_>>(),
+            "pilots": self.guests.iter().map(|g| json!({ "id": g.id, "name": g.name, "from": g.place.map(|p| format!("{} from {}, place {}", AIR[p.1].name, crate::sim::start_name(p.0), p.2 + 1)), "doing": if g.row == 0 { "In the ready room".into() } else if g.lost { "Down".into() } else if self.f.jets[g.row].ground { "On the ground".to_string() } else { self.f.orders.get(g.order).map_or("Flying".into(), |o| format!("Flying: {}, {}", o.task.duty.name().to_lowercase(), o.task.place)) } })).collect::<Vec<_>>() }).to_string()
+    }
+    /// One step of the server's life. The world only turns while somebody is there to see it.
+    pub fn turn(&mut self, dt: f32) {
+        self.t += dt; while let Ok(m) = self.rx.try_recv() { match m {
+            In::New(id, h, mail, l) => {
+                if let Some(k) = self.guests.iter().position(|g| g.key == h.key) { self.part(k, "called again") } if self.guests.len() >= self.rules().most { let _ = mail.try_send(line(&Down::No("The server is full.".into()))); continue }      // the same pilot from a new line: the old one is dead
+                let mut name = h.name.clone(); let mut n = 2; while self.guests.iter().any(|g| g.name == name) { name = format!("{} {n}", h.name); n += 1 } self.guests.push(Guest { id, name: name.clone(), key: h.key, mail, line: l, place: None, row: 0, order: 0, lost: false, silent: 0., asked: -9., by: 0 }); self.note(format!("{name} has come in.")); for m in self.whole() { self.to(id, &m) } let s = self.state(); self.all(&s) }
+            In::Up(id, m) => if let Some(k) = self.guests.iter().position(|g| g.id == id) { self.pilot(k, m) }, In::Gone(id) => if let Some(k) = self.guests.iter().position(|g| g.id == id) { self.part(k, "has left") },
+            In::Admin(d, back) => { let r = self.command(d); let _ = back.send(self.page(r.err())); } } }
+        for k in (0..self.guests.len()).rev() { self.guests[k].silent += dt; if self.guests[k].silent > 20. { self.part(k, "went silent") } }
+        let rules = self.rules(); let flying = self.guests.iter().any(|g| g.row > 0); if self.guests.is_empty() && !rules.always { return self.keep() }
+        let up: Vec<bool> = self.f.people().map(|i| self.f.jets[i].enemy).collect(); if !up.is_empty() { self.war.tide = up.iter().filter(|r| **r).count() as f32 / up.len() as f32 }       // whichever side has pilots finds a war it can turn
+        for s in self.war.pass(dt * rules.pace) { self.radio(&format!("Strike: {s}")); self.note(s) } if self.war.hour > self.hour { for red in [false, true] { let more = self.war.hour - self.hour; let n = self.war.hangar(red); *n = (*n + more).min(SQUADRON).max(*n) } self.hour = self.war.hour }
+        if self.war.over.is_some() { if self.over == 0. { let s = self.war.over.clone().unwrap().1; self.radio(&format!("Strike to all: {s}")); self.note(s) } self.over += dt; if self.over > 600. { let _ = self.command(Do::NewWar); } }
+        if !self.guests.is_empty() { self.f.under(&self.war); self.f.step(Default::default(), dt); self.world(dt) }
+        // the watch changes when nobody is in the air to notice
+        if flying { self.empty = 0. } else { self.empty += dt } let up = self.f.people().any(|i| !self.f.jets[i].ground); if self.f.t > LONG && !up || self.f.t > 600. && self.empty > 120. { self.renew("The watch changes and the ships turn back. Choose your place again.") }
+        self.keep()
+    }
+    /// Pass on what happened in the world, count it in the war, and send everyone the new picture.
+    fn world(&mut self, dt: f32) {
+        for (_, s) in std::mem::take(&mut self.f.radio) { self.radio(&s) }
+        for (i, n) in std::mem::take(&mut self.f.news) { match n { News::Ground(at) if !self.f.orders.iter().any(|o| o.targets.contains(&at) && self.f.targets[at].must) => self.war.also(&self.f.targets[at]), News::Jet(k) if !self.f.orders.iter().any(|o| o.jets.contains(&k)) => if self.f.jets[k].big.is_none() { self.war.downed(self.f.jets[k].enemy) }, News::Hurt { from, .. } => if let Some(g) = self.guests.iter_mut().find(|g| g.row == i && i > 0) { g.by = from }, _ => {} } if let Some(g) = self.guests.iter().find(|g| g.row == i && i > 0) { Server::post(g, &line(&Down::News(n))) } }
+        let mut lost = [0; 2]; for j in self.f.jets.iter_mut().filter(|j| j.lead.is_some() && j.dead && !j.gone && !j.told) { j.told = true; lost[j.enemy as usize] += 1 } for red in [false, true] { let n = self.war.hangar(red); *n = n.saturating_sub(lost[red as usize]) } let hit = std::mem::take(&mut self.f.blue); for q in &mut self.war.fronts { q.roc = (q.roc - hit[0] as f32 * 0.7).max(5.); q.pla = (q.pla - hit[1] as f32 * 0.7).max(0.) }
+        for i in 0..self.f.orders.len() { let flown = self.guests.iter().any(|g| g.row > 0 && !g.lost && g.order == i); let o = &mut self.f.orders[i]; if o.told { continue } o.idle = if flown { 0. } else { o.idle + dt }; if o.closed || o.idle > 120. { self.close(i) } }
+        if self.t - self.sent[0] > 0.08 { self.sent[0] = self.t; let m = net::air(&mut self.f); self.all(&m) } if self.t - self.sent[1] > 1. { self.sent[1] = self.t; let m = net::ground(&self.f); self.all(&m) } if self.t - self.sent[2] > 2. { self.sent[2] = self.t; let m = self.state(); self.all(&m) }
+    }
+    fn keep(&mut self) { if self.t - self.sent[3] > 15. { self.sent[3] = self.t; if let Err(e) = self.save() { self.note(format!("The war could not be saved: {e}")) } } }
+}
+#[cfg(test)]
+mod tests {
+    use super::*; use crate::{land::here, sim::places}; use crate::{net::{Client, Event}, sim::{Arm, Ctl, Deed, Mode, LOADS}, war::Duty};
+    fn open(name: &str) -> (Server, PathBuf) { let d = std::env::temp_dir().join(format!("pixcs-{name}-{}", std::process::id())); let _ = std::fs::remove_dir_all(&d); (Server::open(d.clone(), 0, Some("boss".into())).unwrap(), d) }
+    fn call(s: &mut Server, name: &str, key: &str, password: &str) -> Result<Client, String> { let rx = Client::call(&format!("http://127.0.0.1:{}/", s.at.port()), name, key, password); loop { if let Ok(c) = rx.try_recv() { return c } s.turn(0.02); std::thread::sleep(Duration::from_millis(2)) } }
+    /// Let the server and every game run on together for a while.
+    fn run(s: &mut Server, all: &mut [(&mut Client, &mut Fight)], secs: f32) -> Vec<Event> { let mut v = vec![]; for _ in 0..(secs / 0.03) as usize { s.turn(0.03); std::thread::sleep(Duration::from_millis(8)); for (c, f) in all.iter_mut() { v.extend(c.hear(f)); if v.iter().any(|e| matches!(e, Event::Seat(_))) { return v } f.step(Ctl { power: f.jets[0].power, ..Default::default() }, 0.03); c.talk(f) } } v }
+    fn sit(s: &mut Server, c: &mut Client, task: &Task, start: usize, kind: usize, wing: usize) -> Fight { c.send(&Up::Join { start, kind, load: LOADS[0].1, wing, task: task.clone() }); let mut f = Fight::visit(&s.war, start, LOADS[0].1, 1); for e in run(s, &mut [(c, &mut f)], 1.5) { match e { Event::Seat(p) => return c.seat(p, LOADS[0].1), Event::Out(w) => panic!("{w}"), _ => {} } } panic!("no seat") }
+    fn fly(f: &mut Fight, p: Vec3) { let mut j = Jet::new(p, 0., 200., f.red()); j.power = 0.75; j.stores = LOADS[0].1; f.jets[0] = j; f.flew = true }
+    const A: &str = "aaaaaaaaaaaaaaaaaaaa"; const B: &str = "bbbbbbbbbbbbbbbbbbbb";
+
+    #[test] fn only_welcome_guests_get_in() {
+        let (mut s, d) = open("door"); let web = |s: &mut Server, pass: &str, body: &str| { let mut c = TcpStream::connect(("127.0.0.1", s.at.port())).unwrap(); write!(c, "POST /do HTTP/1.1\r\nX-Admin: {pass}\r\nConnection: close\r\nContent-Length: {}\r\n\r\n{body}", body.len()).unwrap(); let t = std::thread::spawn(move || { let mut v = String::new(); let _ = c.read_to_string(&mut v); v }); while !t.is_finished() { s.turn(0.02); std::thread::sleep(Duration::from_millis(2)) } t.join().unwrap() };
+        assert!(web(&mut s, "wrong", "\"Look\"").contains("403")); assert!(web(&mut s, "boss", "{\"Nonsense\":1}").contains("400")); assert!(web(&mut s, "boss", "{\"Rules\":{\"name\":\"Den\",\"password\":\"tiger\",\"most\":2,\"level\":1,\"always\":false,\"pace\":1,\"scenario\":\"taiwan\"}}").contains("\"tiger\"")); assert!(web(&mut s, "boss", "{\"Rules\":{\"name\":\"Den\",\"password\":\"\",\"most\":99,\"level\":1,\"always\":false,\"pace\":1,\"scenario\":\"taiwan\"}}").contains("do not make sense"));
+        assert!(call(&mut s, "Ann", A, "").err().unwrap().contains("needs a password")); assert!(call(&mut s, "Ann", A, "lion").err().unwrap().contains("not right")); let mut a = call(&mut s, "Ann", A, "tiger").unwrap(); let b = call(&mut s, "Ann", B, "tiger").unwrap(); assert!(call(&mut s, "Cy", "cccccccccccccccccccc", "tiger").err().unwrap().contains("full")); assert_eq!(s.guests[1].name, "Ann 2");
+        for junk in ["\n", "{\n", "{\"game\":1}\n", "GET /../server.json HTTP/1.1\r\n\r\n", "\u{0}\u{1}\n"] { let mut c = TcpStream::connect(("127.0.0.1", s.at.port())).unwrap(); let _ = c.write_all(junk.as_bytes()); s.turn(0.02) }
+        let (id, now) = (s.guests[0].id, s.war.now()); web(&mut s, "boss", "{\"Weather\":1.0}"); web(&mut s, "boss", "{\"Time\":1380}"); assert!(s.war.weather == Some(1.) && s.war.now() >= now && (s.war.now() % 1440).abs_diff(1380) < 60, "{}", s.war.clock()); web(&mut s, "boss", &format!("{{\"Ban\":{id}}}")); assert_eq!(s.guests.len(), 1);
+        let mut f = Fight::visit(&s.war, 0, LOADS[0].1, 1); std::thread::sleep(Duration::from_millis(50)); assert!(a.hear(&mut f).iter().any(|e| matches!(e, Event::Gone(w) if w.contains("not allowed")))); assert!(call(&mut s, "Ann", A, "tiger").err().unwrap().contains("not allowed")); drop(b); for _ in 0..50 { s.turn(0.02); std::thread::sleep(Duration::from_millis(4)) } assert!(s.guests.is_empty());
+        // the war is still there after a restart, and so are the settings
+        s.war.fronts[0].pla = 33.; s.save().unwrap(); let t = Server::open(d.clone(), 0, None).unwrap(); assert!(t.war.fronts[0].pla == 33. && t.rules().password == "tiger" && t.rules().bans.len() == 1 && t.admin() == "boss"); std::fs::remove_dir_all(d).unwrap();
+    }
+    #[test] fn bad_guests_do_no_harm() {
+        let (mut s, d) = open("harm"); let mut a = call(&mut s, "Ann", A, "").unwrap(); let t = s.war.own(Duty::Strike, s.war.line(1), false); let mut f = sit(&mut s, &mut a, &t, 0, 0, 0); let row = a.row;
+        // numbers that are none, or would become none on the way to the others
+        let mut r = net::row(row, &s.f.jets[row]); assert!(net::sound(&r)); r.3 = 3e38; assert!(!net::sound(&r)); (r.3, r.2) = (100., 3e38); assert!(!net::sound(&r));
+        (s.f.jets[row].f, s.f.jets[row].u, s.f.jets[row].vel) = (Vec3::Y, Vec3::Z, Vec3::new(0., -20., 0.)); for _ in 0..40 { s.f.heed(row, Deed::Missile { arm: Arm::Aim120, target: None, mark: None }) } assert_eq!(s.f.missiles.len(), 16); s.f.step(Default::default(), 0.03); let sky = serde_json::to_string(&net::air(&mut s.f)).unwrap(); assert!(serde_json::from_str::<Down>(&sky).is_ok(), "{sky}");
+        // hanging up on the way down costs the aircraft
+        let had = s.war.squadron; s.f.jets[row].hp = -5.; s.pilot(0, Up::Leave); assert!(s.war.squadron == had - 1 && s.guests[0].row == 0); run(&mut s, &mut [(&mut a, &mut f)], 0.1); drop(a);
+        // lines that say nothing make room for one that does; the server runs on Linux, and on Windows closing a line does not wake whoever reads it
+        if cfg!(unix) { let quiet: Vec<_> = (0..CROWD).map(|_| { let mut c = TcpStream::connect(("127.0.0.1", s.at.port())).unwrap(); c.write_all(b"GET /play HTTP/1.1\r\nSec-WebSocket-Key: x\r\n\r\n").unwrap(); c }).collect(); std::thread::sleep(Duration::from_millis(300)); for w in s.door.waiting.lock().unwrap().iter_mut() { w.1 -= WAIT * 2 } assert!(call(&mut s, "Bo", B, "").is_ok()); drop(quiet) }
+        // a damaged settings file must not open the door to everyone
+        std::fs::write(d.join("server.json"), "{\"password\": \"tiger\",}").unwrap(); for _ in 0..2 { assert!(Server::open(d.clone(), 0, None).err().unwrap().to_string().contains("damaged")) } std::fs::remove_dir_all(d).unwrap();
+    }
+    #[test] fn another_scenario_waits_for_a_restart() {
+        let (mut s, d) = open("scenario"); let mut a = call(&mut s, "Ann", A, "").unwrap(); s.war.fronts[0].pla = 33.; s.door.rules.lock().unwrap().scenario = "vietnam72".into(); assert!(call(&mut s, "Bo", B, "").is_ok() && s.page(None).contains("\"waiting\":true"));
+        s.command(Do::Restart).unwrap(); std::thread::sleep(Duration::from_millis(50)); let mut f = Fight::visit(&s.war, 0, LOADS[0].1, 1); assert!(a.hear(&mut f).iter().any(|e| matches!(e, Event::Gone(w) if w.contains("now plays Vietnam 1972"))) && s.guests.is_empty() && s.war.fronts[0].pla != 33.); assert!(call(&mut s, "Ann", A, "").unwrap().scenario == "vietnam72");
+        assert!(here().id == "vietnam72" && s.war.sound()); for _ in 0..300 { s.f.step(Default::default(), 1. / 30.) } assert!(s.f.jets.iter().all(|j| crate::sim::at_war(j.kind) || j.big.is_some() || j.kind == j.enemy as usize * 2));
+        assert!(s.command(Do::Rules { name: "Den".into(), password: "".into(), most: 9, level: 1, always: false, pace: 1., scenario: "mars".into() }).is_err()); s.command(Do::Rules { name: "Den".into(), password: "".into(), most: 9, level: 1, always: false, pace: 1., scenario: "taiwan".into() }).unwrap(); s.command(Do::Restart).unwrap(); assert!(s.war.fronts[0].pla == 33. && call(&mut s, "Ann", A, "").is_ok()); std::fs::remove_dir_all(d).unwrap();
+    }
+    #[test] fn two_pilots_fight_the_same_war() {
+        let (mut s, d) = open("two"); let (mut a, mut b) = (call(&mut s, "Ann", A, "").unwrap(), call(&mut s, "Bo", B, "").unwrap()); let t = s.war.own(Duty::Strike, s.war.line(1), false); let mut fa = sit(&mut s, &mut a, &t, 0, 0, 1); let mut fb = sit(&mut s, &mut b, &t, 0, 0, 0);
+        // the same task, places side by side, and each sees the other
+        assert!(s.guests[0].order == s.guests[1].order && fa.orders[0].task == fb.orders[0].task && fa.spot != fb.spot && a.row != b.row); run(&mut s, &mut [(&mut a, &mut fa), (&mut b, &mut fb)], 0.6); let gap = fa.jets[b.row].pos.distance(fb.jets[0].pos); assert!(!fa.jets[b.row].dead && gap < 1. && fa.jets[b.row].pos.distance(fa.jets[0].pos) < 45., "{gap}"); assert_eq!(a.name(b.row), "Bo"); assert_eq!(a.free(0, 0), SPOTS - 2);
+        // in the air they still agree, the wingman follows, and a bomb of one is seen and counted by both
+        let k = fa.orders[0].targets.start; let q = fa.targets[k].pos; fly(&mut fa, q + Vec3::new(0., -6000., 3000.)); fly(&mut fb, q + Vec3::new(300., -6200., 3000.)); run(&mut s, &mut [(&mut a, &mut fa), (&mut b, &mut fb)], 9.); let gap = fa.jets[b.row].pos.distance(fb.jets[0].pos); println!("they disagree by {gap:.1} m at 200 m/s"); assert!(gap < 60. && fa.wingmen().count() == 1 && fb.wingmen().count() == 0, "{gap}");
+        fa.mode = Mode::Ground; fa.deeds.push(Deed::Bomb { arm: Arm::Gbu12, mark: Some(k), pos: (fa.jets[0].pos).into(), vel: [0., 150., 0.] }); fly(&mut fa, q + Vec3::new(0., -2500., 3000.)); run(&mut s, &mut [(&mut a, &mut fa), (&mut b, &mut fb)], 1.); s.f.targets[k].hp = 1.; s.f.heed(a.row, Deed::Shot { jet: false, at: k, by: 25. }); run(&mut s, &mut [(&mut a, &mut fa), (&mut b, &mut fb)], 1.5); assert!(fa.targets[k].hp <= 0. && fb.targets[k].hp <= 0. && !fa.targets[k].gone && fb.targets[k].gone);
+        // a jet shot down by one counts for that one only
+        let e = (CREW + 1..s.f.jets.len()).find(|i| s.f.jets[*i].enemy && !s.f.jets[*i].dead).unwrap(); let p = s.f.jets[e].pos; fly(&mut fb, p + Vec3::new(0., -900., 0.)); run(&mut s, &mut [(&mut a, &mut fa), (&mut b, &mut fb)], 0.3); for _ in 0..12 { fb.deeds.push(Deed::Shot { jet: true, at: e, by: 11. }) } run(&mut s, &mut [(&mut a, &mut fa), (&mut b, &mut fb)], 0.6); assert!(fa.jets[e].dead && fb.jets[e].dead && fb.kills == 1 && fa.kills == 0 && !fb.jets[e].gone && fa.jets[e].gone);
+        // what the server hits is felt, a lost aircraft leaves the squadron, and the pilot may go again
+        let had = s.war.squadron; s.f.news.push((b.row, News::Hurt { by: 1000., why: "Shot down".into(), from: 0 })); run(&mut s, &mut [(&mut a, &mut fa), (&mut b, &mut fb)], 0.4); assert!(fb.doom.is_some()); fb.eject(); run(&mut s, &mut [(&mut a, &mut fa), (&mut b, &mut fb)], 0.4); assert!(s.war.squadron == had - 1 && fa.jets[b.row].dead); b.leave(); let fb = sit(&mut s, &mut b, &t, here().homes, 0, 0); assert!(fb.parked().is_some() && fb.decks[0].over(fb.jets[0].pos));
+        // rubbish does no harm
+        let (n, row) = (s.f.missiles.len(), a.row); for d in [Deed::Missile { arm: Arm::Aim120, target: Some(99999), mark: Some(99999) }, Deed::Bomb { arm: Arm::Mk82, mark: None, pos: [1e30, 0., 0.], vel: [0.; 3] }, Deed::Shot { jet: true, at: 99999, by: 1e9 }, Deed::Shot { jet: false, at: 99999, by: 1. }, Deed::Decoy { radar: true, odds: 1e9 }, Deed::Wing(Job::Jet(99999)), Deed::Wing(Job::Bomb(99999)), Deed::Missile { arm: Arm::Tank, target: None, mark: None }] { s.f.heed(row, d) } assert!(s.f.missiles.len() == n + 1); run(&mut s, &mut [(&mut a, &mut fa)], 0.5); std::fs::remove_dir_all(d).unwrap();
+    }
+    #[test] fn both_sides_meet_in_one_war() {
+        let (mut s, d) = open("sides"); let (mut a, mut b) = (call(&mut s, "Ann", A, "").unwrap(), call(&mut s, "Bo", B, "").unwrap()); let (ta, tb) = (s.war.own(Duty::Support, s.war.line(1), false), s.war.own(Duty::Support, s.war.line(1), true)); let mut fa = sit(&mut s, &mut a, &ta, 0, 0, 0); let mut fb = sit(&mut s, &mut b, &tb, shore(), 2, 1);
+        // the same field of battle from two sides: each has the other's armour as the task, and sees the other as an enemy
+        run(&mut s, &mut [(&mut a, &mut fa), (&mut b, &mut fb)], 0.5); assert!(!fa.red() && fb.red() && fb.jets[0].make() == 2 && fa.jets[b.row].enemy && !fb.jets[a.row].enemy && s.f.orders.len() == 2); for f in [&fa, &fb] { assert!(f.orders[0].targets.clone().any(|k| f.targets[k].must) && f.orders[0].targets.clone().all(|k| !f.targets[k].must || f.foe(f.targets[k].kind))) } assert!(s.war.board.iter().filter(|t| t.red).count() == 5 && s.war.board.iter().filter(|t| !t.red).count() == 5);
+        // a red pilot cannot take a blue task or a blue field
+        for (start, kind, t) in [(shore(), 2, &ta), (shore(), 0, &ta), (0, 0, &tb), (here().homes, 4, &ta), (0, 10, &ta), (0, 99, &ta), (places(), 2, &tb)] { assert!(s.join(1, start, kind, LOADS[0].1, 0, t.clone()).is_err()) }
+        // Ann shoots Bo down: it is felt, credited, and paid for by the PLA's side only
+        let p = s.war.line(1).extend(4000.); fly(&mut fa, p); fly(&mut fb, p + Vec3::new(0., 900., 0.)); run(&mut s, &mut [(&mut a, &mut fa), (&mut b, &mut fb)], 0.4); let had = (s.war.squadron, s.war.reds); for _ in 0..40 { fa.deeds.push(Deed::Shot { jet: true, at: b.row, by: 11. }) } run(&mut s, &mut [(&mut a, &mut fa), (&mut b, &mut fb)], 0.6); assert!(fb.doom.is_some(), "{}", fb.jets[0].hp); fb.eject(); run(&mut s, &mut [(&mut a, &mut fa), (&mut b, &mut fb)], 0.5);
+        assert!((s.war.squadron, s.war.reds) == (had.0, had.1 - 1) && fa.kills == 1 && fa.jets[b.row].dead, "{} {:?}", fa.kills, (s.war.squadron, s.war.reds)); std::fs::remove_dir_all(d).unwrap();
+    }
+    #[test] fn nobody_starts_inside_another() {
+        let (mut s, d) = open("mixed"); let _v: Vec<Client> = (0..5).map(|i| call(&mut s, "Pilot", &format!("{i}").repeat(20), "").unwrap()).collect(); let t = s.war.board.iter().find(|t| !t.red).unwrap().clone(); let field = here().decks.len().min(2);
+        for (k, (start, kind)) in [(0, 0), (0, 5), (0, 0), (field, 1), (field, 4)].into_iter().enumerate() { assert!(s.join(k, start, kind, crate::sim::loads(kind)[0].1, 0, t.clone()).is_ok(), "{k}") }
+        let p: Vec<_> = s.guests.iter().map(|g| s.f.jets[g.row].pos).collect(); for a in 0..5 { for b in 0..a { assert!(p[a].distance(p[b]) > 14., "{a} and {b}: {} m", p[a].distance(p[b])) } } let _ = std::fs::remove_dir_all(d);
+    }
+    #[test] fn places_fill_up_and_the_watch_changes() {
+        let (mut s, d) = open("places"); let mut v: Vec<Client> = (0..5).map(|i| call(&mut s, "Pilot", &format!("{i}").repeat(20), "").unwrap()).collect(); let t = s.war.board[0].clone(); for c in v.iter_mut().take(4) { sit(&mut s, c, &t, 2, 1, 0); } assert!(!s.war.board.contains(&t) && s.f.orders.len() == 1); let c = &mut v[4]; let mut f = Fight::visit(&s.war, 2, LOADS[0].1, 1);
+        c.send(&Up::Join { start: 2, kind: 1, load: LOADS[0].1, wing: 0, task: t.clone() }); assert!(run(&mut s, &mut [(c, &mut f)], 0.6).iter().any(|e| matches!(e, Event::Out(w) if w.contains("taken")))); c.send(&Up::Join { start: here().homes, kind: 1, load: LOADS[0].1, wing: 0, task: t.clone() }); assert!(run(&mut s, &mut [(c, &mut f)], 0.6).iter().any(|e| matches!(e, Event::Out(w) if w.contains("cannot start"))));
+        // nobody flew it, so it goes back on the board when they leave, and the world starts afresh
+        for c in &mut v { c.leave() } run(&mut s, &mut [(&mut v[4], &mut f)], 0.5); assert!(s.f.people().count() == 0); for q in &mut s.guests { q.silent = -1e6 } for _ in 0..1300 { s.turn(0.1) } assert!(s.f.orders[0].told && s.war.board.contains(&t)); s.f.t = LONG + 1.; s.turn(0.1); assert!(s.f.t < 1. && s.f.orders.is_empty()); std::fs::remove_dir_all(d).unwrap();
+    }
+    #[test] fn twelve_to_a_side() {
+        let (mut s, _d) = open("side"); s.command(Do::Rules { name: "Den".into(), password: "".into(), most: 24, level: 1, always: false, pace: 1., scenario: "taiwan".into() }).unwrap(); let mut v = vec![];
+        for i in 0..14 { v.push(call(&mut s, &format!("P{i}"), &format!("{i:020}"), "").unwrap()) } let blue = s.war.board.iter().find(|t| !t.red).unwrap().clone(); let red = s.war.board.iter().find(|t| t.red).unwrap().clone(); let own = |t: &Task| Task { own: true, ..t.clone() };
+        for k in 0..12 { assert_eq!(s.join(k, k % 3, 1, LOADS[0].1, 0, own(&blue)), Ok(()), "pilot {k}") } assert!(s.join(12, 3, 1, LOADS[0].1, 0, own(&blue)).unwrap_err().contains("Twelve")); assert_eq!(s.join(13, shore() + 2, 3, LOADS[0].1, 0, own(&red)), Ok(()));
+        // everyone of your side is marked for you, and nobody of the other
+        let mut f = v[0].seat((0, 1, 0), LOADS[0].1); for _ in 0..40 { s.turn(0.05); std::thread::sleep(Duration::from_millis(4)); v[0].hear(&mut f); } assert_eq!(f.pals.len(), 11); assert!(f.pals.iter().all(|p| p.1 != "P0" && p.1 != "P13"));
+    }
+    /// How much a busy hour costs the computer it runs on, and the line of each pilot.
+    #[test] fn a_full_server_keeps_up() {
+        let mut f = Fight::front(&War::new(9, 1), 9); for i in 1..=12 { let mut j = Jet::new(Vec3::new(i as f32 * 900., i as f32 * 700., 3000.), 0., 200., false); j.guest = true; f.jets[i] = j } let from = std::time::Instant::now(); for _ in 0..300 { f.step(Default::default(), 1. / 30.); f.radio.clear(); f.news.clear() }
+        let cost = from.elapsed().as_secs_f32() / 10.; let (a, g) = (line(&net::air(&mut f)).len(), line(&net::ground(&f)).len()); let rate = (a as f32 / 0.08 + g as f32) / 1000.; println!("{:.0} % of one core, {a} and {g} bytes, {rate:.0} kB a second for each pilot", cost * 100.); assert!(cost < 0.5 && rate < 120.);
+    }
+}

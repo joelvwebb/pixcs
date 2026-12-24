@@ -1,0 +1,33 @@
+[package]
+name = "pixcs"
+version = "1.2.1"
+license = "MIT"
+edition = "2021"
+description = "Pixel Combat Simulator: fly an F/A-18 from the cockpit"
+default-run = "pixcs"
+
+[features]
+default = ["audio"]
+audio = ["macroquad/audio"]
+
+[[bin]]
+name = "pixcs"
+path = "src/main.rs"
+required-features = ["audio"]
+
+# The multiplayer server. Its tests run with the game's.
+[[bin]]
+name = "pixcs-server"
+path = "src/bin/server.rs"
+test = false
+
+[dependencies]
+macroquad = { version = "0.4", default-features = false, features = [] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[profile.dev]
+opt-level = 2
+[profile.release]
+strip = true
+lto = true

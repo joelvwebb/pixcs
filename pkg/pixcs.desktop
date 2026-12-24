@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=PixCS
+Comment=Pixel-art combat flight simulator, alone or with others
+Exec=pixcs
+Icon=pixcs
+Categories=Game;Simulation;
+Terminal=false

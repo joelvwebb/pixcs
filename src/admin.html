@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PixCS server</title><link rel="icon" href="/icon.png">
+<style>
+:root{--ink:#14161d;--panel:#25272d;--edge:#5b5e63;--pale:#efeadb;--soft:#b9b6aa;--green:#8eff96;--amber:#ffbe48;--red:#ff7a62;--bar:#7a1f22;--mono:ui-monospace,"DejaVu Sans Mono",monospace;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--ink);color:var(--pale);font:1rem/1.45 Roboto,system-ui,sans-serif}
+header{display:flex;flex-wrap:wrap;gap:4px 24px;align-items:baseline;padding:14px 18px;background:#0a0b10}h1{margin:0;font-size:1.3rem}header span{font-family:var(--mono);color:var(--green)}
+main{padding:14px;columns:23rem 3;column-gap:14px;max-width:88rem;margin:auto}section{break-inside:avoid;background:var(--panel);border:1px solid var(--edge);margin:0 0 14px}h2{margin:0;padding:6px 12px;font-size:.95rem;font-weight:600;background:var(--bar)}section>div,section>form,section>ul{margin:0;padding:12px}
+button,input,select{font:inherit;color:inherit;min-height:42px;border-radius:3px}button{background:linear-gradient(#3d4048,#2c2e35);border:1px solid #0b0c10;border-top-color:#6d7178;padding:0 14px;cursor:pointer}button:hover{color:var(--amber)}button.on{box-shadow:inset 0 -3px var(--amber);color:var(--amber)}button.risk{border-left:4px solid var(--red)}
+input,select{width:100%;background:#0a0b10;border:1px solid var(--edge);padding:0 10px}input[type=checkbox]{width:22px;min-height:22px;accent-color:var(--amber);flex:none}label{display:block;margin:0 0 10px;color:var(--soft)}label.tick{display:flex;gap:10px;align-items:center;color:var(--pale)}
+:focus-visible{outline:2px solid var(--amber);outline-offset:2px}.keys{display:flex;flex-wrap:wrap;gap:8px}ul{list-style:none}li{padding:7px 0;border-bottom:1px solid #3a3d44}li:last-child{border:0}li small{display:block;color:var(--soft);font-size:.9rem}.row{display:flex;gap:10px;justify-content:space-between;align-items:center}
+.gauge{height:9px;background:#0a0b10;margin:3px 0 9px}.gauge i{display:block;height:100%;background:var(--red)}.gauge.ours i{background:#7fc4ff}h3{margin:14px 0 6px;font-size:.95rem;color:var(--amber)}h3:first-child{margin-top:0}#log{font:.85rem/1.5 var(--mono);max-height:22rem;overflow:auto}
+#fresh{margin-top:12px}#gate{max-width:22rem;margin:18vh auto;padding:0 18px}#gate button{width:100%}[hidden]{display:none!important}#say{margin:0;padding:10px 18px;background:var(--amber);color:#1a0f03}#say:empty{display:none}
+</style></head><body>
+<form id="gate"><h1>PixCS server</h1><p>The admin password is in the server's log, unless you chose your own.</p><label>Admin password<input id="pass" type="password" autocomplete="current-password" required></label><button>Open</button><p id="why" role="alert"></p></form>
+<div id="desk" hidden>
+<header><h1 id="name"></h1><span id="clock"></span><span id="count"></span></header><p id="say" role="status"></p>
+<main>
+<section><h2>Scenario</h2><form id="scene"><p style="margin:0 0 10px">Playing now: <b id="playing"></b></p><label>After the next restart<select name="scenario"></select></label><p id="waiting" style="margin:0 0 10px;color:var(--amber)" hidden>The change is saved. Restart the server to begin it.</p><div class="keys"><button>Save</button><button type="button" class="risk" id="restart">Restart the server</button></div><p style="margin:10px 0 0;color:var(--soft)">A restart sends everybody home. Each scenario keeps its own war.</p></form></section>
+<section><h2>Pilots</h2><ul id="pilots"></ul></section>
+<section><h2>Weather and time of day</h2><div><h3>Weather</h3><div class="keys" id="weather"></div><h3>Time</h3><div class="keys" id="time"></div><p style="margin:10px 0 0;color:var(--soft)">The clock only moves forward, so an earlier hour means the next day.</p></div></section>
+<section><h2>Message to everyone</h2><form id="tell"><label>Message<input maxlength="120" required></label><button>Send</button></form></section>
+<section><h2>The war</h2><div><div id="bars"></div><p id="jets"></p><h3>On the board</h3><ul id="tasks" style="margin:0;padding:0"></ul><h3>News</h3><ul id="news" style="margin:0;padding:0"></ul><button class="risk" id="fresh">Start a new war</button></div></section>
+<section><h2>Settings</h2><form id="rules"><label>Server name<input name="name" maxlength="40" required></label><label>Password to join (empty: anyone may)<input name="password" maxlength="60" autocomplete="off"></label><label>Most pilots at once<input name="most" type="number" min="1" max="24" required></label><label>Enemy<select name="level"><option value="0">Trainee<option value="1">Regular<option value="2">Ace</select></label><label>How fast the war's clock runs<select name="pace"><option value="1">Real time<option value="2">Twice as fast<option value="4">Four times<option value="10">Ten times</select></label><label class="tick"><input name="always" type="checkbox">The war goes on while nobody is here</label><button>Save</button></form></section>
+<section><h2>Updates</h2><p id="site" role="status" style="margin:0 0 10px"></p><div class="keys"><button type="button" id="ask">Check for updates</button><a id="get" target="_blank" rel="noopener" hidden style="color:var(--amber);align-self:center">Open the download page</a></div></section>
+<dialog id="new" style="margin:auto;padding:18px;max-width:24rem;background:#2c2e35;color:inherit;border:1px solid var(--edge)"><h2>A new release</h2><p id="newtext"></p><form method="dialog" class="keys"><button id="go">Download</button><button>Later</button></form></dialog>
+<section id="banned"><h2>Not allowed in</h2><ul id="bans"></ul></section>
+<section><h2>Log</h2><ul id="log" tabindex="0"></ul></section>
+</main></div>
+<script>
+const $=s=>document.querySelector(s),el=(t,s,c)=>{const e=document.createElement(t);if(s!=null)e.textContent=s;if(c)e.className=c;return e};
+let rules={},pass=sessionStorage.pass||'',filled=false,busy=false,shown='',told='';
+async function send(d,quiet){const r=await fetch('/do',{method:'POST',headers:{'X-Admin':pass},body:JSON.stringify(d),signal:AbortSignal.timeout(9000)});
+  if(r.status==403){pass='';sessionStorage.pass='';$('#desk').hidden=true;$('#gate').hidden=false;$('#why').textContent='That password is not right.';return}if(r.status==400){$('#say').textContent=(await r.json()).error;return}if(!r.ok)throw 0;
+  sessionStorage.pass=pass;$('#gate').hidden=true;$('#desk').hidden=false;const s=await r.json();if(s.error)$('#say').textContent=s.error;else if(!quiet||$('#say').textContent.startsWith('No answer'))$('#say').textContent='';draw(s);return s}
+const act=(d,b)=>{if(b)b.disabled=true;return send(d).catch(()=>{$('#say').textContent='No answer from the server.'}).finally(()=>{if(b)b.disabled=false})};
+const key=(s,f,c)=>{const b=el('button',s,c);b.type='button';b.onclick=()=>f(b);return b};
+const W=[['Natural',null],['Clear',.05],['Broken cloud',.3],['Overcast',.62],['Rain',.8],['Storm',1]],T=[['Dawn',330],['Morning',540],['Noon',720],['Dusk',1080],['Night',1380]];
+const wk=W.map(([n,v])=>key(n,b=>act({Weather:v},b)));$('#weather').append(...wk);$('#time').append(...T.map(([n,v])=>key(n,b=>act({Time:v},b))));
+const list=(q,v,none)=>$(q).replaceChildren(...(v.length?v:[el('li',none)]));
+function draw(s){const now=JSON.stringify(s);if(now==shown)return;shown=now;
+  $('#name').textContent=s.rules.name;$('#clock').textContent=s.clock+', '+s.sky;$('#count').textContent=s.pilots.length+' of '+s.rules.most+' pilots, version '+s.version;
+  if(!$('#pilots').contains(document.activeElement)||!s.pilots.length)list('#pilots',s.pilots.map(p=>{const l=el('li'),r=el('div',null,'row'),k=el('div',null,'keys');k.append(key('Kick',b=>confirm('Send '+p.name+' home?')&&act({Kick:p.id},b)),key('Ban',b=>confirm('Send '+p.name+' home and never let them back in?')&&act({Ban:p.id},b),'risk'));r.append(el('b',p.name),k);l.append(r,el('small',p.doing+(p.from?', '+p.from:'')));return l}),'Nobody is here.');
+  wk.forEach((b,i)=>{const on=W[i][1]===null?s.weather===null:s.weather!==null&&Math.abs(W[i][1]-s.weather)<.01;b.className=on?'on':'';b.setAttribute('aria-pressed',on)});
+  $('#bars').replaceChildren(...s.bars.flatMap(([n,v,o])=>{const g=el('div',null,'gauge'+(o?' ours':'')),i=el('i');i.style.width=v*100+'%';g.append(i);return[el('div',n+' '+Math.round(v*100)+'%'),g]}));$('#jets').textContent=s.over?s.over[1]+' A new war begins within ten minutes.':s.squadron+' aircraft left for the blue side, '+s.reds+' for the red side';
+  list('#tasks',s.tasks.map(t=>el('li',t.join(', '))),'No tasks.');list('#news',s.news.slice().reverse().map(n=>el('li',n)),'No news.');list('#log',s.log.map(n=>el('li',n)),'Nothing yet.');
+  $('#site').textContent=s.site;const out=s.site.endsWith('is out.');$('#get').hidden=!out;$('#get').href=s.page;if(out&&told!=s.site){told=s.site;$('#newtext').textContent=s.site+' This server runs '+s.version+'. Download the new server package and install it over this one. The war and the settings stay.';$('#go').onclick=()=>window.open(s.page,'_blank','noopener');$('#new').showModal()}
+  $('#playing').textContent=s.playing;$('#waiting').hidden=!s.waiting;rules=s.rules;
+  $('#banned').hidden=!s.bans.length;list('#bans',s.bans.map(([k,n])=>{const l=el('li',null,'row');l.append(el('span',n),key('Let back in',b=>act({Unban:k},b)));return l}),'');
+  if(!filled){filled=true;$('#scene select').replaceChildren(...s.scenarios.map(([id,n])=>new Option(n,id,false,id==s.rules.scenario)));const f=$('#rules').elements;for(const k of['name','password','most','level','pace'])f[k].value=s.rules[k];f.always.checked=s.rules.always}}
+$('#gate').onsubmit=async e=>{e.preventDefault();const b=$('#gate button');b.disabled=true;pass=$('#pass').value;try{await send('Look')}catch{$('#why').textContent='No answer from the server.'}b.disabled=false};
+$('#tell').onsubmit=async e=>{e.preventDefault();const i=$('#tell input');if(await act({Say:i.value},$('#tell button')))i.value=''};
+$('#rules').onsubmit=async e=>{e.preventDefault();const f=e.target.elements;filled=false;await act({Rules:{name:f.name.value,password:f.password.value,most:+f.most.value,level:+f.level.value,pace:+f.pace.value,always:f.always.checked,scenario:rules.scenario}},e.target.querySelector('button'));if(!$('#say').textContent)$('#say').textContent='Settings saved.'};
+$('#scene').onsubmit=async e=>{e.preventDefault();filled=false;await act({Rules:{...rules,bans:undefined,scenario:$('#scene select').value}},e.target.querySelector('button'))};
+$('#ask').onclick=e=>{told='';act('Updates',e.target)};
+$('#restart').onclick=e=>confirm('Restart the server? Everybody is sent home and can join again at once.')&&act('Restart',e.target);
+$('#fresh').onclick=e=>confirm('Start a new war? This one ends for everybody and cannot be brought back.')&&act('NewWar',e.target);
+setInterval(async()=>{if(busy||document.hidden||!pass||$('#desk').hidden)return;busy=true;try{await send('Look',true)}catch{$('#say').textContent='No answer from the server. Trying again.'}busy=false},2000);
+if(pass)send('Look').catch(()=>{});
+</script></body></html>

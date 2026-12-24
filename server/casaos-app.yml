@@ -1,0 +1,49 @@
+# The PixCS game server as a CasaOS-managed app, so the dashboard shows its name and logo.
+# First run  sh casaos-redeploy.sh build  in this folder on the server, then
+# CasaOS: App Store > Custom Install > Import (top right) > paste this file.
+name: pixcs-server
+services:
+  pixcs-server:
+    image: pixcs-server:latest
+    container_name: pixcs-server
+    restart: unless-stopped
+    init: true
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    ports:
+      - target: 19981
+        published: "19981"
+        protocol: tcp
+    volumes:
+      - type: bind
+        source: /DATA/AppData/pixcs-server/data
+        target: /data
+    x-casaos:
+      ports:
+        - container: "19981"
+          description:
+            en_us: Game and admin page
+      volumes:
+        - container: /data
+          description:
+            en_us: The wars and the settings. Back this folder up.
+x-casaos:
+  architectures:
+    - amd64
+  main: pixcs-server
+  author: PixCS
+  category: Games
+  # The picture itself, so that it shows at home, away and over https alike.
+  icon: data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAQAAAAEACAYAAABccqhmAAAGRklEQVR4nO3dTapUVxQF4ErIBAKiPSHDSDuj0AHEdnpiMw2xl7YOQEeRtqMIAVs+ETIE05Q6POq+yz33/K3v6xXio4gvi732OXXrcgEAAAAAAAAAVvFD7zfAPo8eP/3W+z3c8vXLJ79TE/mx9xsA+hEAEEwAQDB9rbHRO3xvdghtmQAgmACAYAIAgulbB+n0fdkZHGMCgGACAIIJAAimP20YreP/+vtfvd/CTR/f/dH7LVyxI7jNBADBBAAEEwAQLL4fte74o3f43lrvENJ3BCYACCYAIJgAgGBx/efszq/jn+vsHUHaTsAEAMEEAAQTABBs+b5Tu/Pr+GOrvSNYfSdgAoBgAgCCCQAINn2/0fHZw47gmgkAggkACCYAINh0/UXnp6b0nYAJAIIJAAgmACDY8H1F56eltJ2ACQCCCQAIJgAg2HD9ROeva6vTvrp7efPPXz95c/U67b/n6jsBEwAEEwAQTABAsJ96v4Ha0joq5yp/n1p/d+HZTAAQTABAMAEAwbrvAI6e++v8tHR0J1D+vve+F2ACgGACAIIJAAjWfAeg87OS2XcCJgAIJgAgmACAYKfvAHR+ksy2EzABQDABAMEEAATr/lmAks7PSkZ/noAJAIIJAAgmACBY9R1A7ef6Q7Kz7wWYACCYAIBgAgCCdb8H4NyfJKPdCzABQDABAMEEAAQ7vANw7g/t1L4XYAKAYAIAggkACNb8HoBzf/iu970AEwAEEwAQTABAMAEAwQQABBMAEEwAQLDd9wD23v137g8Pt/dewNHPBpgAIJgAgGACAIIJAAgmACCYAIBgAgCC7X6emHsAUM/nf/68+ef//v3frp/nHgDwYAIAggkACNb9uwFhZlsdfnQmAAgmACCYAIBgm2eGzv1Z2Wwdvva9ABMABBMAEEwAQDD3AJjabB1+NCYACCYAIJgAgGB2AAxFp2/LBADBBAAEEwAQbPkdwNZ3q41uts9W1H7G3Wh++e3n3m+hKhMABBMAEEwAQLDldwCrKXcatXcER8/hy46/WmdejQkAggkACCYAINjyO4BXdy97v4WD7q5efXx3KV5f7wRad+6tc/1n7180eidtfHj+tvdbqMoEAMEEAAQTABBs+R3Aasqdxusnb65en30Ov9X559+5ZDEBQDABAMEEAARbfgdQduTZbHXqs3cCtTv/7P8eq322wQQAwQQABBMAEOzmd4dfLpfLo8dPv+35gbM9w25L6+fUn925j+4Aanf+1Tr12fY+U/Hrl083/x83AUAwAQDBBAAEW/4ewGzfNVd24rLzlZ16byffuhdw9Ln9Ov9cTAAQTABAMAEAwTbvAZR63wuYrdPXdvSewN67+Ed/ns5/TO1z/5IJAIIJAAgmACBY83sA6R2+t63nB3imXxYTAAQTABBMAECw0+8BOAc+V+vn9Dv3b8s9AOA0AgCCCQAIZgewmNbP8ffvey47AOA0AgCCCQAItnsHULITGNvWMwCfvX9x9frD87e7/j51nd35SyYACCYAIJgAgGB2ADAQOwCgGQEAwQQABGv+TEDnyvDd0e9iPMoEAMEEAAQTABDs8A6gPIfcey8AeLij5/4lEwAEEwAQTABAsOb3AEruBZCk97l/yQQAwQQABBMAEKz6DsC9AKin9rl/yQQAwQQABBMAEKz7PYCSewGsZLRz/5IJAIIJAAgmACDYqWeM9zl6L8BOgJEd7fxnn/uXTAAQTABAMAEAwZrvAEp2Asxsts5fMgFAMAEAwQQABOu+AyjZCTCy2Tt/yQQAwQQABBMAEGy45wEc5XkC1DT65/mPMgFAMAEAwQQABBvqTPI+tb9XwE6AW2p3/tHO/UsmAAgmACCYAIBgQ/eT+9gJUFNa5y+ZACCYAIBgAgCCTdVX7mMnwB7pnb9kAoBgAgCCCQAINnV/eQg7giw6/j4mAAgmACCYAIBgS/eb+9TeCZTsCM519jP6Vu/8JRMABBMAEEwAQLCovnOfs3cCJTuC21o/hz+t85dMABBMAEAwAQDBovvPQ7TeEWwZfYcw2nfppXf8LSYACCYAIJgAgGD60UGj7QjS6PjHmAAgmACAYAIAgulPjdkZ3KbTt2UCgGACAIIJAAimb01m9B2CDj8XEwAEEwAQTAAAAAAAAAAAAMAC/gc028QKZST4OgAAAABJRU5ErkJggg==
+  description:
+    en_us: A shared PixCS war that pilots join and leave, with an admin page for weather, time, scenario and players.
+  tagline:
+    en_us: Multiplayer server for PixCS
+  title:
+    en_us: PixCS Server
+  index: /
+  port_map: "19981"
+  scheme: http

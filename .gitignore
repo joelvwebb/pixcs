@@ -1,0 +1,8 @@
+/target
+/dist
+/pkg/lib
+/website/site
+__pycache__
+# private: the key that signs the phone app, and its password
+*.jks
+*.pass

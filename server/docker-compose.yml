@@ -1,0 +1,13 @@
+# For any computer with Docker:  docker compose up -d --build     On CasaOS use casaos-app.yml instead.
+services:
+  pixcs-server:
+    build: .
+    container_name: pixcs-server
+    restart: unless-stopped
+    init: true
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    ports: ["19981:19981"]
+    volumes: ["./data:/data"]
+    # environment: { PIXCS_ADMIN: "choose your own admin password" }

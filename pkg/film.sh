@@ -1,0 +1,19 @@
+#!/bin/sh
+# Films website/media/flyby.mp4, the video on the first page of the website: scenes from every war, in the order of the list. Remake it for each release and add what is new.
+# One scene is <war>:<picture number>, see staged() in src/main.rs; 68 to 72 and 213 to 219 are the fly-pasts of the title screen.
+set -eu
+cd "$(dirname "$0")/.."
+scenes=${1:-"taiwan:215 vietnam66:69 vietnam66:318 taiwan:44 vietnam66:70 taiwan:217 vietnam72:69 vietnam66:326 vietnam72:324 vietnam66:71 taiwan:216 taiwan:241 vietnam72:70 taiwan:218"}
+. pkg/env.sh; cargo build --offline
+W=$(mktemp -d); trap 'rm -rf "$W"; kill $X 2>/dev/null' EXIT
+Xephyr :39 -screen 1280x720 >/dev/null 2>&1 & X=$!; sleep 1
+i=100
+for s in $scenes; do
+    i=$((i+1)); mkdir "$W/f"
+    DISPLAY=:39 PIXCS_WAR=${s%:*} PIXCS_FROM=${s#*:} PIXCS_FILM=54 PIXCS_SHOT="$W/f" timeout 90 target/debug/pixcs >/dev/null
+    ffmpeg -v error -framerate 24 -i "$W/f/%03d.png" -c:v libx264 -qp 0 -preset ultrafast "$W/$i.mkv"; echo "file $W/$i.mkv" >> "$W/list"
+    [ $i -gt 101 ] || cp "$W/f/030.png" website/media/flyby.png
+    rm -r "$W/f"
+done
+ffmpeg -v error -y -f concat -safe 0 -i "$W/list" -an -c:v libx264 -crf 27 -preset slow -pix_fmt yuv420p -movflags +faststart website/media/flyby.mp4
+ls -la website/media/flyby.mp4
