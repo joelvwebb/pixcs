@@ -30,17 +30,26 @@ impl World { /// A war with depots, sea lanes and pilots to pick up behind the f
     pub fn nam(&self) -> bool { self.map != 0 }
     /// The Pacific, 1943: propellers and guns, no missiles, and no map that knows where you are.
     pub fn pac(&self) -> bool { self.map == 2 }
+    /// Any war of propellers and guns, where the pilot finds the way alone: the Pacific and the Channel.
+    pub fn props(&self) -> bool { self.map >= 2 }
+    /// The English Channel, 1940 or 1944.
+    pub fn chan(&self) -> bool { self.map == 3 }
+    pub fn britain(&self) -> bool { self.chan() && self.year == 1940 }
      pub fn at(&self, lon: f32, lat: f32) -> Vec2 { vec2((lon - self.zero.0) * self.scale.0, (lat - self.zero.1) * self.scale.1) } }
-pub static WORLDS: [World; 4] = [
+pub static WORLDS: [World; 6] = [
     World { id: "taiwan", name: "Taiwan Strait 1998", text: "The PLA has landed on Taiwan. Hold the island with the US Navy or the Republic of China Air Force until the Marines arrive, or fly for the PLA and take it.", crews: [&[0, 1, 4, 5, 6, 13], &[2, 3, 7, 9]],
         words: Words { bars: ["Battle group", "Marines ready to land", "Marines are ashore", "PLA sealift", "PLA fighters"], start: ["Day 2. PLA forces hold three beachheads on the west coast.", "The battle group is on station east of the island. The Marines are loading."], gone: "The beachhead at {} is gone.", landed: "The Marines are ashore and moving up to {}.", supply_hit: "Landing ships were hit in the strait.", fleet_hit: "Missiles hit a ship of the battle group.", cities: "Two cities have fallen, and the island with them.", fleet: "The battle group is too badly hurt to stay. The island stands alone.", won: "The last beachhead is gone. Taiwan has held.", half: "The landings were stopped, but a city was lost.",
             road: "{} beach road", camp: "{} beachhead", depot: "{} beach depot", sea: "Strait, off {}", port: "Off Keelung", group: "Battle group", supply: "Landing fleet", sides: ["Defend Taiwan", "Attack Taiwan"], map: "Taiwan and the Fujian coast" }, map: 0, year: 1998, cell: 500., mid: vec2(-63000., -29000.), edge: 252000., zero: (120.620, 24.264), scale: (101616., 110770.), homes: 9, bases: &BASES, cities: &CITIES,
         fronts: &[("Taoyuan", at(121.22, 25.06), 2), ("Taichung", at(120.56, 24.285), 4), ("Tainan", at(120.13, 23.07), 7)], harbour: at(121.76, 25.17), decks: &["CV-63 Kitty Hawk", "CVN-72 Lincoln", "16 Liaoning"], group: [vec2(165000., -40000.), vec2(152000., -78000.)], north: vec2(20000., 172000.),
         cruise: [(vec2(145000., -40000.), 10.), (vec2(-73000., -206000.), 285.)], tankers: [[("Texaco", vec2(48000., 128000.), 90.), ("Shell", vec2(-70000., -165000.), 0.)], [("Texaco", vec2(125000., -30000.), 0.), ("Shell", vec2(20000., 105000.), 90.)]], bridges: &[], depots: &[], sites: &[], lanes: &[], downs: &[], cells: &[],
         posts: { const fn p(a: Vec2) -> [Vec2; 2] { [vec2(a.x + 7000., a.y), vec2(a.x - 14000., a.y)] } [p(at(121.22, 25.06)), p(at(120.56, 24.285)), p(at(120.13, 23.07))] } },
-    crate::vietnam::ROLLING, crate::vietnam::LINEBACKER, crate::pacific::SOLOMONS];
+    crate::vietnam::ROLLING, crate::vietnam::LINEBACKER, crate::pacific::SOLOMONS, crate::channel::BRITAIN, crate::channel::NORMANDY];
+/// The chalk coasts of the Channel as lines with their ends in metres; `chalky` in world.glsl has the same.
+const CHALK: [[f32; 4]; 10] = [[100798., 4338., 95821., -22357.], [95821., -22357., 81599., -28475.], [-9422., -57951., -889., -60732.], [-889., -60732., 18311., -64625.], [110043., -51277., 115732., -45716.], [3378., -200325., 13333., -178079.], [13333., -178079., 65243., -155833.], [65243., -155833., 95821., -139149.], [-117509., -74635., -86221., -82978.], [-148087., -80197., -139553., -76860.]];
+/// How steeply the land rises from the sea: white cliffs where the chalk ends at the water, low shores elsewhere.
+fn cliff(p: Vec2, shore: f32) -> f32 { if !here().chan() || shore > 700. { return if here().chan() { 3. } else { 0.35 } } let d = CHALK.iter().map(|c| { let (a, b) = (vec2(c[0], c[1]), vec2(c[2], c[3])); p.distance(a + (b - a) * ((p - a).dot(b - a) / (b - a).length_squared()).clamp(0., 1.)) }).fold(1e9, f32::min); 0.35 + 2.65 * (1. - ((d - 3500.) / 1500.).clamp(0., 1.)) }
 /// Land, cover and chart of each country.
-const MAPS: [[&[u8]; 3]; 3] = [[include_bytes!("../assets/land.png"), include_bytes!("../assets/cover.png"), include_bytes!("../assets/chart.png")], [include_bytes!("../assets/nam_land.png"), include_bytes!("../assets/nam_cover.png"), include_bytes!("../assets/nam_chart.png")], [include_bytes!("../assets/pac_land.png"), include_bytes!("../assets/pac_cover.png"), include_bytes!("../assets/pac_chart.png")]];
+const MAPS: [[&[u8]; 3]; 4] = [[include_bytes!("../assets/land.png"), include_bytes!("../assets/cover.png"), include_bytes!("../assets/chart.png")], [include_bytes!("../assets/nam_land.png"), include_bytes!("../assets/nam_cover.png"), include_bytes!("../assets/nam_chart.png")], [include_bytes!("../assets/pac_land.png"), include_bytes!("../assets/pac_cover.png"), include_bytes!("../assets/pac_chart.png")], [include_bytes!("../assets/chan_land.png"), include_bytes!("../assets/chan_cover.png"), include_bytes!("../assets/chan_chart.png")]];
 #[cfg(not(test))] static HERE: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
 #[cfg(test)] thread_local! { static HERE: std::cell::Cell<usize> = const { std::cell::Cell::new(0) } }     // tests of different wars run side by side
 #[cfg(not(test))] fn row() -> usize { HERE.load(std::sync::atomic::Ordering::Relaxed) }
@@ -98,7 +107,7 @@ impl Land {
     /// Height, height of the treetops above it, and metres inland from the shore. world.glsl has the same sum.
     pub fn look(&self, x: f32, y: f32) -> (f32, f32, f32) {
         let (u, v) = self.cell(x, y); let m = tap(&self.map, u, v, false); let r = tap(&self.relief, x / FINE, y / FINE, true); let shore = (m[2] / 255. - 0.5) * 2000. + (r[3] / 255. - 0.5) * 260.; if shore <= 0. { return (0., 0., shore) }
-        let rough = m[3] / 255.; let h = ((m[0] * 256. + m[1]) / 16. + ((r[0] * 256. + r[1]) / 65535. - 0.5) * rough * AMP).max(1.).min(2. + shore * 0.35 + smooth(700., 950., shore) * 5000.);
+        let rough = m[3] / 255.; let h = ((m[0] * 256. + m[1]) / 16. + ((r[0] * 256. + r[1]) / 65535. - 0.5) * rough * AMP).max(1.).min(2. + shore * cliff(vec2(x, y), shore) + smooth(700., 950., shore) * 5000.);
         let wood = r[2] / 255. + rough * 0.5 - 0.05 + if here().pac() { 0.14 } else { 0. }; (h, if wood > 0.56 && rough > 0.01 && h < 3000. && self.town(x, y) < 0.4 { 16. } else { 0. }, shore)
     }
     pub fn town(&self, x: f32, y: f32) -> f32 { let (u, v) = self.cell(x, y); tap(&self.cover, u, v, false)[0] / 255. }

@@ -12,7 +12,7 @@ pub const CATS: [Vec2; 2] = [vec2(13., 62.), vec2(-9., 62.)];      // both bow c
 pub const STROKE: f32 = 94.;
 pub struct Deck { pub red: bool, pub name: &'static str, from: Vec3, pub pos: Vec3, pub moved: Vec3, pub heading: f32, pub speed: f32 }
 /// Straight decks, as in the Pacific.
-pub fn old() -> bool { crate::land::here().pac() }
+pub fn old() -> bool { crate::land::here().props() }
 fn way(deg: f32) -> Vec2 { let a = deg.to_radians(); vec2(a.sin(), a.cos()) }
 impl Deck {
     pub fn new(name: &'static str, at: Vec2, heading: f32) -> Deck { Deck { red: false, name, from: at.extend(0.), pos: at.extend(0.), moved: Vec3::ZERO, heading, speed: 13. } }

@@ -83,7 +83,7 @@ impl Fight {
         } else if !j.ground { add(Call::Tower, &format!("{} tower, landing", self.steer_to(1).2)); if self.afloat() { add(Call::Ship, &format!("{}, landing", self.steer_to(2).2)) } if j.air().probe && !self.tankers.is_empty() { add(Call::Tanker, &format!("{}, request fuel", self.steer_to(3).2)) } }
         if !j.ground && self.wingmen().any(|i| !self.jets[i].ground) { add(Call::Attack, "Wingmen, attack my target"); if self.wingmen().any(|i| self.jets[i].job != crate::wing::Job::Cover || self.jets[i].foe.is_some()) { add(Call::Join, "Wingmen, join up") } }
         if !j.ground { if let Some(who) = crate::rio::mate(j.make()) { add(Call::Talk, if who == "Gunner" { "Talk to your gunner" } else if who == "BN" { "Talk to your bombardier" } else { "Talk to your radar officer" }) } }
-        if self.mission == Mission::War && !self.once && (self.finished() || self.roams()) { add(Call::Task, "Strike, ready for another task") } v
+        if self.mission == Mission::War && !self.once && (self.finished() || self.roams()) { add(Call::Task, if crate::land::here().britain() { "Sector, ready for another task" } else if crate::land::here().chan() { "Control, ready for another task" } else { "Strike, ready for another task" }) } v
     }
     /// Make a call and hear the answer. `Task` is answered by whoever keeps the list of tasks.
     pub fn call(&mut self, c: Call) {

@@ -1,15 +1,15 @@
 # PixCS, Pixel Combat Simulator
 
-A combat flight simulator in pixels, for Windows and Linux. Start your engines on an island strip in the Solomons, a carrier in the Gulf of Tonkin or a Taiwanese airfield, and fly in a war that carries on without you.
+A combat flight simulator in pixels, for Windows and Linux. Start your engines on an airfield in Kent, an island strip in the Solomons or a carrier in the Gulf of Tonkin, and fly in a war that carries on without you.
 
 ![F/A-18C cockpit at dusk](website/shots/44.png)
 
 **[Download the game](https://pixcs.joelvwebb.com/download.html)** | **[Website and video](https://pixcs.joelvwebb.com)** | **[Flight manual](https://pixcs.joelvwebb.com/manual.html)** | **[Changes](https://pixcs.joelvwebb.com/changes.html)**
 
-This is version 1.3.0. PixCS is free, plays offline, and is written in Rust.
+This is version 1.4.0. PixCS is free, plays offline, and is written in Rust.
 
-- **37 aircraft**, from the F4U Corsair and the Zero to the F-15C and the MiG-31, each with its own cockpit and its own way of flying
-- **4 campaigns** in real time: Solomons 1943, Vietnam 1966, Vietnam 1972 and Taiwan 1998, from either side
+- **53 aircraft**, from the Spitfire and the Bf 109 to the F-15C and the MiG-31, each with its own cockpit and its own way of flying
+- **6 campaigns** in real time: Battle of Britain 1940, Solomons 1943, Normandy 1944, Vietnam 1966, Vietnam 1972 and Taiwan 1998, from either side
 - **Full-size maps** with airfields, carriers, weather, and day and night
 - **Multiplayer** on your own server, up to 24 pilots in one lasting war
 - **A companion app** that puts the switches, the map and the manual on your phone or tablet
@@ -48,6 +48,11 @@ Every cockpit is drawn after the real one, and the instruments are right for the
 <td width="50%"><img src="website/shots/pit-kate.png" alt="B5N Kate: a bar with pegs for a sight"><br><sub>B5N Kate: a bar with pegs for a sight</sub></td>
 </tr></table>
 
+<table><tr>
+<td width="50%"><img src="website/shots/pit-spit1.png" alt="Spitfire Mk I, 1940"><br><sub>Spitfire Mk I, 1940</sub></td>
+<td width="50%"><img src="website/shots/pit-fw190a.png" alt="Fw 190A, 1944"><br><sub>Fw 190A, 1944</sub></td>
+</tr></table>
+
 Fly with the keyboard, a game pad, a joystick, or a full HOTAS with pedals. Every axis and button can be set as you like. You can also step outside and look at the aircraft from all sides, put on night vision goggles, and eject when it all goes wrong.
 
 <table><tr>
@@ -64,6 +69,20 @@ Pick a task from the board, or click on the map and set your own. Or take no ord
 <table><tr>
 <td width="50%"><img src="website/shots/37.png" alt="Taiwan 1998: the ready room map"><br><sub>Taiwan 1998: the ready room map</sub></td>
 <td width="50%"><img src="website/shots/nam-map.png" alt="Vietnam: the map with the trail and the front"><br><sub>Vietnam: the map with the trail and the front</sub></td>
+</tr></table>
+
+**Battle of Britain 1940.** The Luftwaffe tries to break Fighter Command, and barges gather in the French ports. Radar stations on the coast see the raids coming, and Sector tells you where to meet them. If the RAF is worn down and enough barges are ready, the invasion comes and the war goes on in front of London. Fly for either side.
+
+<table><tr>
+<td width="50%"><img src="website/shots/chan-stuka.png" alt="Stukas on their way to a convoy"><br><sub>Stukas on their way to a convoy</sub></td>
+<td width="50%"><img src="website/shots/chan-balloon.png" alt="Barrage balloons over London"><br><sub>Barrage balloons over London</sub></td>
+</tr></table>
+
+**Normandy 1944.** D-Day, over the same map four years later. Break the tanks in front of Saint-Lo, Caen and Lisieux, cut the bridges over the Seine, hunt columns and trains, guard the Fortresses, and open the road to Paris. Or fly for the Luftwaffe and throw the landing back into the sea.
+
+<table><tr>
+<td width="50%"><img src="website/shots/chan-dday.png" alt="The Normandy map in the ready room"><br><sub>The Normandy map in the ready room</sub></td>
+<td width="50%"><img src="website/shots/chan-bocage.png" alt="A Spitfire IX over the hedgerows"><br><sub>A Spitfire IX over the hedgerows</sub></td>
 </tr></table>
 
 **Solomons 1943.** The Marines hold a beach on Bougainville, and Rabaul lies two hundred miles beyond. Fly the Corsair or the Lightning from island strips, or Hellcats, Wildcats, dive bombers and torpedo bombers from the carriers. Or fly the Zero, the Val and the Kate for Japan. There are no missiles and no radar.
@@ -126,6 +145,36 @@ You begin parked. Call the tower, taxi out, and take off. On a carrier, the deck
 </tr></table>
 
 ## The aircraft
+
+### Battle of Britain 1940
+
+The first Spitfire against the first 109s. Guns, small bombs, and an engine that may cut out when you push the nose down.
+
+| | Aircraft | Flies for | What it is like | Weapons |
+|---|---|---|---|---|
+| <img src="website/shots/jet-spit1.png" width="150" alt="Spitfire Mk I"> | **Spitfire Mk I** | Britain | Turns inside a 109 and answers at a touch. Its engine cuts out below zero G, so roll over before you dive. | Eight machine guns |
+| <img src="website/shots/jet-hurr.png" width="150" alt="Hurricane Mk I"> | **Hurricane Mk I** | Britain | Slower, sturdier and very steady to shoot from. It turns best of all. The engine cuts out as well. | Eight machine guns |
+| <img src="website/shots/jet-blen.png" width="150" alt="Blenheim Mk IV"> | **Blenheim Mk IV** | Britain | A light bomber with a gunner in the turret. It goes for the invasion barges, low and in a hurry. | Eight small bombs or two 500 lb bombs, two guns |
+| <img src="website/shots/jet-emil.png" width="150" alt="Bf 109E"> | **Bf 109E** | Germany | Climbs best, and its engine never cuts out: push the nose down and you are gone. Watch the fuel over London. | Two cannons, two machine guns, one 250 kg or four 50 kg bombs |
+| <img src="website/shots/jet-bf110.png" width="150" alt="Bf 110C"> | **Bf 110C** | Germany | Two engines, long legs, and all its guns in the nose. Do not turn with a Spitfire. | Two cannons, four machine guns, bombs, drop tanks |
+| <img src="website/shots/jet-stuka.png" width="150" alt="Ju 87B Stuka"> | **Ju 87B Stuka** | Germany | Dive brakes, a siren, and a pull-out that works by itself. Fighters eat it alive. | 250 kg or 500 kg bomb, four 50 kg bombs, machine guns |
+| <img src="website/shots/jet-ju88.png" width="150" alt="Ju 88A"> | **Ju 88A** | Germany | A fast bomber with four men in one glass nose. It can dive too. It flies in 1944 as well. | Ten 50 kg bombs, four 250 kg or two 500 kg bombs |
+
+### Normandy 1944
+
+The same Channel four years later. Everything is faster and heavier, and most of it carries bombs.
+
+| | Aircraft | Flies for | What it is like | Weapons |
+|---|---|---|---|---|
+| <img src="website/shots/jet-spit9.png" width="150" alt="Spitfire Mk IX"> | **Spitfire Mk IX** | Britain | The Spitfire grown up: cannons, a supercharger with two speeds, and an engine that runs at any G. | Two cannons, four machine guns, 500 lb bomb, drop tank |
+| <img src="website/shots/jet-typh.png" width="150" alt="Typhoon Mk IB"> | **Typhoon Mk IB** | Britain | The fastest thing near the ground, with rockets that tanks fear. Poor up high. | Four cannons, eight rockets, two bombs up to 1,000 lb |
+| <img src="website/shots/jet-moss.png" width="150" alt="Mosquito Mk VI"> | **Mosquito Mk VI** | Britain | Two Merlins and a body of wood. It goes far, low and alone, and runs from fighters. | Four cannons, four machine guns, four 500 lb bombs, rockets |
+| <img src="website/shots/jet-p51.png" width="150" alt="P-51D Mustang"> | **P-51D Mustang** | US Army | Goes to the target and back with the bombers, and is fast at every height. | Six machine guns, bombs, drop tanks |
+| <img src="website/shots/jet-p47.png" width="150" alt="P-47D Thunderbolt"> | **P-47D Thunderbolt** | US Army | Eight guns and seven tons. Nothing gets away from it downhill, and it comes home with holes. | Eight machine guns, three bombs, rockets, drop tanks |
+| <img src="website/shots/jet-p38j.png" width="150" alt="P-38J Lightning"> | **P-38J Lightning** | US Army | The late Lightning, with stronger engines. From high up, a steep dive sets the stick in stone. | One cannon, four machine guns, two bombs up to 1,000 lb, drop tanks |
+| <img src="website/shots/jet-gustav.png" width="150" alt="Bf 109G"> | **Bf 109G** | Germany | Stronger and heavier than the Emil. It climbs with anyone, but the stick sets hard at speed. | One cannon, two heavy machine guns, bomb, drop tank |
+| <img src="website/shots/jet-fw190a.png" width="150" alt="Fw 190A"> | **Fw 190A** | Germany | Rolls faster than anything. Bank one way, then the other, and dive. | Four cannons, two heavy machine guns, bomb, drop tank |
+| <img src="website/shots/jet-fw190f.png" width="150" alt="Fw 190F"> | **Fw 190F** | Germany | The one for the front: more armour, and bombs under belly and wings. | Two cannons, two heavy machine guns, bombs up to 500 kg |
 
 ### Solomons 1943
 

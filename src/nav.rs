@@ -10,14 +10,14 @@ const EVERY: f32 = 120.;            // seconds between two dots on the chart
 pub struct Nav { pub at: Vec2, pub off: f32, pub trail: Vec<Vec2>, pub task: Vec2, dot: f32, pub(crate) look: f32, report: f32, told: bool }
 
 /// What the wind does to anything in the air, in m/s. It turns and freshens through the day and dies away near the ground. Everyone in a shared war works out the same one from the clock.
-pub fn wind(clock: f32, z: f32) -> Vec3 { if !here().pac() { return Vec3::ZERO } let t = clock * std::f32::consts::TAU / 1440.; let a = -0.8 + 0.8 * (t * 2. + 0.6).sin() + 0.4 * (t * 5.).sin(); (Vec2::from_angle(a) * (6. + 2.5 * (t * 3. + 1.).sin()) * smooth(20., 600., z)).extend(0.) }
+pub fn wind(clock: f32, z: f32) -> Vec3 { if !here().props() { return Vec3::ZERO } let t = clock * std::f32::consts::TAU / 1440.; let a = -0.8 + 0.8 * (t * 2. + 0.6).sin() + 0.4 * (t * 5.).sin(); (Vec2::from_angle(a) * (6. + 2.5 * (t * 3. + 1.).sin()) * smooth(20., 600., z)).extend(0.) }
 /// What the weather officer said about it: near enough, never right.
 fn forecast(f: &Fight, z: f32) -> Vec2 { let bit = |n: u32| (f.seed.wrapping_mul(2654435761).rotate_left(n) % 1000) as f32 / 500. - 1.; let w = wind(660., z).truncate(); Vec2::from_angle(bit(3) * 0.4).rotate(w) * (1. + bit(17) * 0.3) }
 fn from(v: Vec2) -> f32 { ((-v.x).atan2(-v.y).to_degrees() / 10.).round().rem_euclid(36.) * 10. }
 
 impl Fight {
     /// Whether the player has to find the way alone.
-    pub fn lost(&self) -> bool { here().pac() && !self.shown && !self.room }
+    pub fn lost(&self) -> bool { here().props() && !self.shown && !self.room }
     /// Where the charts put the player.
     pub fn believed(&self) -> Vec2 { if self.lost() { self.nav.at } else { self.seat.map_or(self.jets[0].pos, |s| s.pos).truncate() } }
     pub fn weather(&self) -> String { let w = forecast(self, 2000.); format!("Wind from {:03.0}, {:.0} knots", from(w), w.length() * crate::sim::KT) }
@@ -28,8 +28,8 @@ impl Fight {
     pub fn charted(&self, q: &crate::sim::Target) -> bool { !self.lost() || !q.kind.ship() && q.drive == 0. }
     /// Keep the guess up to date.
     pub(crate) fn navigate(&mut self, dt: f32) {
-        if !here().pac() || self.role == Role::Host { return } let t = self.t; let j = &self.jets[0]; let p = j.pos.truncate();
-        if t > self.nav.report || self.nav.task == Vec2::ZERO { self.nav.task = self.steer_to(0).1.truncate(); self.nav.report = t + 600. }
+        if !here().props() || self.role == Role::Host { return } let t = self.t; let j = &self.jets[0]; let p = j.pos.truncate();
+        if t > self.nav.report || self.nav.task == Vec2::ZERO { let p = self.steer_to(0).1.truncate(); self.nav.task = self.orders.first().filter(|o| !o.closed && (o.task.duty == crate::war::Duty::Fleet || o.task.duty == crate::war::Duty::Defend && !crate::war::escorts(self.red()))).map(|o| o.task.at()).filter(|a| a.distance(p) > 40000.).unwrap_or(p); /* a raid is met where it is going, not where it takes off */ self.nav.report = t + 600. }
         if j.ground || j.dead { self.nav = Nav { at: p, dot: t + EVERY, task: self.nav.task, report: self.nav.report, told: self.nav.told, ..Default::default() }; if !self.nav.told && t > 4. { self.nav.told = true; let s = format!("Weather: {}.", self.weather().replacen('W', "w", 1)); self.say(&s) } return }
         if self.nav.trail.is_empty() && self.nav.at == Vec2::ZERO { self.nav.at = p }
         // in a hard turn nobody reads a compass

@@ -1,7 +1,7 @@
 //! The big aircraft behind the front: radar aircraft that watch the whole strait for their side, and transports that carry its supplies.
 //! They keep to a timetable. Where one is follows from the clock alone, so a restarted server or a new flight finds them where they should be. They can be shot down.
 use crate::land::here;
-use crate::{deck::Deck, land::{Base, RUNWAY}, sim::{Fight, Jet, Mission, Role, FT, G, NM}};
+use crate::{deck::Deck, land::{Base, RUNWAY}, sim::{Fight, Jet, Kind, Mission, Role, FT, G, NM}};
 use macroquad::math::{vec2, Vec2, Vec3, Vec3Swizzles};
 
 /// Engines with propellers: how far forward, and right on both sides, how high, and the size of the disc in metres.
@@ -12,10 +12,11 @@ const NO: Props = (&[], 0.);
 const C130: Props = (&[(6.7, 4.9, 1.9), (6.7, 10.1, 1.9)], 2.05); const AN26: Props = (&[(6., 3.9, 1.3)], 1.95);
 const fn big(name: &'static str, model: &'static str, red: bool, radar: bool, sits: f32, speed: f32, high: f32, props: Props) -> Big { Big { name, model, red, radar, sits, speed, high, props } }
 /// The row of one of these goes over the network, so new ones go at the end.
-pub const BIGS: [Big; 13] = [big("E-2C", "e2", false, true, 1., 135., 7600., (&[(4., 3.3, 0.75)], 2.05)), big("E-3", "e3", false, true, 3.2, 185., 9000., NO), big("C-130", "c130", false, false, 2.1, 150., 6200., C130), big("C-17", "c17", false, false, 2.9, 200., 7800., NO),
+pub const BIGS: [Big; 18] = [big("E-2C", "e2", false, true, 1., 135., 7600., (&[(4., 3.3, 0.75)], 2.05)), big("E-3", "e3", false, true, 3.2, 185., 9000., NO), big("C-130", "c130", false, false, 2.1, 150., 6200., C130), big("C-17", "c17", false, false, 2.9, 200., 7800., NO),
     big("KJ-2000", "kj2000", true, true, 2.5, 185., 9000., NO), big("Y-7", "an26", true, false, 1.3, 125., 4800., AN26), big("Il-76", "il76", true, false, 2.5, 195., 7600., NO),
     big("E-2B", "e2", false, true, 1., 135., 7600., (&[(4., 3.3, 0.75)], 2.05)), big("An-24", "an26", true, false, 1.3, 125., 4800., AN26), big("B-52", "b52", false, false, 3., 230., 9500., NO),
-    big("PBY-5A", "pby", false, false, 2.6, 60., 1500., (&[(3.25, 2.15, 2.62)], 1.8)), big("B-25D", "b25", false, false, 1.9, 100., 3500., (&[(3.8, 2.75, 0.)], 1.8)), big("G4M Betty", "betty", true, false, 2.1, 95., 3500., (&[(3.95, 3.25, -0.1)], 1.7))];
+    big("PBY-5A", "pby", false, false, 2.6, 60., 1500., (&[(3.25, 2.15, 2.62)], 1.8)), big("B-25D", "b25", false, false, 1.9, 100., 3500., (&[(3.8, 2.75, 0.)], 1.8)), big("G4M Betty", "betty", true, false, 2.1, 95., 3500., (&[(3.95, 3.25, -0.1)], 1.7)),
+    big("He 111H", "he111", true, false, 2., 85., 4700., (&[(4.4, 2.75, 0.)], 1.75)), big("Do 17Z", "do17", true, false, 1.8, 90., 4500., (&[(3.3, 2.6, 0.1)], 1.7)), big("B-17G", "b17", false, false, 2.4, 82., 6600., (&[(4.6, 3.4, -0.3), (4., 7., 0.1)], 1.76)), big("C-47", "c47", false, false, 2.2, 72., 2300., (&[(4.6, 2.85, -0.5)], 1.75)), big("Ju 52", "ju52", true, false, 2.2, 62., 1700., (&[(3.9, 3.2, -0.2)], 1.45))];
 /// Who flies where. A radar aircraft circles a place, a transport goes from one runway to another and back. The last number spreads them over the timetable.
 enum Way { Circle(Vec2), Between(usize, usize, f32) }
 type Route = (usize, &'static str, Way);
@@ -25,7 +26,10 @@ const TAIWAN: &[Route] = &[(0, "Screwtop", Way::Circle(vec2(118000., -20000.))),
 const NAM: &[Route] = &[(7, "Sun King", Way::Circle(vec2(-55000., 290000.))), (2, "Klong 41", Way::Between(0, 2, 0.1)), (2, "Klong 52", Way::Between(3, 1, 0.45)), (2, "Herky 07", Way::Between(2, 3, 0.7)), (8, "Transport 21", Way::Between(6, 8, 0.2)), (8, "Transport 35", Way::Between(7, 4, 0.55)), (8, "Transport 62", Way::Between(5, 9, 0.8))];
 /// The Pacific: flying boats that wait for pilots in the water, Mitchells between the strips, Bettys between the fields round Rabaul. Nobody has a radar aircraft.
 const PACIFIC: &[Route] = &[(10, "Dumbo", Way::Circle(vec2(-150000., 40000.))), (10, "Dumbo 2", Way::Circle(vec2(60000., -30000.))), (11, "Mitchell 21", Way::Between(5, 1, 0.1)), (11, "Mitchell 34", Way::Between(4, 0, 0.6)), (12, "Betty 11", Way::Between(10, 9, 0.2)), (12, "Betty 26", Way::Between(12, 6, 0.7))];
-fn routes() -> &'static [Route] { if here().pac() { PACIFIC } else if here().nam() { NAM } else { TAIWAN } }
+/// The Channel: Aunties between the fields in France, and in 1944 Dakotas to the strips behind the beaches and Fortresses on their way to somewhere.
+const CHANNEL_40: &[Route] = &[(17, "Tante 11", Way::Between(17, 13, 0.2)), (17, "Tante 26", Way::Between(19, 14, 0.7)), (13, "Kampf 53", Way::Between(13, 17, 0.4))];
+const CHANNEL_44: &[Route] = &[(16, "Dakota 41", Way::Between(0, 10, 0.1)), (16, "Dakota 52", Way::Between(3, 9, 0.45)), (16, "Dakota 07", Way::Between(1, 11, 0.7)), (15, "Fortress 12", Way::Circle(vec2(75000., -212000.))), (15, "Fortress 30", Way::Circle(vec2(20000., -330000.))), (17, "Tante 11", Way::Between(15, 23, 0.2)), (17, "Tante 26", Way::Between(18, 14, 0.7))];
+fn routes() -> &'static [Route] { if here().chan() { if here().britain() { CHANNEL_40 } else { CHANNEL_44 } } else if here().pac() { PACIFIC } else if here().nam() { NAM } else { TAIWAN } }
 const RADIUS: f32 = 17000.; const WAIT: f32 = 100.;           // seconds on the ground at each end
 const ASIDE: f32 = 90.;                                 // and off to the side of the runway while they wait, so that others can use it
 const PUSH: f32 = 1.5; const UP: f32 = 78.;                  // m/s2 on the runway, and the speed at which the wheels leave it
@@ -48,7 +52,7 @@ fn run_up(v: f32) -> (f32, f32) { (v / PUSH, v * v / PUSH / 2.) }
 fn along(long: f32, b: &Big, t: f32) -> (f32, f32) { let (ta, da) = run_up(b.speed); let all = 2. * ta + (long - 2. * da) / b.speed; let t = t.clamp(0., all); let k = t.min(all - t); let v = PUSH * k.min(ta); let s = if k < ta { v * k / 2. } else { da + (k - ta) * b.speed }; (if t > all / 2. { long - s } else { s }, v) }
 fn lasts(long: f32, b: &Big) -> f32 { let (ta, da) = run_up(b.speed); 2. * ta + (long - 2. * da) / b.speed }
 
-fn tracks() -> &'static Vec<Option<[Track; 2]>> { static T: [std::sync::OnceLock<Vec<Option<[Track; 2]>>>; 3] = [const { std::sync::OnceLock::new() }; 3]; T[here().map].get_or_init(|| routes().iter().map(|r| match r.2 { Way::Between(a, b, _) => Some([Track::between(&here().bases[a], &here().bases[b]), Track::between(&here().bases[b], &here().bases[a])]), _ => None }).collect()) }
+fn tracks() -> &'static Vec<Option<[Track; 2]>> { static T: [std::sync::OnceLock<Vec<Option<[Track; 2]>>>; 6] = [const { std::sync::OnceLock::new() }; 6]; T[crate::land::WORLDS.iter().position(|w| w.id == here().id).unwrap()].get_or_init(|| routes().iter().map(|r| match r.2 { Way::Between(a, b, _) => Some([Track::between(&here().bases[a], &here().bases[b]), Track::between(&here().bases[b], &here().bases[a])]), _ => None }).collect()) }
 /// Place, speed, and wheels up to down at one moment.
 fn place(land: &crate::land::Land, n: usize, t: f32) -> (Vec3, f32, f32) {
     let (k, _, way) = &routes()[n]; let b = &BIGS[*k]; let Way::Between(from, to, phase) = way else { let Way::Circle(mid) = way else { unreachable!() }; let a = -t * b.speed / RADIUS + n as f32; return ((*mid + Vec2::from_angle(a) * RADIUS).extend(b.high), b.speed, 0.) };
@@ -73,22 +77,25 @@ impl Fight {
     pub fn watcher(&self, red: bool) -> Option<usize> { (1..self.jets.len()).find(|i| { let j = &self.jets[*i]; !j.dead && j.enemy == red && j.big.is_some_and(|k| BIGS[k].radar) }) }
     /// Is an enemy aircraft on the chart? With a radar aircraft up, every one is. Without, only what someone or something of ours is near to.
     pub fn known(&self, i: usize) -> bool {
-        if !matches!(self.mission, Mission::War | Mission::Free) { return true } let (me, e) = (&self.jets[0], &self.jets[i]); let red = self.red(); self.watcher(red).is_some() || ground_eyes(red, e) || self.on_radar(i) || me.pos.distance(e.pos) < 15000. || self.lock == Some(i)
+        if !matches!(self.mission, Mission::War | Mission::Free) { return true } let (me, e) = (&self.jets[0], &self.jets[i]); let red = self.red(); self.watcher(red).is_some() || self.ground_eyes(red, e) || self.on_radar(i) || me.pos.distance(e.pos) < 15000. || self.lock == Some(i)
             || here().bases.iter().any(|b| b.ours != red && b.at.distance(e.pos.truncate()) < 45000. && e.pos.z > b.z + 300.) || self.decks.iter().any(|d: &Deck| d.red == red && d.pos.distance(e.pos) < 60000.) || self.friends().any(|k| self.jets[k].big.is_none() && self.jets[k].pos.distance(e.pos) < 25000.)
     }
+    #[cfg(test)] pub(crate) fn hush(&mut self) { self.warn_t = 0.; self.early_warning(0.1) }
     /// What the controller aboard says from time to time: the nearest enemy that is not on your own radar yet.
     pub(crate) fn early_warning(&mut self, dt: f32) {
         self.warn_t -= dt; if self.warn_t > 0. || self.role == Role::Host || !matches!(self.mission, Mission::War | Mission::Free) || self.jets[0].ground || self.jets[0].dead || self.seat.is_some() || self.over.is_some() { return } self.warn_t = 45.; let red = self.red();
-        let Some(call) = self.watcher(red).map(|w| self.jets[w].call).or((here().nam() && red && !here().pac()).then_some("Control")) else { if std::mem::take(&mut self.watched) { self.say(if red { "Command: we have lost Sky Eye. Nobody watches the air for you now." } else { "Strike: we have lost our radar aircraft. Keep your own eyes open." }) } return }; self.watched = true; let me = self.jets[0].pos;
-        let near = self.enemies().filter(|i| self.jets[*i].big.is_none() && !self.jets[*i].ground && (call != "Control" || ground_eyes(red, &self.jets[*i]))).map(|i| (i, self.jets[i].pos.distance(me))).filter(|q| q.1 < 70. * NM).min_by(|a, b| a.1.total_cmp(&b.1)); let clean = std::mem::replace(&mut self.clean, near.is_none());
+        let Some(call) = self.watcher(red).map(|w| self.jets[w].call).or(self.controller(red)) else { if std::mem::take(&mut self.watched) { self.say(if red { "Command: we have lost Sky Eye. Nobody watches the air for you now." } else if here().chan() { "Sector: the radar stations are off the air. We cannot see them coming any more." } else { "Strike: we have lost our radar aircraft. Keep your own eyes open." }) } return }; self.watched = true; let me = self.jets[0].pos;
+        let near = self.enemies().filter(|i| self.jets[*i].big.is_none() && !self.jets[*i].ground && (self.watcher(red).is_some() || self.ground_eyes(red, &self.jets[*i]))).map(|i| (i, self.jets[i].pos.distance(me))).filter(|q| q.1 < 70. * NM).min_by(|a, b| a.1.total_cmp(&b.1)); let clean = std::mem::replace(&mut self.clean, near.is_none());
         let Some((i, far)) = near else { if !clean { self.say(&format!("{call}: picture is clean.")) } return }; if self.lock == Some(i) || far < 6000. { return }
         let e = &self.jets[i]; let d = (e.pos - me).xy(); let to = -d.normalize_or(Vec2::Y); let hot = to.dot(e.f.truncate().normalize_or(Vec2::Y)); let n = self.enemies().filter(|k| self.jets[*k].pos.distance(e.pos) < 6000.).count(); let what = if n > 1 { format!("{n} bandits") } else { "bandit".into() };
-        self.say(&format!("{call}: {what}, bearing {:03.0}, {:.0} miles, {:.0} thousand, {}.", d.x.atan2(d.y).to_degrees().rem_euclid(360.), far / NM, (e.pos.z * FT / 1000.).round(), if hot > 0.7 { "coming at you" } else if hot < -0.7 { "going away" } else { "crossing" }))
+        let (way, high) = if here().chan() && !red { ("vector", "angels ") } else { ("bearing", "") }; self.say(&format!("{call}: {what}, {way} {:03.0}, {:.0} miles, {high}{:.0}{}, {}.", d.x.atan2(d.y).to_degrees().rem_euclid(360.), far / NM, (e.pos.z * FT / 1000.).round(), if high.is_empty() { " thousand" } else { "" }, if hot > 0.7 { "coming at you" } else if hot < -0.7 { "going away" } else { "crossing" }))
     }
+    /// What the radars on the ground see for one side. Those of North Vietnam see all that flies above 600 m, so its pilots have a controller without any radar aircraft. In 1940 only the British have such stations, and each one that is bombed leaves a gap; by 1944 both sides have plenty.
+    fn ground_eyes(&self, red: bool, j: &Jet) -> bool {
+        if here().britain() { !red && j.pos.z > 300. && self.targets.iter().any(|q| q.kind == Kind::Radar && q.hp > 0. && q.pos.truncate().distance(j.pos.truncate()) < crate::channel::CHAIN_SEES) } else if here().chan() { j.pos.z > 300. } else { here().nam() && !here().pac() && red && j.pos.z > 600. }
+    }
+    fn controller(&self, red: bool) -> Option<&'static str> { if here().britain() { (!red && self.targets.iter().any(|q| q.kind == Kind::Radar && q.hp > 0.)).then_some("Sector") } else { (here().chan() || here().nam() && red && !here().pac()).then_some("Control") } }
 }
-
-/// The radars of the North see all that flies above 600 m, so its pilots have a controller without any radar aircraft.
-fn ground_eyes(red: bool, j: &Jet) -> bool { here().nam() && !here().pac() && red && j.pos.z > 600. }
 
 #[cfg(test)]
 mod tests {

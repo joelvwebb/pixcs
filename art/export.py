@@ -3,7 +3,7 @@ import json, math, os, sys, wave
 from multiprocessing import Pool
 import numpy as np
 from PIL import Image, ImageDraw
-import hornet, jets, f18, f104, red, ground, fleet, support, early, pacific, cabs
+import hornet, jets, f18, f104, red, ground, fleet, support, early, pacific, channel, cabs
 import pit
 from render import R
 import font
@@ -18,7 +18,7 @@ def badger():                                 # the H-6 bomber
     j.box((13.2, -.8, .7), (15.6, .8, 1.35), 'canopy'); return j.m
 def faces(m):
     """Flat faces only: thick rods become square bars and balls become eight-sided gems."""
-    skin = {'upper', 'lower', 'flank', 'flankdk', 'flankdn', 'gull', 'belly', 'ghost', 'silver', 'radome', 'dielec', 'store', 'viper', 'viperdn', 'cat', 'eagle', 'eagledn', 'fulcrum', 'fulcrumdn', 'thunder', 'sea33', 'sea33dn', 'seatan', 'seagreen', 'seadark', 'snowy', 'dove', 'lizard', 'amcgrey', 'airlift', 'nvgreen', 'nvdark', 'night', 'gulldk', 'seablue', 'midblue', 'navywhite', 'drab', 'armygrey', 'ijngreen', 'ijngrey'}; out = []; three = lambda q: [round(float(v), 3) for v in q]
+    skin = {'upper', 'lower', 'flank', 'flankdk', 'flankdn', 'gull', 'belly', 'ghost', 'silver', 'radome', 'dielec', 'store', 'viper', 'viperdn', 'cat', 'eagle', 'eagledn', 'fulcrum', 'fulcrumdn', 'thunder', 'sea33', 'sea33dn', 'seatan', 'seagreen', 'seadark', 'snowy', 'dove', 'lizard', 'amcgrey', 'airlift', 'nvgreen', 'nvdark', 'night', 'gulldk', 'seablue', 'midblue', 'navywhite', 'drab', 'armygrey', 'ijngreen', 'ijngrey', 'darkearth', 'darkgreen', 'skyduck', 'oceangrey', 'medsea', 'rlm71', 'rlm02', 'rlm65', 'rlm70', 'rlm74', 'rlm75', 'rlm76', 'yellownose', 'ballsilver'}; out = []; three = lambda q: [round(float(v), 3) for v in q]
     add = lambda mat, p, tex=None, c=None: out.append(dict(m=mat, p=[three(q) for q in p]) | ({'t': t} if (t := tex or ('skin' if mat in skin else 'canopy' if mat == 'canopy' else '')) else {}) | ({'c': three(c)} if c else {}))
     for q in m.p:
         if q[0] == 'p': add(q[3], q[1], q[4])
@@ -36,12 +36,12 @@ def picture(a):
 def tone(name, secs, f):
     t = np.arange(int(22050*secs))/22050; w = wave.open(OUT+name, 'wb'); w.setnchannels(1); w.setsampwidth(2); w.setframerate(22050); w.writeframes((f(t)*9000).astype('<i2').tobytes()); w.close()
 if __name__ == '__main__':
-    m = {k: faces(f()) for k, f in (MODELS | ground.MODELS | f18.MODELS | f104.MODELS | red.MODELS | fleet.MODELS | support.MODELS | early.MODELS | pacific.MODELS).items()}; used = {f['m'] for v in m.values() for f in v}
+    m = {k: faces(f()) for k, f in (MODELS | ground.MODELS | f18.MODELS | f104.MODELS | red.MODELS | fleet.MODELS | support.MODELS | early.MODELS | pacific.MODELS | channel.MODELS).items()}; used = {f['m'] for v in m.values() for f in v}
     json.dump(dict(ramps={k: np.round(R[k]).astype(int).tolist() for k in sorted(used)}, models=m), open(OUT+'models.json', 'w'), separators=(',', ':'))
     font.sheet(OUT); pics = dict(cockpit=hornet.draw, pilot=pit.pilot, **{'cab_'+n: None for n in cabs.SKIN}); want = [a for a in sys.argv[1:] if a != 'models'] if sys.argv[1:] else pics
     with Pool(3) as p: new = dict(d for d in p.map(picture, [(k, pics[k]) for k in want], 1) if d)
     if new: old = json.load(open(OUT+'cabs.json')) if os.path.exists(OUT+'cabs.json') else []; old += [None]*(len(cabs.SKIN)-len(old)); json.dump([new.get(n, o) for n, o in zip(cabs.SKIN, old)], open(OUT+'cabs.json', 'w'), separators=(',', ':'))      # the places of everything that moves, in the order of sim::AIR from the F-16 on
-    tau = 2*math.pi; tone('growl.wav', 1, lambda t: np.sign(np.sin(tau*110*t))*.35+np.sin(tau*660*t)*.4); tone('dot.wav', .1, lambda t: np.sin(tau*1020*t)*np.minimum(1, np.minimum(t, .1-t)*200)*.8); tone('dash.wav', .3, lambda t: np.sin(tau*1020*t)*np.minimum(1, np.minimum(t, .3-t)*200)*.8); tone('warn.wav', .5, lambda t: np.sin(tau*1400*t)*(t % .125 < .07)*.8)
+    tau = 2*math.pi; tone('siren.wav', 1, lambda t: (np.sign(np.sin(tau*420*t))*.35+np.sin(tau*840*t)*.3+np.sin(tau*1260*t)*.2)*(.8+.2*np.sin(tau*13*t))); tone('growl.wav', 1, lambda t: np.sign(np.sin(tau*110*t))*.35+np.sin(tau*660*t)*.4); tone('dot.wav', .1, lambda t: np.sin(tau*1020*t)*np.minimum(1, np.minimum(t, .1-t)*200)*.8); tone('dash.wav', .3, lambda t: np.sin(tau*1020*t)*np.minimum(1, np.minimum(t, .3-t)*200)*.8); tone('warn.wav', .5, lambda t: np.sin(tau*1400*t)*(t % .125 < .07)*.8)
     big = Image.new('RGBA', (64, 64), (0, 0, 0, 0)); g = ImageDraw.Draw(big); g.ellipse((2, 2, 61, 61), fill=(20, 22, 30, 255)); g.ellipse((5, 5, 58, 58), fill=(77, 124, 173, 255)); g.pieslice((5, 5, 58, 58), -15, 165, fill=(53, 89, 47, 255))
     for w, c in ((5, (20, 22, 30, 255)), (2, (142, 255, 150, 255))): g.line((14, 32, 25, 32, 32, 40, 39, 32, 50, 32), fill=c, width=w); g.line((32, 12, 32, 24), fill=c, width=w)
     big.resize((256, 256), 0).save(OUT+'../pkg/pixcs.png')

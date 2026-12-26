@@ -39,7 +39,7 @@ impl Link {
 impl Drop for Link { fn drop(&mut self) { self.shared.stop.store(true, SeqCst); let _ = TcpStream::connect((Ipv4Addr::LOCALHOST, self.at.port())); for t in self.threads.drain(..) { let _ = t.join(); } } }
 
 macro_rules! figs { ($($n:literal),*) => { [$( ($n, include_bytes!(concat!("../assets/fig/", $n, ".png"))) ),*] } }
-static FIGS: [(&str, &[u8]); 44] = figs!("Panel", "Cab1", "Cab2", "Cab3", "Cab4", "Cab5", "Cab6", "Cab7", "Cab8", "Cab9", "Cab10", "Cab13", "Cab15", "Cab17", "Cab18", "Cab19", "Cab20", "Cab21", "Cab22", "Cab23", "Cab24", "Cab25", "Cab26", "Cab27", "Cab28", "Cab29", "Cab30", "Cab31", "Cab32", "Cab33", "Cab34", "Cab35", "Cab36", "Runway", "Lights", "Circuit", "Boat", "Hud", "Rwr", "Beam", "Scope", "Stations", "Basket", "Keys");
+static FIGS: [(&str, &[u8]); 60] = figs!("Panel", "Cab1", "Cab2", "Cab3", "Cab4", "Cab5", "Cab6", "Cab7", "Cab8", "Cab9", "Cab10", "Cab13", "Cab15", "Cab17", "Cab18", "Cab19", "Cab20", "Cab21", "Cab22", "Cab23", "Cab24", "Cab25", "Cab26", "Cab27", "Cab28", "Cab29", "Cab30", "Cab31", "Cab32", "Cab33", "Cab34", "Cab35", "Cab36", "Cab37", "Cab38", "Cab39", "Cab40", "Cab41", "Cab42", "Cab43", "Cab44", "Cab45", "Cab46", "Cab47", "Cab48", "Cab49", "Cab50", "Cab51", "Cab52", "Runway", "Lights", "Circuit", "Boat", "Hud", "Rwr", "Beam", "Scope", "Stations", "Basket", "Keys");
 /// What the phone needs only once: the manual, and the places that never move.
 fn book() -> String {
     let pages: Vec<Value> = crate::room::PAGES.iter().map(|p| json!({ "part": p.part, "title": p.title, "fig": p.fig.name(), "text": p.text })).collect();

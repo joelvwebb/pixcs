@@ -88,7 +88,7 @@ class Cab:
         s.p.dial(x, y, r, (), 0, title); [s.p.disc(x+a*r*.24, y, .5, PALE, 6) for a in (-2, -1, 1, 2)]; [s.p.disc(x, y+a*r*.24, .5, PALE, 6) for a in (-2, -1, 1, 2)]; s.p.ring(x, y, r*.16, .5, pit.INK); s.note('bars', x, y, r=r)
     def quad(s, x, y, h, names=('AB', 'MIL', 'IDLE')):
         """The throttle in its slot."""
-        s.p.box(x-8, y-4, 26, h+8, BLACK, 3, r=2, drop=1.4); s.p.box(x-1.6, y, 3.2, h, BLACK, .2); [s.p.text(t, x+11, q) for t, q in zip(names, (y, y+h*.26, y+h-3))]; s.note('quad', x, y, h=h, r=len(names))
+        s.p.box(x-8, y-4, 26, h+8, BLACK, 3, r=2, drop=1.4); s.p.box(x-1.6, y, 3.2, h, BLACK, .2); [s.p.text(t, x+11, q) for t, q in zip(names, (y, y+h*.26, y+h-3) if len(names) > 2 else (y, y+h-3))]; s.note('quad', x, y, h=h, r=len(names))
     def scope(s, x, y, r, tint, name='green', rim=4, hood=BLACK, square=False):
         """A radar tube in its rim: no figures on it, only what the beam paints."""
         k = r+rim; (s.p.box(x-k, y-k, 2*k, 2*k, hood, 3.6, r=6, drop=2) if square else s.p.disc(x, y, k, hood, 4, 1.6, 2)); s.p.disc(x, y, r+1.4, BLACK, 1.6, -.8); s.p.disc(x, y, r+.4, tint, 1.7, .3); s.note('tube', x, y, r=r, s=name); s.key('click', x-r, y-r, 2*r, 2*r)
@@ -263,7 +263,7 @@ def a7(c):
     for k, x, y, l, t, a in (('rpm', 444, 238, (0, 20, 40, 60, 80, 100), 'RPM', [(.95, 1, R)]), ('egt', 471, 238, (2, 4, 6, 8, 10), 'TOT', [(.85, 1, R)]), ('ff', 444, 265, (0, 20, 40, 60), 'FF', ()), ('oil', 471, 265, (0, 20, 40, 60, 80, 100), 'OIL', [(.3, .8, G)]), ('hyd', 498, 265, (0, 1, 2, 3), 'HYD', [(.4, .9, G)])): c.dial(k, x, y, 10.6, l, t, a, 1)
     c.dial('lb', 498, 238, 11.4, (0, 4, 8, 12), 'FUEL', [(0, .14, R)], 1, win=1); p.box(432, 281, 82, 20, BLACK, 3, r=2, drop=1); [p.toggle(440+i*13, 292, .9, i % 3 > 0) for i in range(6)]; c.arms(434, 316, 4, 42, 8.8, 'ARMAMENT'); c.turn('9', 496, 320, 5.6, ('1', '2', 'ALL')); c.drum('rounds', 496, 333, 4, 'ROUNDS'); c.stations(480, 348, 6, 32, '')
 SKIN = dict(f16=(f16, CHAR, (226, 222, 206)), f14=(f14, NIGHT, (226, 222, 206)), f15=(f15, GREENISH, (232, 230, 216)), mig29=(mig29, MIST, (226, 232, 228)), jf17=(jf17, NIGHT, (210, 226, 214)), su33=(su33, BLUE, (226, 236, 232)), f4=(f4, SILVER, (226, 222, 206)), a4=(a4, SILVER, (232, 230, 216)), mig19=(mig19, STEEL, (232, 234, 224)), a6=(a6, CHAR, (226, 222, 206)), mig23=(mig23, TEAL, (232, 236, 230)), mig31=(mig31, TEAL, (232, 236, 230)), a7=(a7, CHAR, (226, 222, 206)))
-import period, warbirds, f104, red; SKIN |= period.SKIN | warbirds.SKIN; SKIN |= dict(f104g=(f104.draw, pit.SIDE, pit.INK), j11=(red.pitj11, DARK, MINT), mig21=(red.pit21, TEAL, (236, 236, 226)))      # the first three beside the Hornet, whose rows in sim::AIR come before the F-16
+import period, warbirds, channelpits, f104, red; SKIN |= period.SKIN | warbirds.SKIN | channelpits.SKIN; SKIN |= dict(f104g=(f104.draw, pit.SIDE, pit.INK), j11=(red.pitj11, DARK, MINT), mig21=(red.pit21, TEAL, (236, 236, 226)))      # the first three beside the Hornet, whose rows in sim::AIR come before the F-16
 def make(name):
-    """Draws one cockpit; gives the picture and what moves in it."""
-    draw, side, ink = SKIN[name]; keep = []; im = dressed(side, ink, lambda p: (keep.append(Cab(p)), draw(keep[0]))); return im, dict(parts=keep[0].parts, keys=keep[0].keys)
+    """Draws one cockpit; gives the picture and what moves in it. Those that show no throttle on the panel get one on the left wall."""
+    draw, side, ink = SKIN[name]; keep = []; im = dressed(side, ink, lambda p: (keep.append(Cab(p)), draw(keep[0]), any(q['k'] == 'quad' for q in keep[0].parts) or keep[0].quad(62, 262, 46, ('AB', 'MIL', 'IDLE') if name not in ('a4', 'a6', 'a6a', 'a7') else ('MIL', 'IDLE')))); return im, dict(parts=keep[0].parts, keys=keep[0].keys)

@@ -4,7 +4,10 @@ in vec2 uv; uniform sampler2D Texture; uniform sampler2D Relief; uniform sampler
 uniform sampler2D Coarse;
 #endif
 vec2 cell(vec2 p) { return ((p - MID) / CELL + 512.5) / 1024.0; }
-vec3 raw(vec2 p) { vec4 m = texture2D(Texture, cell(p)), r = texture2D(Relief, (p / 40.0 + 0.5) / 512.0); float shore = (m.b - 0.5) * 2000.0 + (r.a - 0.5) * 260.0; if (shore <= 0.0) return vec3(0.0, shore, 0.0); float h = (m.r * 65280.0 + m.g * 255.0) / 16.0 + ((r.r * 65280.0 + r.g * 255.0) / 65535.0 - 0.5) * m.a * 480.0; return vec3(min(max(h, 1.0), 2.0 + shore * 0.35 + smoothstep(700.0, 950.0, shore) * 5000.0), shore, m.a > 0.01 ? r.b + m.a * 0.5 - 0.05 + (PAC ? 0.14 : 0.0) : 0.0); }
+float along(vec2 p, vec2 a, vec2 b) { vec2 d = b - a; return distance(p, a + d * clamp(dot(p - a, d) / dot(d, d), 0.0, 1.0)); }
+float chalky(vec2 p) { float d = 1e9; d = min(d, along(p, vec2(100798.0, 4338.0), vec2(95821.0, -22357.0))); d = min(d, along(p, vec2(95821.0, -22357.0), vec2(81599.0, -28475.0))); d = min(d, along(p, vec2(-9422.0, -57951.0), vec2(-889.0, -60732.0))); d = min(d, along(p, vec2(-889.0, -60732.0), vec2(18311.0, -64625.0))); d = min(d, along(p, vec2(110043.0, -51277.0), vec2(115732.0, -45716.0))); d = min(d, along(p, vec2(3378.0, -200325.0), vec2(13333.0, -178079.0))); d = min(d, along(p, vec2(13333.0, -178079.0), vec2(65243.0, -155833.0))); d = min(d, along(p, vec2(65243.0, -155833.0), vec2(95821.0, -139149.0))); d = min(d, along(p, vec2(-117509.0, -74635.0), vec2(-86221.0, -82978.0))); d = min(d, along(p, vec2(-148087.0, -80197.0), vec2(-139553.0, -76860.0))); return 1.0 - clamp((d - 3500.0) / 1500.0, 0.0, 1.0); }
+float cliff(vec2 p, float shore) { return !CHAN ? 0.35 : shore > 700.0 ? 3.0 : 0.35 + 2.65 * chalky(p); }
+vec3 raw(vec2 p) { vec4 m = texture2D(Texture, cell(p)), r = texture2D(Relief, (p / 40.0 + 0.5) / 512.0); float shore = (m.b - 0.5) * 2000.0 + (r.a - 0.5) * 260.0; if (shore <= 0.0) return vec3(0.0, shore, 0.0); float h = (m.r * 65280.0 + m.g * 255.0) / 16.0 + ((r.r * 65280.0 + r.g * 255.0) / 65535.0 - 0.5) * m.a * 480.0; return vec3(min(max(h, 1.0), 2.0 + shore * cliff(p, shore) + smoothstep(700.0, 950.0, shore) * 5000.0), shore, m.a > 0.01 ? r.b + m.a * 0.5 - 0.05 + (PAC ? 0.14 : 0.0) : 0.0); }
 vec3 land(vec2 p) { vec3 l = raw(p); if (l.z > 0.56 && (l.x > 3000.0 || texture2D(Cover, cell(p)).r > 0.4)) l.z = 0.0; return l; }
 // tree crowns: how far the leaves here stay below the top of the wood, 0 to 1, and a number for the tree
 vec2 crown(vec2 p) { vec2 q = p / 11.0, i = floor(q); float near = 9.0, id = 0.0; for (int k = 0; k < 4; k++) { vec2 c = i + vec2(mod(float(k), 2.0), floor(float(k) / 2.0)) - step(fract(q), vec2(0.5)); vec2 d = q - c - 0.5 - (vec2(h2(c), h2(c + 71.0)) - 0.5) * 0.5; float e = dot(d, d) * (1.1 + h2(c + 9.0)); if (e < near) { near = e; id = h2(c + 33.0); } } return vec2(min(near, 1.0), id); }
@@ -57,6 +60,19 @@ vec3 fields(vec2 p, vec2 q, float lum, float grain, float t) {
     vec2 tree = floor(q / 13.0), o = q / 13.0 - tree - 0.5; if (t > 1500.0 && px < 16.0 && lane < 13.0 && h2(b + (e.x < 13.0 ? 40.0 : e.y < 13.0 ? 60.0 : 80.0)) > 0.5 && h2(tree + 11.0) > 0.35) { float d = length(o); if (d < 0.40) c = wood(lum + 1.2 - (o.x - o.y) * 5.0); else if (d < 0.62 && o.x - o.y > 0.0) c *= 0.66; }
     return c;
 }
+// the fields of England and France: pasture, corn and roots behind hedges, small and deep between the hedges of Normandy
+vec3 hedged(vec2 p, vec2 q, float lum, float grain, float t) {
+    bool bocage = p.x < 7000.0 + 9000.0 * vn(p / 21000.0) && p.y < -198000.0; vec2 size = bocage ? vec2(125.0, 95.0) : vec2(260.0, 190.0); float bent = floor(q.y / size.y); q.x += h2(vec2(bent, 3.0)) * size.x; vec2 i = floor(q / size), f = q - i * size;
+    if (h2(i + 51.0) < 0.35) { size.x *= 0.5; i.x = i.x * 2.0 + step(size.x, f.x); f.x = mod(f.x, size.x); } float edge = min(min(f.x, size.x - f.x), min(f.y, size.y - f.y)), kind = h2(i + 5.0), rows = sin((h2(i + 8.0) < 0.5 ? f.x : f.y) * 6.2832 / 3.4) * 0.8 * vis(1.7); lum += (h2(i + 19.0) - 0.5) * 1.2; vec3 c;
+    if (kind < (bocage ? 0.66 : 0.36)) c = grass(lum + 0.5 + grain * 1.3 + (vn(f / 9.0) - 0.5) * 1.6 * vis(9.0));
+    else if (kind < 0.74) c = HARVEST ? wheat(lum + (kind < 0.55 ? 0.9 : 1.7) + grain * 0.8 + rows * (kind < 0.55 ? 0.3 : 0.9)) : mix(rice(lum + 0.8 + grain * 0.8 + rows * 0.3), wheat(lum + 0.6), 0.25);
+    else if (kind < 0.88) c = beet(lum + 0.6 + grain + rows * 1.1); else c = soil(lum + (HARVEST ? 1.3 : 0.8) + grain * 0.8 + rows);
+    float wide = bocage ? 3.4 : 1.9; if (edge < max(wide, px * 0.6) && px < 26.0 && h2(i + 27.0) > 0.12) { float leaf = h2(floor(p / max(1.4, px * 1.3))); c = mix(c, wood(lum + 0.2 + leaf * 1.6), px < 9.0 ? 1.0 : 0.55); }
+    else if (edge < wide * 2.2 && px < 3.0 && f.x < size.x * 0.5) c *= 0.78;
+    vec2 tree = floor(q / 15.0), o = q / 15.0 - tree - 0.5; if (t > 1500.0 && px < 16.0 && edge < 10.0 && h2(tree + 11.0) > (bocage ? 0.45 : 0.72)) { float d = length(o); if (d < 0.38) c = wood(lum + 0.9 - (o.x - o.y) * 4.0); else if (d < 0.58 && o.x - o.y > 0.0) c *= 0.7; }
+    vec2 way = abs(fract(q / vec2(1900.0, 1500.0) + 0.013 * sin(q.yx / 240.0)) - 0.5) * vec2(1900.0, 1500.0); float lane = min(950.0 - way.x, 750.0 - way.y); if (lane < max(2.6, px * 0.5) && px < 14.0) c = mix(c, road(lum + 0.8 + grain), px < 6.0 ? 1.0 : 0.5);
+    return c;
+}
 vec3 sea(vec2 p, float shore, float lum, float broad, float D, vec3 ray) {
     float deepness = smoothstep(-20.0, 900.0, -shore), time = Fwd.w; vec2 w = turn(p, vec2(0.5, 0.866));
     float swell = 0.0, chop = 0.0; if (px < 27.0) swell = (vn(w / vec2(95.0, 28.0) + vec2(0.0, time * 0.12)) - 0.5) * 1.9 * vis(28.0); if (px < 6.3) chop = (vn(w / vec2(21.0, 6.5) + vec2(time * 0.11, time * 0.35)) - 0.5) * 1.7 * vis(6.5); if (px < 1.6) chop += (vn(w / vec2(5.0, 1.7) + vec2(0.0, time * 0.8)) - 0.5) * 1.3 * vis(1.7);
@@ -90,13 +106,15 @@ vec3 ground(vec2 p, float t, float D, vec3 ray) {
             c = mix(grass(lum + 0.2 + broad * 1.5 + grain * 1.5), wheat(lum - 0.6 + grain * 1.4), clamp((vn(p / 210.0) - 0.45) * 1.6 + broad, 0.0, 0.55));
             if (l.y < 5000.0 && vn(p / 1300.0 + 11.0) > 0.52) { vec2 o = q / 10.0, d = fract(o) - 0.5 + (vec2(h2(floor(o)), h2(floor(o) + 7.0)) - 0.5) * 0.25; float palm = px < 5.0 ? 1.0 - smoothstep(0.30, 0.42, length(d)) : 0.45; vec2 way = abs(fract(q / 620.0) - 0.5) * 620.0; if (max(way.x, way.y) > 306.0) c = soil(lum + 1.4 + grain); else c = mix(c, wood(lum + 0.9 + grain * 1.4 - length(d) * 2.0), palm); }
         }
+        else if (CHAN) c = hedged(p, q, lum + broad * 0.8, grain, t);
         else c = fields(p, q, lum + broad * 0.8, grain, t);
-        if (abs(p.x) < 13000.0) { float d = abs(p.y - 5200.0 - p.x * 0.12 - 90.0 * sin(p.x / 700.0)); if (d < max(6.0, px) && t < 12000.0) c = d < max(0.2, px * 0.4) && fract(p.x / 12.0) < 0.5 && px < 1.5 ? road(7.0) : road(lum - 0.8 + grain * 0.7 + (d > 5.2 ? 2.5 : 0.0)); else if (d < 9.5 && px < 3.0) c = soil(lum + 1.2 + grain * 1.4); }
+        if (!CHAN && abs(p.x) < 13000.0) { float d = abs(p.y - 5200.0 - p.x * 0.12 - 90.0 * sin(p.x / 700.0)); if (d < max(6.0, px) && t < 12000.0) c = d < max(0.2, px * 0.4) && fract(p.x / 12.0) < 0.5 && px < 1.5 ? road(7.0) : road(lum - 0.8 + grain * 0.7 + (d > 5.2 ? 2.5 : 0.0)); else if (d < 9.5 && px < 3.0) c = soil(lum + 1.2 + grain * 1.4); }
         if (l.z > 0.56) { vec2 k = px > 5.0 ? vec2(0.35, h2(floor(p / max(11.0, px * 1.6)) + 3.0)) : crown(p); float leaf = grain * 1.1 + (h2(floor(p / max(0.8, px * 1.4))) - 0.5) * 1.5; if (px > 5.0) { float m = max(11.0, px * 1.6); leaf = (h2(floor(p / m)) - 0.5) * 2.2; }
             if (px < 1.8) { vec2 k1 = vec2(crown(p + vec2(1.6, 0.0)).x, crown(p + vec2(0.0, 1.6)).x); leaf += clamp(dot(k1 - k.x, vec2(-0.387, 0.560)) * -7.0, -2.4, 2.4) * -1.0; }
             float v = lum + 0.3 + leaf - k.x * 2.6 + broad * 1.2; c = k.y < 0.55 ? wood(v) : k.y < 0.85 ? beet(v - 0.6) : grass(v - 0.7); if (px < 9.0 && raw(p + vec2(-22.0, 30.0)).z < 0.56) c *= 1.12; }
         else if (px < 9.0 && l.z > 0.40 && raw(p + vec2(-16.0, 23.0)).z > 0.56 && cover.r < 0.4) c *= 0.68;       // the shadow at the edge of a wood
-        if (l.y < 60.0 && l.x < 16.0) c = l.y < 13.0 + 5.0 * sin(Fwd.w * 0.6 + vn(p / 34.0) * 6.0) ? soil(lum + 2.2 + grain * 0.6) : wheat(lum + 2.2 + grain * 1.1 + (vn(p / 5.0) - 0.5) * 1.2 * vis(5.0));
+        if (CHAN && l.x > 9.0 && l.y < 46.0 && chalky(p) > 0.3) c = mix(vec3(0.93, 0.92, 0.86), vec3(0.66, 0.68, 0.70), clamp(0.18 + grain * 0.35 + sin(l.x * 0.9 + broad * 40.0) * 0.12 * vis(3.0) - (n.x * -0.387 + n.y * 0.56) * 0.5, 0.0, 1.0));      // chalk
+        else if (l.y < 60.0 && l.x < 16.0) c = l.y < 13.0 + 5.0 * sin(Fwd.w * 0.6 + vn(p / 34.0) * 6.0) ? soil(lum + 2.2 + grain * 0.6) : wheat(lum + 2.2 + grain * 1.1 + (vn(p / 5.0) - 0.5) * 1.2 * vis(5.0));
         float ring = length(p - vec2(3900.0, 900.0)); if (RANGE && ring < 460.0) { c = ring < 300.0 ? soil(lum + 1.6 + grain * 1.6 + broad) : grass(lum + grain * 1.3); float wide = max(2.0, px * 0.7); if (abs(ring - 40.0) < wide || abs(ring - 120.0) < wide || abs(ring - 220.0) < wide) c = vec3(0.88, 0.86, 0.78); vec2 pit = floor(p / 23.0), o = p / 23.0 - pit - 0.5; if (ring < 280.0 && h2(pit) > 0.8 && length(o) < 0.24) c = soil(lum + (o.x - o.y) * 11.0); }
     }
     if (fbm(p / 1900.0 + 5.0) > 0.62) c *= vec3(0.66, 0.69, 0.82);

@@ -11,7 +11,7 @@ const fn look(body: &'static str, gear: &'static str, brake: (&'static str, Vec3
 const Z: Vec3 = Vec3::ZERO;
 const fn hook(x: f32, z: f32) -> Option<(Vec3, Vec3)> { Some((vec3(x, 0., z), vec3(x - 2.3, 0., -1.9))) }
 const FLANKER: &[At] = &[At(-2.6, 7.3, 0.1, 0., 0.), At(-1.6, 6.1, -0.35, 0., 0.), At(-0.6, 4.7, -0.4, 0., 0.6), At(0.6, 1.25, -1.35, 0., 0.), At(1.2, 0., -0.75, -4.2, 0.)];
-pub const LOOKS: [Look; 37] = [
+pub const LOOKS: [Look; 53] = [
     look("f18", "gear", ("brake", Z), &[(0.62, 0., 0.02, 1.), (-0.62, 0., 0.02, 1.)], hook(-5.5, -0.6), &[At(-1.2, 5.84, 0.15, 0., 0.), At(-0.8, 4.55, -0.4, 0., 0.5), At(-0.7, 2.95, -0.55, 0., 0.6), At(-2.4, 1.42, -0.62, 0., 0.), At(0.2, 0., -1.2, 0., 0.7)]),
     look("f104", "gear104", ("brake", vec3(-1.6, 0., -0.15)), &[(0., 0., 0.1, 1.15)], None, &[At(-1.5, 3.42, -0.48, 0., 0.), At(-1.2, 1.9, -0.95, 0., 0.), At(0.3, 0., -0.82, 0., 0.68)]),
     look("j11", "gearj11", ("brakej11", Z), &[(1.25, -1.4, -0.1, 1.2), (-1.25, -1.4, -0.1, 1.2)], None, FLANKER),
@@ -48,10 +48,25 @@ pub const LOOKS: [Look; 37] = [
     look("p38", "gear38", ("", Z), &[], None, &[At(0.4, 1.3, -0.45, 0., 0.)]),
     look("zero", "gearzero", ("", Z), &[], hook(-3.2, -0.35), &[At(0.2, 0., -0.78, 0., 0.), At(0.2, 3., -0.48, 0., 0.)]),
     look("d3a", "flapsval", ("brakeval", Z), &[], hook(-3.8, -0.4), &[At(0.2, 0., -0.92, 0., 0.), At(0.3, 3.3, -0.68, 0., 0.)]),
-    look("b5n", "gearb5n", ("", Z), &[], hook(-4., -0.4), &[At(0.6, 0., -0.88, 0., 0.42)])];
+    look("b5n", "gearb5n", ("", Z), &[], hook(-4., -0.4), &[At(0.6, 0., -0.88, 0., 0.42)]),
+    look("spitfire1", "gearspit", ("", Z), &[], None, &[]), look("hurricane", "gearhurri", ("", Z), &[], None, &[]),
+    look("blenheim", "gearblen", ("", Z), &[], None, &[At(0.6, 0., -0.6, 0., 0.36)]),
+    look("bf109e", "gear109", ("", Z), &[], None, &[At(0.1, 0., -0.85, 0., 0.36)]),
+    look("bf110", "gear110", ("", Z), &[], None, &[At(0.5, 0., -0.75, 0., 0.5), At(0.2, 4.6, -0.2, 0., 0.)]),
+    look("ju87", "gearju87", ("brakeju", Z), &[], None, &[At(0.4, 0., -1., 0., 0.), At(-0.1, 4., -0.75, 0., 0.4)]),
+    look("ju88", "gearju88", ("", Z), &[], None, &[At(0.6, 0., -0.65, 0., 0.34), At(0.6, 1.45, -0.75, 0., 0.5)]),
+    look("spitfire9", "gearspit", ("", Z), &[], None, &[At(0.3, 0., -0.95, 0., 0.)]),
+    look("typhoon", "geartyph", ("", Z), &[], None, &[At(0.3, 3.5, -0.62, 0., 0.42)]),
+    look("mosquito", "gearmoss", ("", Z), &[], None, &[At(-0.2, 0., -0.75, 0., 0.4), At(0.4, 4.6, -0.1, 0., 0.42)]),
+    look("p51d", "gear51", ("", Z), &[], None, &[At(0.3, 2., -0.75, 0., 0.)]),
+    look("p47d", "gear47", ("", Z), &[], None, &[At(0.2, 0., -1.15, 0., 0.), At(0.3, 2.4, -0.75, 0., 0.), At(0.3, 4.4, -0.38, 0., 0.42)]),
+    look("p38j", "gear38", ("", Z), &[], None, &[At(0.4, 1.3, -0.45, 0., 0.)]),
+    look("bf109g", "gear109", ("", Z), &[], None, &[At(0.1, 0., -0.85, 0., 0.)]),
+    look("fw190a", "gear190", ("", Z), &[], None, &[At(0.1, 0., -0.95, 0., 0.)]),
+    look("fw190f", "gear190", ("", Z), &[], None, &[At(0.1, 0., -0.95, 0., 0.), At(0., 3.5, -0.5, 0., 0.45)])];
 /// The propeller: its model, the length of a blade, how far forward it turns, and how far out if there are two.
 pub fn props(make: usize) -> (&'static str, f32, f32, f32) {
-    let (blade, x, y) = match make { 27 => (2.02, 3.42, 0.), 28 => (2., 3.55, 0.), 29 => (1.49, 3., 0.), 30 => (1.65, 3.25, 0.), 31 => (1.85, 3.55, 0.), 32 => (1.98, 3.85, 0.), 33 => (1.75, 2.7, 2.44), 34 => (1.52, 3., 0.), 35 => (1.6, 3.35, 0.), 36 => (1.6, 3.45, 0.), _ => return ("prop", 2.05, 4.7, 0.) }; ("prop3", blade, x, y)
+    let (blade, x, y) = match make { 27 => (2.02, 3.42, 0.), 28 => (2., 3.55, 0.), 29 => (1.49, 3., 0.), 30 => (1.65, 3.25, 0.), 31 => (1.85, 3.55, 0.), 32 => (1.98, 3.85, 0.), 33 => (1.75, 2.7, 2.44), 34 => (1.52, 3., 0.), 35 => (1.6, 3.35, 0.), 36 => (1.6, 3.45, 0.), 37 => (1.63, 2.75, 0.), 38 => (1.7, 2.75, 0.), 39 => (1.64, 3.25, 2.3), 40 => (1.55, 2.7, 0.), 41 => (1.55, 3.15, 2.2), 42 => (1.7, 3.2, 0.), 43 => (1.8, 4.4, 2.75), 44 => (1.64, 3.07, 0.), 45 => (2.13, 3.2, 0.), 46 => (1.83, 3.55, 2.45), 47 => (1.7, 3.05, 0.), 48 => (1.98, 3.45, 0.), 49 => (1.75, 2.9, 2.44), 50 => (1.5, 2.7, 0.), 51 | 52 => (1.65, 2.6, 0.), _ => return ("prop", 2.05, 4.7, 0.) }; (if matches!(make, 44 | 45 | 47 | 48) { "prop4" } else { "prop3" }, blade, x, y)
 }
 /// Wings that swing: the right and left one, the pivot of the right one, and the sweep spread and folded, in degrees.
 pub fn swing(make: usize) -> Option<([&'static str; 2], Vec3, f32, f32)> { match make { 5 => Some((["f14r", "f14l"], vec3(0.1, 2.75, 0.3), 20., 68.)), 14 => Some((["f23r", "f23l"], vec3(0.1, 1.75, 0.45), 16., 72.)), _ => None } }
@@ -72,8 +87,8 @@ pub fn places(make: usize, station: usize) -> Vec<Vec3> { let At(x, y, z, _, _) 
 pub fn hung(picks: &[usize; 5], left: &Load, make: usize) -> Vec<(usize, Vec3, bool)> {
     let mut all = vec![];
     for (i, (name, fits)) in sim::stations(make).iter().enumerate() {
-        let (k, n) = fits[picks[i]]; let At(x, y, z, dx, dy) = LOOKS[make].hang[i]; let n = if k == 9 { 2 } else { n }; let z = if k == 8 { z - 0.15 } else { z };
-        for m in 0..n { let at = if y == 0. { let wide = if n > 3 { n / 2 } else { n }; let (row, col) = (m / wide, m % wide); if dx != 0. { vec3(x + dx * m as f32, 0., z) } else { vec3(x - 2.4 * row as f32, (col as f32 - (wide - 1) as f32 / 2.) * dy, z) } } else { let (s, m, each) = (if m % 2 == 0 { 1. } else { -1. }, (m / 2) as f32, (n / 2) as f32); { let wide = if each > 3. { 3. } else { each }; vec3(x + dx * m - 2.4 * (m / wide).floor(), s * (y + dy * (m % wide - (wide - 1.) / 2.)), z) } }; all.push((k, at, y != 0. && (name.to_lowercase().contains("wings") || name.contains("Under the") || name.contains("Gloves") || name.contains("tanks")))) }
+        let (k, n) = fits[picks[i]]; let At(x, y, z, dx, dy) = LOOKS[make].hang[i]; let n = if k == 9 && !sim::AIR[make].old { 2 } else { n }; let z = if k == 8 { z - 0.15 } else { z };
+        for m in 0..n { let at = if y == 0. { let wide = if n > 3 { n / 2 } else { n }; let (row, col) = (m / wide, m % wide); if dx != 0. { vec3(x + dx * m as f32, 0., z) } else { vec3(x - 2.4 * row as f32, (col as f32 - (wide - 1) as f32 / 2.) * dy, z) } } else { let (s, m, each) = (if m % 2 == 0 { 1. } else { -1. }, (m / 2) as f32, (n / 2) as f32); { let wide = if each > 3. && k != 9 { 3. } else { each }; vec3(x + dx * m - 2.4 * (m / wide).floor(), s * (y + dy * (m % wide - (wide - 1.) / 2.)), z) } }; all.push((k, at, y != 0. && (name.to_lowercase().contains("wings") || name.contains("Under the") || name.contains("Gloves") || name.contains("tanks")))) }
     }
     let load = sim::hang(picks, make); let mut skip: [u32; 15] = std::array::from_fn(|k| if k == 9 { let pods = all.iter().filter(|a| a.0 == 9).count() as u32; let each = (load[9] / pods.max(1)).max(1); pods.saturating_sub(left[9].div_ceil(each)) } else { load[k].saturating_sub(left[k]) });
     all.retain(|a| if skip[a.0] > 0 { skip[a.0] -= 1; false } else { true }); all
