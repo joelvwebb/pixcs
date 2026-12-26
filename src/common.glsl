@@ -6,12 +6,13 @@ uniform vec4 Eye; uniform vec4 Fwd; uniform vec4 Right; uniform vec4 Up; uniform
 #define NIGHT (!GOGGLES && Sun.w < 0.35)
 #define STORM (Air.z * (1.0 - smoothstep(0.30, 0.55, Air.y)))
 #define WARM (GOGGLES ? 0.0 : Sun.w * (1.0 - Sun.w) * 4.0)
-vec3 lit(vec3 c) { if (GOGGLES) return c; return (c * mix(vec3(0.17, 0.22, 0.36), vec3(1.0), Sun.w) * mix(vec3(1.0), vec3(1.16, 0.90, 0.78), WARM) + vec3(3.0, 5.0, 14.0) / 255.0 * (1.0 - Sun.w)) * (1.0 - 0.32 * Air.z - 0.26 * STORM); }
+vec3 lit(vec3 c) { if (GOGGLES) return c; return (c * mix(ARC ? vec3(0.21, 0.28, 0.45) : vec3(0.17, 0.22, 0.36), vec3(1.0), Sun.w) * mix(vec3(1.0), vec3(1.16, 0.90, 0.78), WARM) + vec3(3.0, 5.0, 14.0) / 255.0 * (1.0 - Sun.w)) * (1.0 - 0.32 * Air.z - 0.26 * STORM); }
 float h2(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h2(i), h2(i + vec2(1.0, 0.0)), f.x), mix(h2(i + vec2(0.0, 1.0)), h2(i + vec2(1.0, 1.0)), f.x), f.y); }
 float fbm(vec2 p) { return vn(p) * 0.6 + vn(p * 2.1 + 17.0) * 0.4; }
 vec3 rp(vec3 a, vec3 b, vec3 c, vec3 d, float v) { float t = clamp(floor(v + 0.5), 0.0, 7.0) / 7.0 * 3.0; return (t < 1.0 ? mix(a, b, t) : t < 2.0 ? mix(b, c, t - 1.0) : mix(c, d, t - 2.0)) / 255.0; }
 vec3 grass(float v) { return rp(vec3(31, 58, 42), vec3(53, 89, 47), vec3(95, 127, 60), vec3(147, 165, 82), v); }
+vec3 snow(float v) { return rp(vec3(88, 106, 142), vec3(146, 166, 194), vec3(206, 217, 226), vec3(248, 249, 246), v); }
 vec3 wheat(float v) { return rp(vec3(90, 63, 34), vec3(148, 112, 47), vec3(201, 161, 70), vec3(236, 209, 131), v); }
 vec3 beet(float v) { return rp(vec3(26, 51, 38), vec3(44, 82, 48), vec3(71, 118, 59), vec3(122, 156, 80), v); }
 vec3 soil(float v) { return rp(vec3(42, 29, 32), vec3(82, 58, 48), vec3(125, 93, 66), vec3(165, 132, 92), v); }

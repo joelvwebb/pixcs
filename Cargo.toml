@@ -1,6 +1,6 @@
 [package]
 name = "pixcs"
-version = "1.4.1"
+version = "1.5.0"
 license = "MIT"
 edition = "2021"
 description = "Pixel Combat Simulator: fly an F/A-18 from the cockpit"

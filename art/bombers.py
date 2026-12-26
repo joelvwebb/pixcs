@@ -52,7 +52,8 @@ def openbay(m, x0, x1, w, top):
     n = max(2, int((x1-x0)/.9)); [m.box((x0+(x1-x0)*i/n-.03, -w, top-.12), (x0+(x1-x0)*i/n+.03, w, top-.01), G) for i in range(1, n)]; return doors[1], doors[-1], (w, z)
 # which bombers have them: from, to, half the width, height of the roof. The hinges it prints belong in BAYS of src/looks.rs
 BAYS = dict(blenheim=(-2.4, 1.7, .5, -.02), tbf=(-2.2, 2.75, .72, -.1), sb2c=(-1.3, 1.9, .5, -.1), ju88=(-2.7, 1.45, .56, -.05), mosquito=(-1.7, 1.3, .46, -.05), b25=(-2.5, 1.9, .68, -.05), b25s=(-2.5, 1.9, .68, -.05),
-    b17=(-.9, 3.1, .6, -.1), he111=(1.3, 3.3, .6, -.1), do17=(-2.5, .4, .36, -.02), lancaster=(-5.0, 5.2, .72, -.1), halifax=(-3.4, 3.6, .74, -.1), b24=(-2.6, 2.6, .72, -.1), b52=(-4.4, 4.2, 1.2, -.3), b52h=(-4.4, 4.2, 1.2, -.3), badger=(-4, 2.6, .8, -.2))
+    b17=(-.9, 3.1, .6, -.1), he111=(1.3, 3.3, .6, -.1), do17=(-2.5, .4, .36, -.02), lancaster=(-5.0, 5.2, .72, -.1), halifax=(-3.4, 3.6, .74, -.1), b24=(-2.6, 2.6, .72, -.1), b52=(-4.4, 4.2, 1.2, -.3), b52h=(-4.4, 4.2, 1.2, -.3), badger=(-4, 2.6, .8, -.2),
+    f22=(-1.3, 3.0, .95, -.2), f35a=(-1.7, 2.4, .9, -.3), f35b=(-1.7, 2.4, .9, -.3), f35c=(-1.7, 2.4, .9, -.3), j20=(-1.4, 3.2, 1.0, -.2), j35ch=(-1.6, 2.5, .9, -.25), su57=(-1.5, 2.6, .7, .05), b1b=(.6, 5.6, .9, -.2), h6k=(-4, 2.6, .8, -.2), tu22m=(-3.6, 2.6, .8, -.2))
 def fitted(models):
     """The same models with their bays cut open, and the doors beside them."""
     out = dict(models)

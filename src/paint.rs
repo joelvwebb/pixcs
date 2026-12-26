@@ -1,0 +1,36 @@
+//! The colours of other air forces and of real squadrons. art/paint.py works them out for each model; here they are chosen.
+use crate::{land::here, looks::LOOKS};
+use std::{collections::HashMap, sync::OnceLock};
+
+/// The part of a model that is left out, by face, and what is painted on instead.
+#[derive(serde::Deserialize)] pub struct Part { pub gone: Vec<usize>, pub new: Vec<crate::paint::Face> }
+#[derive(serde::Deserialize)] pub struct Face { pub m: String, #[serde(default)] pub t: String, pub p: Vec<[f32; 3]>, pub c: Option<[f32; 3]> }
+#[derive(serde::Deserialize)] pub struct Paint { pub body: String, pub nat: String, unit: String, wars: Vec<String>, pub swap: HashMap<String, String>, pub parts: HashMap<String, Part> }
+
+/// A jet carries the number of its paint, one more than its place in this list. None yet is 0, and `PLAIN` is the paint of the model itself.
+pub const PLAIN: u16 = u16::MAX;
+pub fn all() -> &'static [Paint] { static ALL: OnceLock<Vec<Paint>> = OnceLock::new(); ALL.get_or_init(|| serde_json::from_str(include_str!("../assets/paints.json")).expect("paints.json")) }
+/// What an aircraft can wear, anywhere or only in the war of this map.
+pub fn choices(make: usize, anywhere: bool) -> Vec<u16> { all().iter().enumerate().filter(|(_, p)| p.body == LOOKS[make].body && (anywhere || p.wars.iter().any(|w| w == here().id))).map(|(i, _)| i as u16 + 1).collect() }
+/// The squadron of a flight that has not been told: aircraft with the same `salt` belong together.
+pub fn pick(make: usize, salt: usize) -> u16 { let v = choices(make, false); if v.is_empty() { if make >= 67 { choices(make, true).first().copied().unwrap_or(PLAIN) } else { PLAIN } } else { v[salt % v.len()] } }
+pub fn get(paint: u16) -> Option<&'static Paint> { (paint != PLAIN).then(|| all().get((paint as usize).checked_sub(1)?)).flatten() }
+impl Paint {
+    /// Whose it is, for the player.
+    pub fn title(&self) -> String { let nat = match self.nat.trim_end_matches("44").trim_end_matches("low") { "" => return self.unit.clone(), "usa" => return self.unit.clone(), "holland" => "Netherlands", "swiss" => "Switzerland", "newzealand" | "anzac" => "New Zealand", "ussr" => "Soviet Union", "southviet" => "South Vietnam", "korea" => "South Korea", n => return format!("{}{}: {}", n[..1].to_uppercase(), &n[1..], self.unit) }; format!("{nat}: {}", self.unit) }
+    /// How the choice is kept in the log, where it still holds when the list grows.
+    pub fn key(&self) -> String { format!("{}/{}", self.body, self.unit) }
+}
+/// The numbers of the paints in the log.
+pub fn from_log(log: &std::collections::BTreeSet<String>) -> [u16; crate::sim::AIR.len()] { std::array::from_fn(|make| choices(make, true).into_iter().find(|p| log.contains(&get(*p).unwrap().key())).unwrap_or(0)) }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test] fn every_paint_fits() {
+        assert!(!all().is_empty()); let mut seen = std::collections::HashSet::new();
+        for p in all() { assert!(LOOKS.iter().any(|l| l.body == p.body), "{} is not flown", p.body); assert!(seen.insert(p.key()), "{} twice", p.key()); assert!(p.title().len() < 58, "{} is too long", p.title()); for w in &p.wars { assert!(crate::land::WORLDS.iter().any(|q| q.id == w) || w == "korea30", "{w}") } assert!(!p.swap.is_empty() || p.parts.values().any(|q| !q.new.is_empty()), "{} changes nothing", p.key()) }
+        crate::land::go("arctic75"); let v = choices(1, false); assert!(v.len() > 2 && v.len() < choices(1, true).len() && v.contains(&pick(1, 7)) && pick(25, 0) == PLAIN && get(PLAIN).is_none() && get(0).is_none());
+        let log = [get(v[1]).unwrap().key()].into(); assert_eq!(from_log(&log)[1], v[1]); assert_eq!(from_log(&log)[2], 0)
+    }
+}

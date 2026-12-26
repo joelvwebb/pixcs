@@ -42,9 +42,10 @@ Description: Pixel-art combat flight simulator, alone or with others
   * A complete flight manual, in the menu and in the air
   * PixCS Companion, an app with your switches and map on a phone or tablet
  .
- This version has fifty-four aircraft, from the Spitfire and the Bf 109 to
- the F/A-18C Hornet and the Su-33, and six campaigns: Battle of Britain 1940,
- Solomons 1943, Normandy 1944, Vietnam 1966 and 1972, and Taiwan Strait 1998. It plays offline unless
+ This version has ninety-nine aircraft, from the Spitfire and the Bf 109 to
+ the F-35 and the J-20, and nine campaigns: Battle of Britain 1940, Solomons
+ 1943, Normandy 1944, Vietnam 1966 and 1972, Arctic 1975, Taiwan Strait 1998,
+ and Taiwan and the Arctic in 2030. It plays offline unless
  you join a server.
 C
 dpkg-deb --root-owner-group --build "$T" "dist/pixcs_${V}_amd64.deb"

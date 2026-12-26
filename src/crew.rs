@@ -18,8 +18,8 @@ const FIELD: &[Job] = &[Walk('n', v(142., -140.), v(142., -70.)), Walk('p', v(15
     Drive("bowser", v(205., -200.), v(205., 170.)), Drive("tug", v(192., -320.), v(192., -20.)), Drive("lift", v(222., -84.), v(222., -20.)), Drive("tug", v(180., 200.), v(180., 30.)), Stand("bowser", v(214., 60.), v(214., 100.)), Stand("pallet", v(228., -30.), v(300., -30.)), Stand("pallet", v(228., -26.), v(300., -26.)), Stand("pallet", v(232., -28.), v(300., -28.)), Stand("cart", v(150., -124.), v(120., -124.)), Stand("cart", v(150., 118.), v(120., 118.)), Stand("n_stand", v(148., -120.), v(120., -110.)), Stand("r_stand", v(149., -127.), v(150., -124.)), Stand("g_stand", v(226., -33.), v(228., -30.)), Stand("w_stand", v(284., 12.), v(120., 0.))];
 /// Aircraft that never leave: where they stand on a deck, and what they are.
 pub fn parked(red: bool) -> Vec<(usize, Vec2)> {
-    use crate::{land::here, vietnam::*}; let k = if !here().nam() { [0, 5, 13] } else if here().year < 1970 { [A4, A6A, A1] } else { [A4, A6A, A7] };
-    if crate::deck::old() && !red { vec![] } else if red { vec![(9, v(27., 12.)), (9, v(27., -106.))] } else { k.into_iter().zip([v(25., -92.), v(23., -110.), v(21., -129.)]).collect() }
+    use crate::{land::here, vietnam::*}; let k = if here().modern() { [70, 71, 72] } else if here().cold() { [crate::arctic::F14A, 13, 16] } else if !here().nam() { [0, 5, 13] } else if here().year < 1970 { [A4, A6A, A1] } else { [A4, A6A, A7] };
+    if crate::deck::old() && !red { vec![] } else if red { { let k = if here().modern() { 81 } else { 9 }; vec![(k, v(27., 12.)), (k, v(27., -106.))] } } else { k.into_iter().zip([v(25., -92.), v(23., -110.), v(21., -129.)]).collect() }
 }
 
 fn step(who: char, t: f32) -> &'static str { let k = ((t * 1.8) as i32 & 1) as usize; let v = match who { 'y' => ["y_walk", "y_walk2"], 'g' => ["g_walk", "g_walk2"], 'r' => ["r_walk", "r_walk2"], 'p' => ["p_walk", "p_walk2"], 'b' => ["b_walk", "b_walk2"], 'n' => ["n_walk", "n_walk2"], _ => ["w_walk", "w_walk2"] }; v[k] }

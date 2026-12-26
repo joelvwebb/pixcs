@@ -1,0 +1,5 @@
+# What was found about the aircraft of 1.5 (26 Dec 2026)
+- J 35F Draken: round radar screen high on the panel with a digital display module on each side of it; Saab S7 collision-course sight, no HUD; radar mode selector on the right; one 30 mm ADEN; radar and infrared Falcons (Rb 27, Rb 28), Rb 24 Sidewinder. (aeroseum.se, wiki.flightgear.org/Saab_Draken, Wikipedia)
+- AJ 37 Viggen: HUD, CI (central indicator) radar scope in the middle, CK 37 computer, thrust reverser armed in the air and worked by the nose wheel, landing within 500 m; Rb 04E, Rb 05, Rb 75, 135 mm rockets, bombs. (wiki.flightgear.org/Saab_37_Viggen, Wikipedia; the DCS manual lists the panels)
+- MiG-25P: RP-25 Smerch-A, finds at 90 to 100 km and tracks at 50 to 70 km, ground picture by Vozdukh-1; four R-40 (two R, two T); no gun. (secretprojects.co.uk, thread on its weapons system)
+- Su-15TM: Taifun-M with a single hooded scope at the top middle of the panel, no look-down; K-10T sight; two R-98M, two R-60, two UPK-23-250 pods; two R-13-300 of 65 kN; Mach 2.1, 18,100 m. (milavia.net, migflug.com, Wikipedia)

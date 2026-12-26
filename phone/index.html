@@ -70,6 +70,7 @@ function keys(){
     for(const b of S.buttons.filter(b=>b.part==part)){const e=el('button',null,'key');e.dataset.id=b.id;e.append(el('span',b.name),el('b'));e.onclick=()=>tap(b.id);k.append(e)}box.append(d)}}
   box.className=S.fly?'':'idle';for(const b of S.buttons){const e=box.querySelector(`[data-id="${b.id}"]`);e.classList.toggle('on',b.on);const t=e.lastChild;if(t.textContent!=b.set)t.textContent=b.set}}
 const say=s=>{$('#say').textContent=s};
+const stores=v=>{const d=el('div');for(const [n,red,s,on] of v){d.append(el('div',n+(red?' (attackers)':'')));for(const [k,t] of ['Fuel','Ammunition','Parts'].entries()){const g=el('div',null,'gauge'+(s[k]<20?'':' ours')),i=el('i');g.title=t+' '+Math.round(s[k])+'%';g.setAttribute('role','img');g.setAttribute('aria-label',g.title);g.style.margin='2px 0';i.style.width=s[k]+'%';g.append(i);d.append(g)}d.append(el('p',`Fuel ${Math.round(s[0])}, ammunition ${Math.round(s[1])}, parts ${Math.round(s[2])}. ${on}`))}return d};
 function mission(){
   const m=$('#mission'),top=m.scrollTop,out=[];const box=(t,...k)=>{const d=el('div',null,'box');d.append(el('h2',t),...k);out.push(d)};
   const a=el('div');a.append(el('p',S.text));if(S.up&&S.goal[1])a.append(el('p',`Done ${S.goal[0]} of ${S.goal[1]}`));a.append(el('p',`${S.clock}, ${S.sky}`));box(S.title||'Mission',a);
@@ -78,6 +79,7 @@ function mission(){
     if(S.radio.length){const u=el('ul');S.radio.forEach(r=>u.append(el('li',r)));box('Radio',u)}}
   if(S.war){const w=S.war,d=el('div');for(const [n,k,ours] of w.bars){const g=el('div',null,'gauge'+(ours?' ours':'')),i=el('i');i.style.width=k*100+'%';g.append(i);d.append(el('div',n),g)}d.append(el('div','Jets in the squadron: '+w.jets));box('The war',d);
     const t=el('ul');for(const [n,p,l,on] of w.tasks){const r=el('li',null,'row'+(on?' pick':''));r.append(el('span',n+', '+p),el('span',l?`${l/60|0}h ${String(l%60).padStart(2,'0')}m left`:''));t.append(r)}box('Tasks',t);
+    if(w.supply&&w.supply.length)box('Supply',stores(w.supply));
     const u=el('ul');w.news.forEach(r=>u.append(el('li',r)));if(w.news.length)box('Signals',u)}
   m.replaceChildren(...out);m.scrollTop=top}
 // the map: x and y run from 0 to 1 over the whole chart, `zoom` is the width of the chart in screen pixels

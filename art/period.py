@@ -51,7 +51,7 @@ def a1(c):
     plate(p, 226, 301, 188, 58, '', IRON, 3); p.text('ARMAMENT', 320, 302.6); c.arms(230, 311, 4, 54, 8.6, '', False); p.disc(318, 325, 10.4, PANEL, 2.4, .4, 1); c.turn('9', 318, 325, 8, ('1', '2', 'ALL')); p.disc(318, 325, 8, YELLOW, 4.4, 1.4); p.text('OUTER STATIONS', 318, 338); c.flips(GUN, 343, 309, 3, 23, 10, frame=False); c.stations(346, 335, 7, 62); [p.box(286+i*9, 347, 6, 9, RED, 3.4, r=1, drop=.6) for i in range(5)]
     c.flips(FLY+CARE+['C', 'F'], 140, 300, 4, 20.6, 9.6); [p.toggle(188+i*9, 325, .9, i > 0) for i in range(4)]; none(c, ',', 'O'); c.key('Enter', 0, 0, 0, 0); c.lamps(('FUEL', 'HIT', 'GEAR', 'BRAKE'), 140, 336, 2, 20, 8, NIGHT); c.quad(200, 334, 20, ('P', 'F6', 'T')); stripes(p, 424, 290, 12, 20); c.lift(498, 288); alarm(c, 424, 290, 48, 22, ('SALVO',)); c.turn('Y', 440, 338, 6, ('T', 'B', 'K'), 'STATION'); p.box(464, 322, 22, 36, YELLOW, 3.6, r=6, drop=2); p.text('CANOPY', 475, 338, (30, 30, 34))
 
-def f4c(c):
+def f4c(c, navy=False):
     """The first Air Force Phantom: black, the scope high in the panel straight under a small fixed sight, no gun and no counter for one."""
     p = c.p; c.shell(NIGHT, BLACK, 206, 206, WEST, wall=SILVER, bow=(268, 268, 10), lum=3.8); arch(p, NIGHT, 102, 158, 7); c.sight((70, 104, 88, .15), 40, 84, 198, BLACK); p.box(284, 194, 72, 10, BLACK, 4, r=3, drop=2)
     p.box(280, 201, 80, 68, BLACK, 4.4, r=8, drop=3); c.scope(320, 234, 26, REDDISH, 'amber', 4, NIGHT); [p.knob(288+a*64, 209+b*51, 3.2, a+b*2) for a in (0, 1) for b in (0, 1)]; c.key('O', 283, 254, 11, 11)
@@ -61,7 +61,8 @@ def f4c(c):
     c.arms(136, 226, 4, 62, 8.8, 'MISSILES AND STORES'); c.stations(140, 268, 8, 56); c.turn('9', 167, 296, 6.4, ('1', '2', 'ALL'), 'BOMBS'); [p.box(138+i*12, 288, 9, 14, PANEL, 2.4, r=1, drop=.6) or p.toggle(142.5+i*12, 296, 1) for i in (0, 4)]
     c.flips(GUN+['0', 'C', 'F']+FLY+CARE, 136, 315, 6, 18.6, 9.4); none(c, ','); c.lamps(('LOCK', 'RANGE'), 136, 347, 2, 24, 7.6, NIGHT); [p.box(x, 212, 16, 6, RED, 3, r=1, drop=.6) or p.text('FIRE', x+8, 213.8, (250, 226, 200)) for x in (438, 462)]
     for i, (k, l, t, a) in enumerate((('ff', (0, 20, 40, 60, 80), 'FLOW', ()), ('rpm', (0, 20, 40, 60, 80, 100), 'RPM', [(.95, 1, R)]), ('egt', (0, 2, 4, 6, 8, 10), 'EGT', [(.8, 1, R)]), ('noz', (0, 25, 50, 75, 100), 'NOZZLE', ()))): [small(c, x, 230+i*22, k, l, t, a, 9) for x in (446, 470)]
-    c.dial('lb', 414, 232, 11.6, (0, 4, 8, 12), 'FUEL', [(0, .16, R)]); c.drum('lb', 414, 248, 5); c.dial('oil', 414, 270, 10.4, (0, 50, 100), 'OIL', [(.3, .8, G)]); c.dial('hyd', 414, 296, 10.4, (0, 1, 2, 3), 'HYD', [(.4, .9, G)]); alarm(c, 404, 318, 46, 18, ('JETTISON',)); c.lamps(('FUEL', 'HIT', 'GEAR', 'BURN', 'BRAKE'), 404, 342, 5, 18, 8, NIGHT); c.quad(494, 236, 60)
+    c.dial('lb', 414, 232, 11.6, (0, 4, 8, 12), 'FUEL', [(0, .16, R)]); c.drum('lb', 414, 248, 5); c.dial('oil', 414, 270, 10.4, (0, 50, 100), 'OIL', [(.3, .8, G)]); c.dial('hyd', 414, 296, 10.4, (0, 1, 2, 3), 'HYD', [(.4, .9, G)]); alarm(c, 404, 318, 46, 18, ('JETTISON',)); c.lamps(('FUEL', 'HIT', 'GEAR', 'BURN') if navy else ('FUEL', 'HIT', 'GEAR', 'BURN', 'BRAKE'), 404, 342, 5, 18, 8, NIGHT); c.quad(494, 236, 60)
+    if navy: c.lift(492, 321); c.key('Enter', 0, 0, 0, 0); c.key('I', 0, 0, 0, 0); [c.note('index', 219, 150+i*13, r=i) or p.box(212, 143+i*13, 14, 12, BLACK, 3, r=2, drop=1) for i in range(3)]
 
 def a6a(c): a6(c, True)
 

@@ -6,10 +6,11 @@ A combat flight simulator in pixels, for Windows and Linux. Start your engines o
 
 **[Download the game](https://pixcs.joelvwebb.com/download.html)** | **[Website and video](https://pixcs.joelvwebb.com)** | **[Flight manual](https://pixcs.joelvwebb.com/manual.html)** | **[Changes](https://pixcs.joelvwebb.com/changes.html)**
 
-This is version 1.4.1. PixCS is free, plays offline, and is written in Rust.
+This is version 1.5.0. PixCS is free, plays offline, and is written in Rust.
 
-- **54 aircraft**, from the Spitfire and the Bf 109 to the F-15C and the MiG-31, each with its own cockpit and its own way of flying
-- **6 campaigns** in real time: Battle of Britain 1940, Solomons 1943, Normandy 1944, Vietnam 1966, Vietnam 1972 and Taiwan 1998, from either side
+- **99 aircraft**, from the Spitfire and the Bf 109 to the F-35 and the J-20, each with its own cockpit and its own way of flying
+- **9 campaigns** in real time: Battle of Britain 1940, Solomons 1943, Normandy 1944, Vietnam 1966 and 1972, Arctic 1975, Taiwan 1998, and Taiwan and the Arctic in 2030, from either side
+- **Your own pilot and paint**, for every air force and time, with the markings of real squadrons
 - **Full-size maps** with airfields, carriers, weather, and day and night
 - **Multiplayer** on your own server, up to 24 pilots in one lasting war
 - **A companion app** that puts the switches, the map and the manual on your phone or tablet
@@ -106,6 +107,10 @@ There is no moving map either. You have a compass, a clock and a paper chart. Ev
 <td width="50%"><img src="website/shots/pac-chart.png" alt="Where am I? The chart of 1943"><br><sub>Where am I? The chart of 1943</sub></td>
 <td width="50%"><img src="website/shots/pac-rescue.png" alt="The flying boat comes for a pilot in the water"><br><sub>The flying boat comes for a pilot in the water</sub></td>
 </tr></table>
+
+**Arctic 1975.** The Cold War turns hot in the north of Norway, over a map from Bodo to the White Sea. Fly for the US, Norway, Canada or Denmark, or for the Soviet Union. Sweden and Finland are neutral and guard their borders.
+
+**Taiwan Strait 2030 and Arctic 2030.** The same maps in our own time: stealth, long missiles, jammers, jets that land upright, and air forces from Taiwan to Finland.
 
 **Taiwan Strait 1998.** PLA forces hold three beachheads on the west coast. The American battle group stands off the east coast while the Marines prepare to land. Fly as an American naval aviator, a Taiwanese fighter pilot, or for the PLA from Fujian or the carrier Liaoning. Taiwan holds when every beachhead is gone or the Chinese regiment has no aircraft left. It falls with two of its cities, the battle group, or your last aircraft.
 
@@ -246,9 +251,68 @@ Linebacker. The Skyhawk, the Intruder and the MiG-17 of 1966 are still here, and
 | <img src="website/shots/jet-mig19s.png" width="150" alt="MiG-19S"> | **MiG-19S** | North Vietnam | The Chinese-built J-6. Climbs well and hits hard with three cannons. | Three cannons, bombs, rockets |
 | <img src="website/shots/jet-mig21mf.png" width="150" alt="MiG-21MF"> | **MiG-21MF** | North Vietnam | More missiles than the older one, and a gun at last. | Up to four K-13 heat missiles, cannon, bombs, rockets |
 
+### Arctic 1975
+
+The Cold War turns hot in the north of Norway. The Phantom, the Corsair, the Intruder, the Starfighter and the MiG-23 fly here too, in the paint of their squadrons.
+
+| | Aircraft | For | What it is like | Weapons |
+|---|---|---|---|---|
+| <img src="website/shots/jet-f14a.png" width="150" alt="F-14A Tomcat"> | **F-14A Tomcat** | the West | The first Tomcat: Phoenix missiles that reach 60 miles and wings that sweep by themselves. Its engines are weaker than those of the later one, so keep your speed up. | Phoenix, Sparrow, Sidewinder, cannon |
+| <img src="website/shots/jet-f4j.png" width="150" alt="F-4J Phantom"> | **F-4J Phantom** | the West | The Navy Phantom, with a hook and a probe. Sparrows and Sidewinders, no cannon, a radar officer behind you. Fast, smoky and heavy. | Sparrow, Sidewinder, bombs, rockets |
+| <img src="website/shots/jet-f111.png" width="150" alt="F-111E"> | **F-111E** | the West | The Aardvark: a night bomber that flies low through any weather. Its wings swing, 24 bombs hang under them, and the officer beside you runs the attack radar. No cannon. | Up to 24 bombs, cluster bombs, Sidewinder |
+| <img src="website/shots/jet-f5a.png" width="150" alt="F-5A Freedom Fighter"> | **F-5A Freedom Fighter** | the West | The Freedom Fighter: tiny, light and honest, with two cannons and two Sidewinders. No radar at all. Canada flew the same aircraft as the CF-5. | Sidewinder, bombs, rockets, two cannons |
+| <img src="website/shots/jet-cf101.png" width="150" alt="CF-101B Voodoo"> | **CF-101B Voodoo** | the West | The Voodoo: very fast in a straight line, with four Falcons on a door that turns over and a navigator who works the radar. Pull too hard and the nose pitches up. | Falcon missiles behind a turning door |
+| <img src="website/shots/jet-draken.png" width="150" alt="J 35F Draken"> | **J 35F Draken** | Sweden and finland | The Draken: a double delta that climbs like a rocket and lands on roads. Radar and heat Falcons and one big cannon. Denmark and Finland flew it too. For free flight: Sweden is neutral. | Falcon missiles, rockets, cannon |
+| <img src="website/shots/jet-viggen.png" width="150" alt="AJ 37 Viggen"> | **AJ 37 Viggen** | Sweden and finland | The Viggen: small wings in front, a computer sight, ship killers, and an engine that blows backwards after touchdown to stop on 500 metres of road. For free flight: Sweden is neutral. | Missiles against ships and tanks, rockets, bombs, Sidewinder |
+| <img src="website/shots/jet-mig21f.png" width="150" alt="MiG-21F-13"> | **MiG-21F-13** | Sweden and finland | The first MiG-21: light, simple and quick, with one big cannon, two heat missiles and no radar. Finland bought it from Moscow. For free flight: Finland is neutral. | Two K-13 heat missiles, bombs, rockets, cannon |
+| <img src="website/shots/jet-mig25.png" width="150" alt="MiG-25P"> | **MiG-25P** | the Soviet Union | The Foxbat: nearly three times the speed of sound, a radar no jammer can blind and four huge missiles. It cannot turn. Go up, go fast, fire, go home. | Four R-40 missiles |
+| <img src="website/shots/jet-su15.png" width="150" alt="Su-15TM"> | **Su-15TM** | the Soviet Union | The Flagon: fast, with two engines and hot at landing. Two big radar missiles, two small heat missiles and two gun pods. | R-98, R-60, gun pods |
+| <img src="website/shots/jet-su24.png" width="150" alt="Su-24"> | **Su-24** | the Soviet Union | The Fencer: the Soviet answer to the F-111. Swinging wings, bombs, guided missiles and a cannon with six barrels, and a navigator beside you. | Up to 20 bombs, guided missiles, R-60, cannon |
+| <img src="website/shots/jet-su17.png" width="150" alt="Su-17M"> | **Su-17M** | the Soviet Union | The Fitter: a tough bomber for the front, with two 30 mm cannons, rockets and guided missiles. Only the outer wings swing. It has no radar. | Guided missiles, bombs, rockets, two cannons |
+| <img src="website/shots/jet-mig21bis.png" width="150" alt="MiG-21bis"> | **MiG-21bis** | the Soviet Union | The last and best MiG-21: a stronger engine, a better radar, and radar missiles as well as heat missiles. Still short on fuel. | K-13, R-3R, bombs, rockets, cannon |
+
+### Taiwan Strait 2030
+
+Stealth, screens from side to side, and missiles that reach fifty miles.
+
+| | Aircraft | For | What it is like | Weapons |
+|---|---|---|---|---|
+| <img src="website/shots/jet-f22.png" width="150" alt="F-22A Raptor"> | **F-22A Raptor** | the United States | The Raptor: almost unseen by radar, faster than sound without the afterburner, and more agile than anything it meets. Everything hangs inside. The doors open for a moment when you fire. | AIM-120D, AIM-9X, GBU-32, cannon |
+| <img src="website/shots/jet-f35a.png" width="150" alt="F-35A Lightning II"> | **F-35A Lightning II** | the United States | The Lightning II. Radar sees it late, and its own sensors see everything. There is no glass before you: the sight is in the helmet. Keep the weapons inside to stay hidden. | AIM-120D, GBU-32, JSM, cannon |
+| <img src="website/shots/jet-f35b.png" width="150" alt="F-35B Lightning II"> | **F-35B Lightning II** | the United States | The Lightning II of the Marines. H turns the nozzle down and opens the fan behind your seat: under 250 knots it can hang in the air and land on a parking spot. Less fuel than the others. | AIM-120D, guided bombs, gun pod |
+| <img src="website/shots/jet-f35c.png" width="150" alt="F-35C Lightning II"> | **F-35C Lightning II** | the United States | The Lightning II for carriers: bigger wings, a stronger hook and the most fuel of the three. The first stealth jet to go to sea. | AIM-120D, GBU-32, JSM, gun pod |
+| <img src="website/shots/jet-f18e.png" width="150" alt="F/A-18E Super Hornet"> | **F/A-18E Super Hornet** | the United States | The Super Hornet: a third bigger than the old one, with eleven places for weapons, a strong radar and missiles for every target. Slow when loaded, and very gentle to land. | AIM-9X, AIM-120D, AIM-174B, JDAM, Maverick, HARM, Harpoon, cannon |
+| <img src="website/shots/jet-f18f.png" width="150" alt="F/A-18F Super Hornet"> | **F/A-18F Super Hornet** | the United States | The Super Hornet with two seats. The officer behind you works the radar and calls out what they see. | As the F/A-18E, with an officer behind you |
+| <img src="website/shots/jet-av8b.png" width="150" alt="AV-8B+ Harrier II"> | **AV-8B+ Harrier II** | the United States | The Harrier II Plus: H turns the four nozzles down, and it stands still in the air. No afterburner and not fast, but it lives beside the troops and carries Mavericks, guided bombs and rockets. | AIM-9X, AIM-120, Maverick, JDAM, rockets, cannon |
+| <img src="website/shots/jet-f16v.png" width="150" alt="F-16V Viper"> | **F-16V Viper** | Taiwan's airfields | The Viper: the Falcon you know with a new radar that tracks twenty targets, a big screen between your knees, and the latest missiles. | AIM-9X, AIM-120, JDAM, Maverick, HARM, Harpoon, cannon |
+| <img src="website/shots/jet-fck1.png" width="150" alt="F-CK-1 Ching-kuo"> | **F-CK-1 Ching-kuo** | Taiwan's airfields | The Ching-kuo, built on the island. Small, quick to turn and easy to fly. Sky Sword missiles against aircraft and Wan Chien glide weapons against airfields. | TC-1, TC-2, Wan Chien, Hsiung Feng, cannon |
+| <img src="website/shots/jet-mirage.png" width="150" alt="Mirage 2000-5"> | **Mirage 2000-5** | Taiwan's airfields | The French delta. Superb at height, with MICA missiles that are quick off the rail. A tight turn costs a lot of speed, so do not turn for long. | MICA, Magic 2, bombs, two cannons |
+| <img src="website/shots/jet-j20.png" width="150" alt="J-20"> | **J-20** | the PLA | The Mighty Dragon: big, fast and hard to see, with six missiles inside and much fuel. It has no cannon. Hunt the tankers and radar aircraft. | PL-15, PL-10 |
+| <img src="website/shots/jet-j35.png" width="150" alt="J-35"> | **J-35** | the PLA | The new stealth fighter of the Chinese carriers. Six missiles inside, or two big bombs. It has no cannon. | PL-15, PL-10, guided bombs, ship killers |
+| <img src="website/shots/jet-j16.png" width="150" alt="J-16"> | **J-16** | the PLA | The Chinese two-seat Flanker. It carries more than anything else here: ten missiles to the air, ship killers, or the PL-17 that reaches the tankers. | PL-15, PL-10, PL-17, guided bombs, ship killers, cannon |
+| <img src="website/shots/jet-j10.png" width="150" alt="J-10C"> | **J-10C** | the PLA | The Vigorous Dragon: a light delta with small wings in front, quick into every turn, with a modern radar and the same long missiles as the big ones. | PL-15, PL-10, guided bombs, cannon |
+| <img src="website/shots/jet-j15t.png" width="150" alt="J-15T"> | **J-15T** | the PLA | The carrier Flanker with new engines, a new radar and a bar for the catapult. Heavy to land, strong in a fight. | PL-15, PL-10, guided bombs, ship killers, cannon |
+
+### Arctic 2030
+
+NATO and Russia over the same fjords. The F-22, the F-35s and the Super Hornets fly here as well.
+
+| | Aircraft | For | What it is like | Weapons |
+|---|---|---|---|---|
+| <img src="website/shots/jet-f15e.png" width="150" alt="F-15E Strike Eagle"> | **F-15E Strike Eagle** | NATO | The Strike Eagle: an Eagle for the night and the deep, with a weapons officer behind you and room for twelve bombs. Heavy, and very fast when light. | AIM-120D, AIM-9X, JDAM, JASSM, HARM, bombs, cannon |
+| <img src="website/shots/jet-f18a.png" width="150" alt="F/A-18A Hornet"> | **F/A-18A Hornet** | NATO | The first Hornet, plainer than the F/A-18C: round dials for the engines, a film map in the middle, and Sparrows that need your radar until they hit. Canada flies it as the CF-18. | AIM-9L, Sparrow, Maverick, bombs, rockets, cannon |
+| <img src="website/shots/jet-gripen.png" width="150" alt="JAS 39E Gripen"> | **JAS 39E Gripen** | NATO | The small one with the long arm. A canard delta that lands on roads, turns in minutes on the ground, and carries seven Meteors. | Meteor, IRIS-T, guided bombs, RBS 15, cannon |
+| <img src="website/shots/jet-typhoon2.png" width="150" alt="Eurofighter Typhoon"> | **Eurofighter Typhoon** | NATO | The Typhoon: a canard delta with more push than weight. It climbs and turns like nothing else in Europe. Meteors, Paveways and Brimstones. | Meteor, ASRAAM, Paveway IV, Brimstone, cannon |
+| <img src="website/shots/jet-rafale.png" width="150" alt="Rafale C"> | **Rafale C** | NATO | The Rafale does everything in one flight: MICA and Meteor against aircraft, Hammers on the ground, Exocet at sea. | Meteor, MICA, Hammer, Exocet, cannon |
+| <img src="website/shots/jet-su35.png" width="150" alt="Su-35S"> | **Su-35S** | Russia | The last single-seat Flanker. Its nozzles turn, so it can point where it does not fly. The strongest radar here, and the R-37M for targets far away. | R-77-1, R-74M, R-37M, guided bombs, cannon |
+| <img src="website/shots/jet-su57.png" width="150" alt="Su-57"> | **Su-57** | Russia | The Felon: Russian stealth, though less than the American kind. It holds its missiles inside and is as agile as the Su-35. | R-77-1, R-74M, R-37M, guided bombs, cannon |
+| <img src="website/shots/jet-su34.png" width="150" alt="Su-34"> | **Su-34** | Russia | The Fullback: a Flanker with the seats side by side behind armour. Guided bombs, missiles against ships and radars, and enough fuel for the whole map. | Guided bombs, bombs, missiles against ships and radars, R-77-1, cannon |
+| <img src="website/shots/jet-su30.png" width="150" alt="Su-30SM"> | **Su-30SM** | Russia | The two-seat Flanker with canards and turning nozzles. The navy uses it for everything, from ships to fighters. | R-77-1, R-74M, guided bombs, ship killers, cannon |
+| <img src="website/shots/jet-mig31bm.png" width="150" alt="MiG-31BM"> | **MiG-31BM** | Russia | The Foxhound made new: a stronger radar and R-37M missiles for targets a hundred miles away. Very fast, very heavy, no fighter for turning. | R-37M, R-77-1, R-74M, cannon |
+
 ### Free flight only
 
-These four wait for campaigns of their own. Take them up in free flight over any map.
+These wait for campaigns of their own. Take them up in free flight over any map.
 
 | | Aircraft | Flies for | What it is like | Weapons |
 |---|---|---|---|---|
@@ -256,6 +320,13 @@ These four wait for campaigns of their own. Take them up in free flight over any
 | <img src="website/shots/jet-mig19.png" width="150" alt="MiG-19P"> | **MiG-19P** | Free flight | The radar version. Climbs well and hits hard with two cannons. | Heat missiles, bombs, rockets, cannon |
 | <img src="website/shots/jet-mig23.png" width="150" alt="MiG-23"> | **MiG-23** | Free flight | Swings its wings back and runs. Hit once and leave. | R-60, R-24, bombs, rockets, cannon |
 | <img src="website/shots/jet-mig31.png" width="150" alt="MiG-31"> | **MiG-31** | Free flight | Huge, very fast, and made to shoot from far away. A weapons officer sits behind you. | Four R-33, R-40, R-60, cannon |
+| <img src="website/shots/jet-tornado.png" width="150" alt="Tornado GR4"> | **Tornado GR4** | | The Tornado: made to go in low, fast and at night. Swinging wings, two seats, Paveways, Brimstones, and ALARM against radars. No match for a fighter in a turn. | Paveway, Brimstone, ALARM, AIM-9L, cannon |
+| <img src="website/shots/jet-f16d.png" width="150" alt="F-16D"> | **F-16D** | | The Falcon with two seats. A little heavier, and an officer behind who works the weapons. | AIM-9M, AIM-120, guided bombs, Maverick, HARM, cannon |
+| <img src="website/shots/jet-shar.png" width="150" alt="Sea Harrier FRS.1"> | **Sea Harrier FRS.1** | | The Sea Harrier of the South Atlantic: two or four Sidewinders, two 30 mm cannons and a small radar. H turns the nozzles down. It takes off short and lands like a helicopter. | AIM-9L, bombs, rockets, two cannons |
+| <img src="website/shots/jet-a4f.png" width="150" alt="A-4F Skyhawk"> | **A-4F Skyhawk** | | The Skyhawk with a stronger engine and a hump of new electronics. Light, small and nimble. Gravity and a good eye are the computer. | AIM-9G, bombs, rockets, two cannons |
+| <img src="website/shots/jet-a4m.png" width="150" alt="A-4M Skyhawk"> | **A-4M Skyhawk** | | The last new Skyhawk, for the Marines: the strongest engine, a real head-up display, Mavericks, and twice the shells. | AIM-9L, Maverick, bombs, rockets, two cannons |
+| <img src="website/shots/jet-a4k.png" width="150" alt="A-4K Kahu"> | **A-4K Kahu** | | New Zealand's Kahu: a Skyhawk with the radar of an F-16, two screens and a head-up display. The best A-4 there ever was. | AIM-9L, Maverick, guided bombs, rockets, two cannons |
+| <img src="website/shots/jet-a4c.png" width="150" alt="A-4C Skyhawk"> | **A-4C Skyhawk** | | The early Skyhawk: lighter, with a weaker engine and only three places to hang things. Argentina's fought at the Falklands in 1982. | AIM-9B, bombs, two cannons |
 
 ## Multiplayer
 
@@ -335,7 +406,7 @@ The game is written with [macroquad](https://macroquad.rs). `src/sim.rs` holds t
 
 ## What comes next
 
-The Arctic in the middle 1970s comes next, the cold war turned hot, then Taiwan in 2027 and the Arctic of today with modern aircraft. The Gulf War and Korea are planned after them. Nothing here has a date.
+Korea comes next, in 1950 and in 2030. The Gulf War is planned after that. Nothing here has a date.
 
 ## Report a problem
 

@@ -28,28 +28,34 @@ pub struct World { pub id: &'static str, pub name: &'static str, pub text: &'sta
     pub posts: [[Vec2; 2]; 3] }
 impl World { /// A war with depots, sea lanes and pilots to pick up behind the front: Vietnam and the Pacific.
     pub fn nam(&self) -> bool { self.map != 0 }
+    /// Vietnam, where the North keeps its fighters at home.
+    pub fn viet(&self) -> bool { self.map == 1 }
     /// The Pacific, 1943: propellers and guns, no missiles, and no map that knows where you are.
     pub fn pac(&self) -> bool { self.map == 2 }
     /// Any war of propellers and guns, where the pilot finds the way alone: the Pacific and the Channel.
-    pub fn props(&self) -> bool { self.map >= 2 }
+    pub fn props(&self) -> bool { self.map == 2 || self.map == 3 }
     /// The English Channel, 1940 or 1944.
     pub fn chan(&self) -> bool { self.map == 3 }
+    /// The far north: snow, ice and mountains that stand in the sea.
+    pub fn cold(&self) -> bool { self.map == 4 }
+    /// A war of today: stealth, missiles that reach far, launchers that do too.
+    pub fn modern(&self) -> bool { self.year >= 2020 }
     pub fn britain(&self) -> bool { self.chan() && self.year == 1940 }
      pub fn at(&self, lon: f32, lat: f32) -> Vec2 { vec2((lon - self.zero.0) * self.scale.0, (lat - self.zero.1) * self.scale.1) } }
-pub static WORLDS: [World; 6] = [
-    World { id: "taiwan", name: "Taiwan Strait 1998", text: "The PLA has landed on Taiwan. Hold the island with the US Navy or the Republic of China Air Force until the Marines arrive, or fly for the PLA and take it.", crews: [&[0, 1, 4, 5, 6, 13], &[2, 3, 7, 9]],
+pub const TAIWAN: World = World { id: "taiwan", name: "Taiwan Strait 1998", text: "The PLA has landed on Taiwan. Hold the island with the US Navy or the Republic of China Air Force until the Marines arrive, or fly for the PLA and take it.", crews: [&[0, 1, 4, 5, 6, 13], &[2, 3, 7, 9]],
         words: Words { bars: ["Battle group", "Marines ready to land", "Marines are ashore", "PLA sealift", "PLA fighters"], start: ["Day 2. PLA forces hold three beachheads on the west coast.", "The battle group is on station east of the island. The Marines are loading."], gone: "The beachhead at {} is gone.", landed: "The Marines are ashore and moving up to {}.", supply_hit: "Landing ships were hit in the strait.", fleet_hit: "Missiles hit a ship of the battle group.", cities: "Two cities have fallen, and the island with them.", fleet: "The battle group is too badly hurt to stay. The island stands alone.", won: "The last beachhead is gone. Taiwan has held.", half: "The landings were stopped, but a city was lost.",
             road: "{} beach road", camp: "{} beachhead", depot: "{} beach depot", sea: "Strait, off {}", port: "Off Keelung", group: "Battle group", supply: "Landing fleet", sides: ["Defend Taiwan", "Attack Taiwan"], map: "Taiwan and the Fujian coast" }, map: 0, year: 1998, cell: 500., mid: vec2(-63000., -29000.), edge: 252000., zero: (120.620, 24.264), scale: (101616., 110770.), homes: 9, bases: &BASES, cities: &CITIES,
         fronts: &[("Taoyuan", at(121.22, 25.06), 2), ("Taichung", at(120.56, 24.285), 4), ("Tainan", at(120.13, 23.07), 7)], harbour: at(121.76, 25.17), decks: &["CV-63 Kitty Hawk", "CVN-72 Lincoln", "16 Liaoning"], group: [vec2(165000., -40000.), vec2(152000., -78000.)], north: vec2(20000., 172000.),
         cruise: [(vec2(145000., -40000.), 10.), (vec2(-73000., -206000.), 285.)], tankers: [[("Texaco", vec2(48000., 128000.), 90.), ("Shell", vec2(-70000., -165000.), 0.)], [("Texaco", vec2(125000., -30000.), 0.), ("Shell", vec2(20000., 105000.), 90.)]], bridges: &[], depots: &[], sites: &[], lanes: &[], downs: &[], cells: &[],
-        posts: { const fn p(a: Vec2) -> [Vec2; 2] { [vec2(a.x + 7000., a.y), vec2(a.x - 14000., a.y)] } [p(at(121.22, 25.06)), p(at(120.56, 24.285)), p(at(120.13, 23.07))] } },
-    crate::vietnam::ROLLING, crate::vietnam::LINEBACKER, crate::pacific::SOLOMONS, crate::channel::BRITAIN, crate::channel::NORMANDY];
+        posts: { const fn p(a: Vec2) -> [Vec2; 2] { [vec2(a.x + 7000., a.y), vec2(a.x - 14000., a.y)] } [p(at(121.22, 25.06)), p(at(120.56, 24.285)), p(at(120.13, 23.07))] } };
+pub static WORLDS: [World; 9] = [TAIWAN,
+    crate::vietnam::ROLLING, crate::vietnam::LINEBACKER, crate::pacific::SOLOMONS, crate::channel::BRITAIN, crate::channel::NORMANDY, crate::arctic::ARCTIC, crate::today::STRAIT, crate::today::NORTH];
 /// The chalk coasts of the Channel as lines with their ends in metres; `chalky` in world.glsl has the same.
 const CHALK: [[f32; 4]; 10] = [[100798., 4338., 95821., -22357.], [95821., -22357., 81599., -28475.], [-9422., -57951., -889., -60732.], [-889., -60732., 18311., -64625.], [110043., -51277., 115732., -45716.], [3378., -200325., 13333., -178079.], [13333., -178079., 65243., -155833.], [65243., -155833., 95821., -139149.], [-117509., -74635., -86221., -82978.], [-148087., -80197., -139553., -76860.]];
 /// How steeply the land rises from the sea: white cliffs where the chalk ends at the water, low shores elsewhere.
-fn cliff(p: Vec2, shore: f32) -> f32 { if !here().chan() || shore > 700. { return if here().chan() { 3. } else { 0.35 } } let d = CHALK.iter().map(|c| { let (a, b) = (vec2(c[0], c[1]), vec2(c[2], c[3])); p.distance(a + (b - a) * ((p - a).dot(b - a) / (b - a).length_squared()).clamp(0., 1.)) }).fold(1e9, f32::min); 0.35 + 2.65 * (1. - ((d - 3500.) / 1500.).clamp(0., 1.)) }
+fn cliff(p: Vec2, shore: f32) -> f32 { if !here().chan() || shore > 700. { return if here().chan() { 3. } else if here().cold() { 0.4 + shore * 0.0016 } else { 0.35 } } let d = CHALK.iter().map(|c| { let (a, b) = (vec2(c[0], c[1]), vec2(c[2], c[3])); p.distance(a + (b - a) * ((p - a).dot(b - a) / (b - a).length_squared()).clamp(0., 1.)) }).fold(1e9, f32::min); 0.35 + 2.65 * (1. - ((d - 3500.) / 1500.).clamp(0., 1.)) }
 /// Land, cover and chart of each country.
-const MAPS: [[&[u8]; 3]; 4] = [[include_bytes!("../assets/land.png"), include_bytes!("../assets/cover.png"), include_bytes!("../assets/chart.png")], [include_bytes!("../assets/nam_land.png"), include_bytes!("../assets/nam_cover.png"), include_bytes!("../assets/nam_chart.png")], [include_bytes!("../assets/pac_land.png"), include_bytes!("../assets/pac_cover.png"), include_bytes!("../assets/pac_chart.png")], [include_bytes!("../assets/chan_land.png"), include_bytes!("../assets/chan_cover.png"), include_bytes!("../assets/chan_chart.png")]];
+const MAPS: [[&[u8]; 3]; 5] = [[include_bytes!("../assets/land.png"), include_bytes!("../assets/cover.png"), include_bytes!("../assets/chart.png")], [include_bytes!("../assets/nam_land.png"), include_bytes!("../assets/nam_cover.png"), include_bytes!("../assets/nam_chart.png")], [include_bytes!("../assets/pac_land.png"), include_bytes!("../assets/pac_cover.png"), include_bytes!("../assets/pac_chart.png")], [include_bytes!("../assets/chan_land.png"), include_bytes!("../assets/chan_cover.png"), include_bytes!("../assets/chan_chart.png")], [include_bytes!("../assets/arc_land.png"), include_bytes!("../assets/arc_cover.png"), include_bytes!("../assets/arc_chart.png")]];
 #[cfg(not(test))] static HERE: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
 #[cfg(test)] thread_local! { static HERE: std::cell::Cell<usize> = const { std::cell::Cell::new(0) } }     // tests of different wars run side by side
 #[cfg(not(test))] fn row() -> usize { HERE.load(std::sync::atomic::Ordering::Relaxed) }
@@ -63,6 +69,8 @@ pub fn here() -> &'static World { &WORLDS[row()] }
 pub fn chart() -> &'static [u8] { MAPS[here().map][2] }
 /// This war's land. Each country is read once.
 pub fn country() -> &'static Land { static L: [std::sync::OnceLock<Land>; MAPS.len()] = [const { std::sync::OnceLock::new() }; MAPS.len()]; let n = here().map; L[n].get_or_init(|| Land::new(n)) }
+/// Above this no trees grow; in the far north the line comes down to the sea. world.glsl has the same.
+pub fn timber(y: f32) -> f32 { if here().cold() { 420. - y.max(0.) * 0.0022 } else { 3000. } }
 const FINE: f32 = 40.;                         // cell of the fine relief, which repeats every 20 km
 /// The pieces of the Channel that art/fine.py bakes at 25 m: the Thames, then the cliffs of Dover. South-west corner, size in cells and first row in the picture; world.glsl has the same.
 const CLOSE: [(Vec2, Vec2, f32); 2] = [(vec2(-46500., 5500.), vec2(2048., 656.), 0.), (vec2(80300., -29900.), vec2(768., 656.), 656.)];
@@ -110,10 +118,10 @@ impl Land {
     fn new(n: usize) -> Land { let w = WORLDS.iter().find(|w| w.map == n).unwrap(); let load = |b: &[u8]| Image::from_file_with_format(b, Some(ImageFormat::Png)).expect("map"); Land { map: load(MAPS[n][0]), relief: load(include_bytes!("../assets/relief.png")), cover: load(MAPS[n][1]), fine: (n == 3).then(|| load(include_bytes!("../assets/chan_fine.png"))), cell: w.cell, mid: w.mid } }
     /// Height, height of the treetops above it, and metres inland from the shore. world.glsl has the same sum.
     pub fn look(&self, x: f32, y: f32) -> (f32, f32, f32) {
-        let (u, v) = self.cell(x, y); let m = tap(&self.map, u, v, false); let r = tap(&self.relief, x / FINE, y / FINE, true); let (mut shore, wild, bump, rough) = ((m[2] / 255. - 0.5) * 2000., r[3] / 255. - 0.5, (r[0] * 256. + r[1]) / 65535. - 0.5, m[3] / 255.); let mut h = (m[0] * 256. + m[1]) / 16. + bump * rough * AMP; let close = self.close(x, y); let mut chalk = 0.;
+        let (u, v) = self.cell(x, y); let m = tap(&self.map, u, v, false); let r = tap(&self.relief, x / FINE, y / FINE, true); let (mut shore, wild, bump, rough) = ((m[2] / 255. - 0.5) * 2000., r[3] / 255. - 0.5, (r[0] * 256. + r[1]) / 65535. - 0.5, m[3] / 255.); let mut h = (m[0] * 256. + m[1]) / 16. + bump * rough * AMP + if here().cold() { (0.15 - bump.abs()) * rough * rough * 2400. } else { 0. }; let close = self.close(x, y); let mut chalk = 0.;
         if let Some((z, s, w, dover)) = close { let mix = |a: f32, b: f32| a + (b - a) * w; let s = if s.abs() > 245. { s.abs().max(shore.abs()).copysign(s) } else { s }; shore = mix(shore, s) + wild * mix(260., if dover { 40. } else { 8. }); h = mix(h, z + bump * 2.); if dover { chalk = w } } else { shore += wild * 260. } if shore <= 0. { return (0., 0., shore) }
         let cap = if chalk > 0.5 { 1.5 + (shore - 8.).max(0.) * 6. } else if matches!(close, Some((_, _, w, _)) if w > 0.5) { 2. + shore * 0.5 } else { 2. + shore * cliff(vec2(x, y), shore) }; let h = h.max(1.).min(cap + smooth(700., 950., shore) * 5000.);
-        if chalk > 0.5 && shore < 300. { return (h, 0., shore) } let wood = r[2] / 255. + rough * 0.5 - 0.05 + if here().pac() { 0.14 } else { 0. }; (h, if wood > 0.56 && rough > 0.01 && h < 3000. && self.town(x, y) < 0.4 { 16. } else { 0. }, shore)
+        if chalk > 0.5 && shore < 300. { return (h, 0., shore) } let wood = r[2] / 255. + rough * 0.5 - 0.05 + if here().pac() { 0.14 } else { 0. }; (h, if wood > 0.56 && rough > 0.01 && h < timber(y) && !(here().cold() && shore < 70.) && self.town(x, y) < 0.4 { 16. } else { 0. }, shore)
     }
     /// The finer map here: height, way to the water, how far it counts, and whether it is Dover's.
     fn close(&self, x: f32, y: f32) -> Option<(f32, f32, f32, bool)> { let im = self.fine.as_ref()?; let n = CLOSE.iter().position(|(a, s, _)| { let q = (vec2(x, y) - *a) / 25.; q.cmpge(Vec2::ONE).all() && q.cmplt(*s - 1.).all() })?; let q = (vec2(x, y) - CLOSE[n].0) / 25. - 0.5; let t = tap(im, q.x, q.y + CLOSE[n].2, false); Some(((t[0] * 256. + t[1]) / 16., (t[2] / 255. - 0.5) * 500., t[3] / 255., n == 1)) }
