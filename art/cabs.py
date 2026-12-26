@@ -102,7 +102,7 @@ class Cab:
         s.p.box(x-6, y-7, w+9, h+12, BLACK, 3.2, r=1.6, drop=1); s.p.box(x, y, w, h, BLACK, .2); [s.p.line(x-(2.6 if i % 2 == 0 else 1.6), y+h-i*h/8, x-.6, y+h-i*h/8, .4, pit.INK) for i in range(9)]; s.p.text(title, x+w/2-1.5, y-5.4); s.note('tape', x, y, w=w, h=h, s=what, lo=lo, hi=hi)
     def rows(s, x, y, n, w=50): s.p.box(x-w/2-2, y-2, w+4, n*6.4+3.4, BLACK, 3, r=1.6, drop=1); s.p.box(x-w/2, y-.6, w, n*6.4+.6, BLACK, .15); s.note('rows', x, y, n=n, w=w)
     def lift(s, x, y, word='HOOK', key='H'): s.p.box(x-9, y-14, 18, 44, BLACK, 3, r=2, drop=1); stripes(s.p, x-7, y-12, 14, 6); s.p.box(x-2.2, y-3, 4.4, 26, BLACK, .3); s.p.text(word, x, y+25); s.note('hook', x, y, s=key); s.key(key, x-9, y-14, 18, 44)
-    def shell(s, panel, shield, top, wide, words, wall=None, bow=None, lum=3.2):
+    def shell(s, panel, shield, top, wide, words, wall=None, bow=None, lum=3.2, flare=True):
         """Canopy, side walls, glare shield and the bare panel. `top` is where the shield begins, `wide` half its width."""
         p = s.p; ax = np.abs(sx-320)
         wall = panel if wall is None else wall
@@ -110,12 +110,12 @@ class Cab:
         sides(p, wall, words); e = np.clip(ax/wide, 0, 1.2); edge = top+e**4*22; k = (sy > edge) & (ax < wide) & (sy < 372); p.zone(k*1., shield, 3.4-(sy-edge)*.05); p.zone((k & (sy < edge+1.8))*1., shield, 6)
         face = (sy > edge+9) & (ax < wide-7+np.clip(sy-250, 0, 110)*.06) & (sy < 372); p.zone(face*1., panel, lum-(sy-280)*.003); p.zone((face & (sy < edge+10))*1., panel, lum+1.8)
         for t in (-1, 1): p.box(320+t*(wide-5)-3, 262, 6, 96, panel, lum+.8, r=2, drop=1); [p.screw(320+t*(wide-5), 268+i*28, 1.3) for i in range(4)]
-        s.fixed(panel, lum)
-    def fixed(s, panel, lum):
+        s.fixed(panel, lum, flare)
+    def fixed(s, panel, lum, flare=True):
         """Wheels, flare button and ejection handle, in the same place in every aircraft."""
         p = s.p
         s.key('G', 101, 299, 24, 56); p.box(101, 299, 28, 56, panel, lum, r=2, drop=1.4); p.box(110.5, 303, 6, 30, BLACK, .4); p.text('GEAR', 115, 350.8); s.key('F4', 304, 566, 32, 28); s.key('/', 0, 0, 0, 0); s.key('F3', 0, 0, 0, 0)
-        p.disc(92, 284, 8.4, YELLOW, 4, .6, 1.5); p.disc(92, 284, 6.4, RED, 4.4, 1.8, 1); p.text('FLARE', 92, 282.8); s.key('F', 83, 275, 18, 18)
+        if flare: p.disc(92, 284, 8.4, YELLOW, 4, .6, 1.5); p.disc(92, 284, 6.4, RED, 4.4, 1.8, 1); p.text('FLARE', 92, 282.8); s.key('F', 83, 275, 18, 18)
         p.box(306, 571, 28, 14, YELLOW, 4.6, r=3, drop=2); [p.poly([(309+i*8, 571), (313+i*8, 571), (310+i*8, 585), (306+i*8, 585)], BLACK, 1.4) for i in range(3)]
     def sight(s, tint, wide=86, top=50, low=206, posts=BLACK, arch=0):
         """The glass of the head-up display on its two posts."""
@@ -263,9 +263,9 @@ def a7(c):
     for k, x, y, l, t, a in (('rpm', 444, 238, (0, 20, 40, 60, 80, 100), 'RPM', [(.95, 1, R)]), ('egt', 471, 238, (2, 4, 6, 8, 10), 'TOT', [(.85, 1, R)]), ('ff', 444, 265, (0, 20, 40, 60), 'FF', ()), ('oil', 471, 265, (0, 20, 40, 60, 80, 100), 'OIL', [(.3, .8, G)]), ('hyd', 498, 265, (0, 1, 2, 3), 'HYD', [(.4, .9, G)])): c.dial(k, x, y, 10.6, l, t, a, 1)
     c.dial('lb', 498, 238, 11.4, (0, 4, 8, 12), 'FUEL', [(0, .14, R)], 1, win=1); p.box(432, 281, 82, 20, BLACK, 3, r=2, drop=1); [p.toggle(440+i*13, 292, .9, i % 3 > 0) for i in range(6)]; c.arms(434, 316, 4, 42, 8.8, 'ARMAMENT'); c.turn('9', 496, 320, 5.6, ('1', '2', 'ALL')); c.drum('rounds', 496, 333, 4, 'ROUNDS'); c.stations(480, 348, 6, 32, '')
 SKIN = dict(f16=(f16, CHAR, (226, 222, 206)), f14=(f14, NIGHT, (226, 222, 206)), f15=(f15, GREENISH, (232, 230, 216)), mig29=(mig29, MIST, (226, 232, 228)), jf17=(jf17, NIGHT, (210, 226, 214)), su33=(su33, BLUE, (226, 236, 232)), f4=(f4, SILVER, (226, 222, 206)), a4=(a4, SILVER, (232, 230, 216)), mig19=(mig19, STEEL, (232, 234, 224)), a6=(a6, CHAR, (226, 222, 206)), mig23=(mig23, TEAL, (232, 236, 230)), mig31=(mig31, TEAL, (232, 236, 230)), a7=(a7, CHAR, (226, 222, 206)))
-import period, warbirds, channelpits, northpits, f104, red; SKIN |= period.SKIN | warbirds.SKIN | channelpits.SKIN; SKIN['b25'] = SKIN.pop('b25'); SKIN |= northpits.SKIN; import glasspits; SKIN |= glasspits.SKIN; SKIN |= dict(f104g=(f104.draw, pit.SIDE, pit.INK), j11=(red.pitj11, DARK, MINT), mig21=(red.pit21, TEAL, (236, 236, 226)))      # the first three beside the Hornet, whose rows in sim::AIR come before the F-16
+import period, warbirds, channelpits, northpits, f104, red; SKIN |= period.SKIN | warbirds.SKIN | channelpits.SKIN; SKIN['b25'] = SKIN.pop('b25'); SKIN |= northpits.SKIN; import glasspits; SKIN |= glasspits.SKIN; import koreapits; SKIN |= koreapits.SKIN; SKIN |= dict(f104g=(f104.draw, pit.SIDE, pit.INK), j11=(red.pitj11, DARK, MINT), mig21=(red.pit21, TEAL, (236, 236, 226)))      # the first three beside the Hornet, whose rows in sim::AIR come before the F-16
 def make(name):
     """Draws one cockpit; gives the picture and what moves in it. Those that show no throttle on the panel get one on the left wall."""
-    new = name in ('j11', 'f16', 'f14', 'f15', 'mig29', 'jf17', 'su33', 'mig31', 'f14a') or name in glasspits.SKIN and name not in ('a4f', 'a4c'); bare = name in ('f4c', 'f4j', 'f111', 'cf101', 'mig25', 'a6', 'a6a', 'mig21pf', 'j20', 'j35ch')      # what sim.rs `modes` says, and those without a gun
+    new = name in ('j11', 'f16', 'f14', 'f15', 'mig29', 'jf17', 'su33', 'mig31', 'f14a') or name in ('kf21', 'fa50') or name in glasspits.SKIN and name not in ('a4f', 'a4c'); bare = name in ('f4c', 'f4j', 'f111', 'cf101', 'mig25', 'a6', 'a6a', 'mig21pf', 'j20', 'j35ch')      # what sim.rs `modes` says, and those without a gun
     pit.SWITCH['Z'], pit.SWITCH['X'] = (('AIR', 'AIR'), ('GND', 'GROUND')) if new else (('MSL', 'MISSILE') if bare else ('GUN', 'GUNS'), ('BOMB', 'BOMBS'))
-    draw, side, ink = SKIN[name]; keep = []; im = dressed(side, ink, lambda p: (keep.append(Cab(p)), draw(keep[0]), any(q['k'] == 'quad' for q in keep[0].parts) or keep[0].quad(62, 262, 46, ('AB', 'MIL', 'IDLE') if name not in ('a4', 'a6', 'a6a', 'a7', 'av8b', 'shar', 'a4f', 'a4m', 'a4k', 'a4c') else ('MIL', 'IDLE')))); return im, dict(parts=keep[0].parts, keys=keep[0].keys)
+    draw, side, ink = SKIN[name]; keep = []; im = dressed(side, ink, lambda p: (keep.append(Cab(p)), draw(keep[0]), any(q['k'] == 'quad' for q in keep[0].parts) or keep[0].quad(62, 262, 46, ('AB', 'MIL', 'IDLE') if name not in ('a4', 'a6', 'a6a', 'a7', 'av8b', 'shar', 'a4f', 'a4m', 'a4k', 'a4c', 'f86', 'f80', 'f84', 'f9f', 'f2h', 'f4u4', 'ad4', 'meteor', 'mig15') else ('MIL', 'IDLE')))); return im, dict(parts=keep[0].parts, keys=keep[0].keys)

@@ -242,9 +242,9 @@ def ju52():
     bomberwing(m, [(.8, 2.4, -2.2, -.6, 1.0), (3.6, 2.0, -2.0, -.4, .8), (12.6, .2, -1.4, .75, .34), (14.6, -.3, -1.2, 1.0, .1)], U, D, 'lw', (.6, .45), (-5.6, .66, .4), 1.2); [nacelle(m, 3.9, k*3.2, -.2, 4.4, .66, U, D) for k in (1, -1)]; [(leg(m, (1.4, k*1.0, -.6), (1.2, k*2.0, -2.0), .1, 'store'), wheel(m, 1.2, k*2.1, -1.9, .55, .3)) for k in (1, -1)]
     plan_tail(m, [(.1, -8.6, -10.8, .7, .26), (4.4, -8.9, -10.5, .74, .14)], U, D); upright(m, (-8.2, 0, .8), (-11.2, 0, .7), (-9.4, 0, 3.0), (-11.0, 0, 2.9), (.3, .1), U, .5); return paint(m, BLACKGREEN, 'rlm70')
 
-def prop4():
+def prop4(n=4):
     m = Model()
-    for i in range(4): c, s = math.cos(i*math.tau/4), math.sin(i*math.tau/4); q = lambda r, w: (0, r*c-w*s, r*s+w*c); m.poly([q(.06, -.035), q(.45, -.09), q(.94, -.075), q(.94, .075), q(.45, .09), q(.06, .035)], 'propel'); m.poly([q(.94, -.075), q(1, -.05), q(1, .05), q(.94, .075)], 'lineyellow')
+    for i in range(n): c, s = math.cos(i*math.tau/n), math.sin(i*math.tau/n); q = lambda r, w: (0, r*c-w*s, r*s+w*c); m.poly([q(.06, -.035), q(.45, -.09), q(.94, -.075), q(.94, .075), q(.45, .09), q(.06, .035)], 'propel'); m.poly([q(.94, -.075), q(1, -.05), q(1, .05), q(.94, .075)], 'lineyellow')
     return m
 
 # ---- England and Normandy
@@ -302,7 +302,7 @@ def watch():
     """The watch office of a fighter field: two white floors with a balcony."""
     m = Model(); m.box((-5, -4, 0), (5, 4, 7), 'chalkwall', 'win', 'conc'); m.box((-5.8, -4.8, 3.4), (5.8, 4.8, 3.6), 'conc'); [m.box((-5.8, s*4.8-.04, 3.6), (5.8, s*4.8+.04, 4.5), 'grauer', 'rib') for s in (1, -1)]; m.box((-2, -2, 7), (2, 2, 9.4), 'glass', 'panes', 'conc'); cyl(m, (4, 3, 7), (4, 3, 13), .07, 'oakbeam', n=4); m.box((3.95, 3, 11.6), (4.05, 5.2, 12.8), 'rafred'); return m
 def rocket(): m = Model(); c = lambda x, r: oval(x, 0, 0, r, r, r, 8, 2); loft(m, [c(.95, .02), c(.85, .075), c(.5, .08), c(.46, .045), c(-.8, .045)], 'store', [c(.95, .02)]); [m.box((-.8, -a*.17-.012, -b*.17-.012), (-.55, a*.17+.012, b*.17+.012), 'store') for a, b in ((1, 0), (0, 1))]; return m
-MODELS = dict(s9w=rocket, spitfire1=lambda: spitfire(RAF40), spitfire9=lambda: spitfire(RAF44, True), hurricane=hurricane, blenheim=blenheim, typhoon=typhoon, mosquito=mosquito, bf109e=lambda: bf109(LW40), bf109g=lambda: bf109(LW44, True), bf110=bf110, ju87=ju87, brakeju=brakeju, ju88=ju88, fw190a=fw190, fw190f=lambda: fw190(True), p51d=p51d, p47d=p47d, p38j=p38j, he111=he111, do17=do17, b17=b17, c47=c47, ju52=ju52, prop4=prop4,
+MODELS = dict(s9w=rocket, spitfire1=lambda: spitfire(RAF40), spitfire9=lambda: spitfire(RAF44, True), hurricane=hurricane, blenheim=blenheim, typhoon=typhoon, mosquito=mosquito, bf109e=lambda: bf109(LW40), bf109g=lambda: bf109(LW44, True), bf110=bf110, ju87=ju87, brakeju=brakeju, ju88=ju88, fw190a=fw190, fw190f=lambda: fw190(True), p51d=p51d, p47d=p47d, p38j=p38j, he111=he111, do17=do17, b17=b17, c47=c47, ju52=ju52, prop4=prop4, prop5=lambda: prop4(5),
     gearspit=lambda: mains(1.05, .85, .32, (.7, -.55), -5.0, 'skyduck', w=.18), gearhurri=lambda: mains(1.1, 1.15, .36, (1.55, -.5), -5.4, 'skyduck', w=.2), gear109=lambda: mains(1.05, 1.0, .32, (.45, -.5), -4.7, 'rlm65', w=.17), gear190=lambda: mains(1.15, 1.75, .36, (1.85, -.4), -4.9, 'rlm76', w=.2), gear51=lambda: mains(1.05, 1.75, .34, (1.85, -.5), -5.0, 'silver', w=.22), gear47=lambda: mains(1.3, 2.2, .42, (2.4, -.4), -6.0, 'silver', w=.26), geartyph=lambda: mains(1.15, 2.1, .42, (2.2, -.5), -5.5, 'medsea', w=.24), gearju87=gearju,
     gearblen=lambda: legs2(1.7, 2.3, .46, -.4, -7.2, .1, 'skyduck'), gearmoss=lambda: legs2(1.9, 2.45, .5, -.3, -7.0, .2, 'medsea'), gear110=lambda: legs2(1.5, 2.2, .44, -.4, -6.7, .15, 'rlm65'), gearju88=lambda: legs2(1.9, 2.75, .56, -.6, -8.0, .2, 'rlm65', .3),
     cottage=cottage, terrace=terrace, church=church, barn=barn, elm=elm, poplar=poplar, chainhome=chainhome, balloon=balloon, flak88=flak88, sherman=sherman, panzer=panzer, lorry=lambda: lorry('olive', 'olive'), opel=lambda: lorry('grauer', 'grauer'), kahn=kahn, lct=lct, nissen=nissen, watch=watch)

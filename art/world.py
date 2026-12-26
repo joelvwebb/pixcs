@@ -1,11 +1,11 @@
-"""Bakes a map into assets/: `python world.py` for Taiwan and the Fujian coast, `python world.py vietnam` for Da Nang to Hanoi, `python world.py pacific` for Rabaul to Guadalcanal, `python world.py channel` for southern England and northern France, `python world.py arctic` for the far north. Bases and cities are read from src/land.rs, src/vietnam.rs, src/pacific.rs or src/channel.rs."""
+"""Bakes a map into assets/: `python world.py` for Taiwan and the Fujian coast, `python world.py vietnam` for Da Nang to Hanoi, `python world.py pacific` for Rabaul to Guadalcanal, `python world.py channel` for southern England and northern France, `python world.py arctic` for the far north, `python world.py korea` for Korea. Bases and cities are read from src/land.rs, src/vietnam.rs, src/pacific.rs, src/channel.rs, src/arctic.rs or src/korea.rs."""
 import math, os, re, sys
 import numpy as np
 from PIL import Image, ImageDraw
 from render import h2
-HERE = os.path.dirname(os.path.abspath(__file__)); PAC = 'pacific' in sys.argv; CHAN = 'channel' in sys.argv; ARC = 'arctic' in sys.argv; NAM = 'vietnam' in sys.argv or PAC or CHAN or ARC; N = 1024; CELL, CX, CY = (1100., 364000., 71000.) if ARC else (1000., -34000., 129000.) if PAC else (650., 22577., -114700.) if CHAN else (650., -184400., 296000.) if NAM else (500., -63000., -29000.)
-def at(lon, lat): return ((lon-18.540)*39890, (lat-69.056)*111570) if ARC else ((lon-156.707)*110615, (lat+7.917)*110590) if PAC else ((lon-.0325)*71110, (lat-51.331)*111230) if CHAN else ((lon-108.199)*105443, (lat-16.044)*110650) if NAM else ((lon-120.620)*101616, (lat-24.264)*110770)
-OUT = HERE+'/../assets/'+('pac_' if PAC else 'chan_' if CHAN else 'arc_' if ARC else 'nam_' if NAM else ''); src = open(HERE+('/../src/pacific.rs' if PAC else '/../src/channel.rs' if CHAN else '/../src/arctic.rs' if ARC else '/../src/vietnam.rs' if NAM else '/../src/land.rs')).read()
+HERE = os.path.dirname(os.path.abspath(__file__)); PAC = 'pacific' in sys.argv; CHAN = 'channel' in sys.argv; ARC = 'arctic' in sys.argv; KOR = 'korea' in sys.argv; NAM = 'vietnam' in sys.argv or PAC or CHAN or ARC or KOR; N = 1024; CELL, CX, CY = (900., 43300., 78900.) if KOR else (1100., 364000., 71000.) if ARC else (1000., -34000., 129000.) if PAC else (650., 22577., -114700.) if CHAN else (650., -184400., 296000.) if NAM else (500., -63000., -29000.)
+def at(lon, lat): return ((lon-127.007)*87850, (lat-37.239)*110990) if KOR else ((lon-18.540)*39890, (lat-69.056)*111570) if ARC else ((lon-156.707)*110615, (lat+7.917)*110590) if PAC else ((lon-.0325)*71110, (lat-51.331)*111230) if CHAN else ((lon-108.199)*105443, (lat-16.044)*110650) if NAM else ((lon-120.620)*101616, (lat-24.264)*110770)
+OUT = HERE+'/../assets/'+('pac_' if PAC else 'chan_' if CHAN else 'arc_' if ARC else 'kor_' if KOR else 'nam_' if NAM else ''); src = open(HERE+('/../src/pacific.rs' if PAC else '/../src/channel.rs' if CHAN else '/../src/arctic.rs' if ARC else '/../src/korea.rs' if KOR else '/../src/vietnam.rs' if NAM else '/../src/land.rs')).read()
 BASES = [(n, *at(float(a), float(b)), float(z)) for n, a, b, z in re.findall(r'base\("([^"]+)", (-?[\d.]+), (-?[\d.]+), [\d.]+, ([\d.]+)', src)]
 CITIES = [(n, *at(float(a), float(b)), float(r)*1000) for n, a, b, r in re.findall(r'city\("([^"]+)", (-?[\d.]+), (-?[\d.]+), ([\d.]+)', src)]
 assert len(BASES) > 9 and len(CITIES) > 12
@@ -50,8 +50,9 @@ if PAC:
     from pacific_land import COAST, ISLES, RIDGES, FLATS, RIVERS, WAYS, ROADS
     # what Japan still holds, for the colour of the chart
     BORDER = Image.new('1', (N, N)); ImageDraw.Draw(BORDER).polygon([((at(a, b)[0]-CX)/CELL+N/2, (at(a, b)[1]-CY)/CELL+N/2) for a, b in [(150,-2),(162,-2),(162,-7.4),(158.4,-7.62),(157.0,-7.55),(156.2,-7.22),(155.4,-7.22),(154,-7.3),(150,-7.6)]], fill=1)
-if CHAN:
-    from channel_land import COAST, ISLES, RIDGES, FLATS, RIVERS, WAYS, ROADS, HELD
+if CHAN or KOR:
+    if KOR: from korea_land import COAST, ISLES, RIDGES, FLATS, RIVERS, WAYS, ROADS, HELD
+    else: from channel_land import COAST, ISLES, RIDGES, FLATS, RIVERS, WAYS, ROADS, HELD
     BORDER = Image.new('1', (N, N)); ImageDraw.Draw(BORDER).polygon([((at(a, b)[0]-CX)/CELL+N/2, (at(a, b)[1]-CY)/CELL+N/2) for a, b in HELD], fill=1)
 if ARC:
     from arctic_land import COAST, ISLES, RIDGES, FLATS, RIVERS, LAKES, STREAMS, WAYS, ROADS, HELD
@@ -70,7 +71,7 @@ def seg(px, py, a, b):
 if __name__ == '__main__':
     j, i = np.mgrid[0:N, 0:N]; X, Y = (i-N/2)*CELL+CX, (j-N/2)*CELL+CY
     shore = np.full((N, N), -1e9)
-    for poly in COAST if PAC or CHAN or ARC else (TAIWAN, CHINA)+((HAINAN,) if NAM else ()):
+    for poly in COAST if PAC or CHAN or ARC or KOR else (TAIWAN, CHINA)+((HAINAN,) if NAM else ()):
         p = [at(*q) for q in poly]; im = Image.new('1', (N*4, N*4)); ImageDraw.Draw(im).polygon([(((x-CX)/CELL+N/2+.5)*4, ((y-CY)/CELL+N/2+.5)*4) for x, y in p], fill=1); inside = np.array(im)[2::4, 2::4]
         d = np.full((N, N), 1e9)
         for a, b in zip(p, p[1:]+p[:1]): d = np.minimum(d, seg(X, Y, a, b)[0])

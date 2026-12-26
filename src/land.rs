@@ -32,8 +32,12 @@ impl World { /// A war with depots, sea lanes and pilots to pick up behind the f
     pub fn viet(&self) -> bool { self.map == 1 }
     /// The Pacific, 1943: propellers and guns, no missiles, and no map that knows where you are.
     pub fn pac(&self) -> bool { self.map == 2 }
-    /// Any war of propellers and guns, where the pilot finds the way alone: the Pacific and the Channel.
-    pub fn props(&self) -> bool { self.map == 2 || self.map == 3 }
+    /// Any war of guns alone, where the pilot finds the way: the Pacific, the Channel and Korea in 1951.
+    pub fn props(&self) -> bool { self.map == 2 || self.map == 3 || self.year == 1951 }
+    /// Where whoever bails out comes down in the sea, and barges and flying boats are about: the Pacific and the Channel.
+    pub fn rafts(&self) -> bool { self.map == 2 || self.map == 3 }
+    /// Korea, 1951 or 2030.
+    pub fn kor(&self) -> bool { self.map == 5 }
     /// The English Channel, 1940 or 1944.
     pub fn chan(&self) -> bool { self.map == 3 }
     /// The far north: snow, ice and mountains that stand in the sea.
@@ -48,14 +52,14 @@ pub const TAIWAN: World = World { id: "taiwan", name: "Taiwan Strait 1998", text
         fronts: &[("Taoyuan", at(121.22, 25.06), 2), ("Taichung", at(120.56, 24.285), 4), ("Tainan", at(120.13, 23.07), 7)], harbour: at(121.76, 25.17), decks: &["CV-63 Kitty Hawk", "CVN-72 Lincoln", "16 Liaoning"], group: [vec2(165000., -40000.), vec2(152000., -78000.)], north: vec2(20000., 172000.),
         cruise: [(vec2(145000., -40000.), 10.), (vec2(-73000., -206000.), 285.)], tankers: [[("Texaco", vec2(48000., 128000.), 90.), ("Shell", vec2(-70000., -165000.), 0.)], [("Texaco", vec2(125000., -30000.), 0.), ("Shell", vec2(20000., 105000.), 90.)]], bridges: &[], depots: &[], sites: &[], lanes: &[], downs: &[], cells: &[],
         posts: { const fn p(a: Vec2) -> [Vec2; 2] { [vec2(a.x + 7000., a.y), vec2(a.x - 14000., a.y)] } [p(at(121.22, 25.06)), p(at(120.56, 24.285)), p(at(120.13, 23.07))] } };
-pub static WORLDS: [World; 9] = [TAIWAN,
-    crate::vietnam::ROLLING, crate::vietnam::LINEBACKER, crate::pacific::SOLOMONS, crate::channel::BRITAIN, crate::channel::NORMANDY, crate::arctic::ARCTIC, crate::today::STRAIT, crate::today::NORTH];
+pub static WORLDS: [World; 11] = [TAIWAN,
+    crate::vietnam::ROLLING, crate::vietnam::LINEBACKER, crate::pacific::SOLOMONS, crate::channel::BRITAIN, crate::channel::NORMANDY, crate::arctic::ARCTIC, crate::today::STRAIT, crate::today::NORTH, crate::korea::YALU, crate::korea::PENINSULA];
 /// The chalk coasts of the Channel as lines with their ends in metres; `chalky` in world.glsl has the same.
 const CHALK: [[f32; 4]; 10] = [[100798., 4338., 95821., -22357.], [95821., -22357., 81599., -28475.], [-9422., -57951., -889., -60732.], [-889., -60732., 18311., -64625.], [110043., -51277., 115732., -45716.], [3378., -200325., 13333., -178079.], [13333., -178079., 65243., -155833.], [65243., -155833., 95821., -139149.], [-117509., -74635., -86221., -82978.], [-148087., -80197., -139553., -76860.]];
 /// How steeply the land rises from the sea: white cliffs where the chalk ends at the water, low shores elsewhere.
 fn cliff(p: Vec2, shore: f32) -> f32 { if !here().chan() || shore > 700. { return if here().chan() { 3. } else if here().cold() { 0.4 + shore * 0.0016 } else { 0.35 } } let d = CHALK.iter().map(|c| { let (a, b) = (vec2(c[0], c[1]), vec2(c[2], c[3])); p.distance(a + (b - a) * ((p - a).dot(b - a) / (b - a).length_squared()).clamp(0., 1.)) }).fold(1e9, f32::min); 0.35 + 2.65 * (1. - ((d - 3500.) / 1500.).clamp(0., 1.)) }
 /// Land, cover and chart of each country.
-const MAPS: [[&[u8]; 3]; 5] = [[include_bytes!("../assets/land.png"), include_bytes!("../assets/cover.png"), include_bytes!("../assets/chart.png")], [include_bytes!("../assets/nam_land.png"), include_bytes!("../assets/nam_cover.png"), include_bytes!("../assets/nam_chart.png")], [include_bytes!("../assets/pac_land.png"), include_bytes!("../assets/pac_cover.png"), include_bytes!("../assets/pac_chart.png")], [include_bytes!("../assets/chan_land.png"), include_bytes!("../assets/chan_cover.png"), include_bytes!("../assets/chan_chart.png")], [include_bytes!("../assets/arc_land.png"), include_bytes!("../assets/arc_cover.png"), include_bytes!("../assets/arc_chart.png")]];
+const MAPS: [[&[u8]; 3]; 6] = [[include_bytes!("../assets/land.png"), include_bytes!("../assets/cover.png"), include_bytes!("../assets/chart.png")], [include_bytes!("../assets/nam_land.png"), include_bytes!("../assets/nam_cover.png"), include_bytes!("../assets/nam_chart.png")], [include_bytes!("../assets/pac_land.png"), include_bytes!("../assets/pac_cover.png"), include_bytes!("../assets/pac_chart.png")], [include_bytes!("../assets/chan_land.png"), include_bytes!("../assets/chan_cover.png"), include_bytes!("../assets/chan_chart.png")], [include_bytes!("../assets/arc_land.png"), include_bytes!("../assets/arc_cover.png"), include_bytes!("../assets/arc_chart.png")], [include_bytes!("../assets/kor_land.png"), include_bytes!("../assets/kor_cover.png"), include_bytes!("../assets/kor_chart.png")]];
 #[cfg(not(test))] static HERE: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
 #[cfg(test)] thread_local! { static HERE: std::cell::Cell<usize> = const { std::cell::Cell::new(0) } }     // tests of different wars run side by side
 #[cfg(not(test))] fn row() -> usize { HERE.load(std::sync::atomic::Ordering::Relaxed) }

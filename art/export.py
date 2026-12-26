@@ -3,7 +3,7 @@ import json, math, os, sys, wave
 from multiprocessing import Pool
 import numpy as np
 from PIL import Image, ImageDraw
-import hornet, jets, f18, f104, red, ground, fleet, support, early, polar, pacific, channel, london, rails, cities, bombers, watchers, modern, today, cabs, paint
+import hornet, jets, f18, f104, red, ground, fleet, support, early, polar, pacific, channel, london, rails, cities, bombers, watchers, modern, today, korea, cabs, paint
 import pit
 from render import R
 import font
@@ -39,7 +39,7 @@ def tone(name, secs, f):
     t = np.arange(int(22050*secs))/22050; w = wave.open(OUT+name, 'wb'); w.setnchannels(1); w.setsampwidth(2); w.setframerate(22050); w.writeframes((f(t)*9000).astype('<i2').tobytes()); w.close()
 if __name__ == '__main__':
     if not sys.argv[1:] or 'models' in sys.argv:
-        ALL.update(bombers.fitted(MODELS | ground.MODELS | f18.MODELS | f104.MODELS | red.MODELS | fleet.MODELS | support.MODELS | early.MODELS | polar.MODELS | pacific.MODELS | channel.MODELS | london.MODELS | rails.MODELS | cities.MODELS | bombers.MODELS | watchers.MODELS | modern.MODELS | today.MODELS))
+        ALL.update(bombers.fitted(MODELS | ground.MODELS | f18.MODELS | f104.MODELS | red.MODELS | fleet.MODELS | support.MODELS | early.MODELS | polar.MODELS | pacific.MODELS | channel.MODELS | london.MODELS | rails.MODELS | cities.MODELS | bombers.MODELS | watchers.MODELS | modern.MODELS | today.MODELS | korea.MODELS))
         with Pool(3) as p: m = dict(p.map(plain, ALL, 4))
         coats = paint.sheet(m); used = {f['m'] for v in m.values() for f in v} | {f['m'] for q in coats for v in q['parts'].values() for f in v['new']} | {c for q in coats for c in q['swap'].values()}; json.dump(coats, open(OUT+'paints.json', 'w'), separators=(',', ':'))
         json.dump(dict(ramps={k: np.round(R[k]).astype(int).tolist() for k in sorted(used)}, models=m), open(OUT+'models.json', 'w'), separators=(',', ':'))

@@ -11,10 +11,10 @@ pub const NORTH: World = World { id: "arctic30", name: "Arctic 2030", year: 2030
     crews: [&[70, 71, 72, 68, 69, 67, 84, 82, 83, 86, 87], &[89, 90, 92, 93, 91]], sites: &[("S-300 site, Kirkenes", at(29.96, 69.68)), ("S-300 site, Pechenga", at(31.02, 69.46)), ("S-400 site, Murmansk", at(32.90, 68.98)), ("S-400 site, Severomorsk", at(33.62, 69.10)), ("S-400 site, Olenegorsk", at(33.30, 68.18)), ("S-300 site, Monchegorsk", at(32.86, 67.98))], decks: &["CVN-78 Gerald R. Ford", "CVN-75 Harry S. Truman"], words: Words { bars: ["Carrier group", "Marines on the way", "Marines are ashore", "Northern Fleet sealift", "Russian fighters"], start: ["Day 2. Kirkenes has fallen. Russian columns are on the road through Finnmark.", "Two carriers are off North Norway. Allied squadrons have landed at Bodo."], gone: "The Russian force at {} has been thrown back.", won: "The last Russian troops are back over the border. The north has held.", sides: ["Fly for NATO", "Fly for Russia"], ..ARCTIC.words }, ..ARCTIC };
 
 /// Which computer pilots come up, by side and by whether they carry bombs.
-pub fn crew(red: bool, bombs: bool) -> &'static [usize] { match (here().cold(), red, bombs) {
+pub fn crew(red: bool, bombs: bool) -> &'static [usize] { if here().kor() { return crate::korea::crew(red, bombs) } match (here().cold(), red, bombs) {
     (false, false, false) => &[67, 70, 71, 73, 73, 74, 75, 68], (false, false, _) => &[71, 72, 69, 73, 76, 84], (false, true, false) => &[77, 78, 80, 80, 79, 79], (false, ..) => &[79, 79, 80, 81],
     (_, false, false) => &[68, 68, 83, 86, 87, 82, 71], (_, false, _) => &[68, 72, 84, 83, 71], (_, true, false) => &[89, 89, 92, 93, 90], _ => &[91, 91, 92] } }
-pub fn raid(red: bool) -> usize { if red { 84 } else if here().cold() { 91 } else { 79 } }
+pub fn raid(red: bool) -> usize { if here().kor() { return crate::korea::raid(red, false) } if red { 84 } else if here().cold() { 91 } else { 79 } }
 /// The model of a heavy bomber on its raid, for the eye.
 pub fn bomber() -> &'static str { if here().cold() { "tu22m" } else { "h6k" } }
 pub fn bomber_name() -> &'static str { if here().cold() { "Tu-22M3" } else { "H-6K" } }
@@ -23,7 +23,7 @@ pub fn renew(v: &mut [Jet]) { for (i, j) in v.iter_mut().enumerate().filter(|(_,
 pub const CALLS: [[&str; 10]; 2] = [["Dagger", "Chippy", "Viper", "Raptor", "Bat", "Knight", "Eagle", "Trond", "Lynx", "Raven"], ["Dragon", "Long Sword", "Thunder", "Red Star", "Iron Bird", "Sea Eagle", "Blue Lance", "Sky Wolf", "Falcon", "White Tiger"]];
 /// What other people say on the radio.
 pub fn chatter(red: bool, a: f32, b: f32, news: Option<String>) -> String {
-    let pick = |v: f32, n: usize| (v * n as f32) as usize % n; let place = here().fronts[pick(b, 3)].0; let n = 2 + pick(b * 7. % 1., 5); let who = crate::war::calls(red)[pick(b * 13. % 1., 10)];
+    if here().kor() { return crate::korea::chatter(red, a, b, news) } let pick = |v: f32, n: usize| (v * n as f32) as usize % n; let place = here().fronts[pick(b, 3)].0; let n = 2 + pick(b * 7. % 1., 5); let who = crate::war::calls(red)[pick(b * 13. % 1., 10)];
     if red { return match pick(a, 8) { 0 => format!("{who}: launch from far out, turning away."), 1 => format!("{who}: fuel for ten minutes, going home."), 2 => format!("Control: {n} contacts, then nothing. They are stealthy. Trust your eyes."), 3 => "Control: the bombers have launched at the carriers.".into(), 4 => format!("Ground, {place}: drones over us, keep the fighters off."), 5 => format!("{who}: jamming on all channels."), 6 => format!("{who}: missile warning, going low!"), _ => news.map_or_else(|| format!("{who}: wheels up."), |s| format!("Command to all: {s}")) } }
     match pick(a, 11) { 0 => format!("{who}: off target, {place}. Two launchers burning."), 1 => format!("{who}: bingo fuel, coming off station."), 2 => format!("Hawkeye: {n} faint contacts near {place}. Could be stealth."), 3 => format!("{who}: Fox three, sixty miles."), 4 => format!("Zapper: music on. Their radars see snow."), 5 => format!("{who}: missile in the air, breaking left!"), 6 => format!("{who}: on the tanker, {n} thousand to go."), 7 => "Poseidon: surface contacts, sending you the picture.".into(), 8 => format!("{who}: splash one!"), 9 => format!("Ground, {place}: good hits. They are pulling back a little."), _ => news.map_or_else(|| format!("{who}: checking in with bombs."), |s| format!("Strike to all: {s}")) }
 }
@@ -64,7 +64,7 @@ const NORTH_BRIEFS: [&[Brief]; 2] = [&[
     brief(Mission::Front, "Take Lakselv", RED, 2, "Tanks and guns hold the line south of Lakselv. Destroy them, stay low, and go home fast."),
     brief(Mission::Escort, "Save the airfield", RED + 2, 1, "A strike is coming in from the west towards Kilpyavr. Shoot down the bombers before they reach the field."),
     brief(Mission::Free, "Free flight", RED, 0, "From Bodo to the White Sea, for as long as you like. Every NATO field has a missile battery, fighters patrol the coast and ships are in the fjords. Stop at any home base for fuel and weapons.")]];
-pub fn briefs(red: bool) -> &'static [Brief] { if here().cold() { NORTH_BRIEFS[red as usize] } else { STRAIT_BRIEFS[red as usize] } }
+pub fn briefs(red: bool) -> &'static [Brief] { if here().kor() { return crate::korea::briefs(red) } if here().cold() { NORTH_BRIEFS[red as usize] } else { STRAIT_BRIEFS[red as usize] } }
 /// What flies past behind the first screen: aircraft, minute of the day, heading, place, words.
 pub fn show() -> [(usize, f32, f32, macroquad::prelude::Vec2, &'static str); 4] { let (g, at) = (here().group[0], |x, y| here().at(x, y)); if here().cold() { [(68, 700., 0.9, at(20.2, 69.75), "F-35A Lightnings over the Lyngen Alps"), (83, 640., -0.6, at(20.1, 66.6), "Gripens over Lapland"), (71, 1075., 2.4, g, "Super Hornets over the Vestfjord"), (89, 1080., 2.0, at(33.3, 69.2), "Su-35s over the Kola fjord")] } else { [(70, 700., 2.4, g, "F-35C Lightnings over the carriers"), (73, 640., -0.9, vec2(25000., -20000.), "F-16Vs over the mountains"), (77, 1080., 2.2, vec2(-112000., 140000.), "J-20s along the coast"), (75, 1075., 1.2, vec2(5000., 60000.), "Mirages out of Hsinchu")] } }
 

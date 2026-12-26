@@ -17,7 +17,7 @@ pub fn pick(make: usize, salt: usize) -> u16 { let v = choices(make, false); if 
 pub fn get(paint: u16) -> Option<&'static Paint> { (paint != PLAIN).then(|| all().get((paint as usize).checked_sub(1)?)).flatten() }
 impl Paint {
     /// Whose it is, for the player.
-    pub fn title(&self) -> String { let nat = match self.nat.trim_end_matches("44").trim_end_matches("low") { "" => return self.unit.clone(), "usa" => return self.unit.clone(), "holland" => "Netherlands", "swiss" => "Switzerland", "newzealand" | "anzac" => "New Zealand", "ussr" => "Soviet Union", "southviet" => "South Vietnam", "korea" => "South Korea", n => return format!("{}{}: {}", n[..1].to_uppercase(), &n[1..], self.unit) }; format!("{nat}: {}", self.unit) }
+    pub fn title(&self) -> String { let nat = match self.nat.trim_end_matches("44").trim_end_matches("low") { "" => return self.unit.clone(), "usa" => return self.unit.clone(), "holland" => "Netherlands", "swiss" => "Switzerland", "newzealand" | "anzac" => "New Zealand", "ussr" => "Soviet Union", "southviet" => "South Vietnam", "korea" => "South Korea", "nkorea" => "North Korea", n => return format!("{}{}: {}", n[..1].to_uppercase(), &n[1..], self.unit) }; format!("{nat}: {}", self.unit) }
     /// How the choice is kept in the log, where it still holds when the list grows.
     pub fn key(&self) -> String { format!("{}/{}", self.body, self.unit) }
 }

@@ -66,9 +66,9 @@ def f4c(c, navy=False):
 
 def a6a(c): a6(c, True)
 
-def eastern(c, wall, low=205, wide=204, bow=(258, 286, 15), lum=4.2):
+def eastern(c, wall, low=205, wide=204, bow=(258, 286, 15), lum=4.2, flare=True):
     """The bare shape the MiGs share: a plain board and a white stripe down the middle, for the stick in a spin."""
-    c.shell(wall, BLACK, low, wide, EAST, wall=wall, bow=bow, lum=lum)
+    c.shell(wall, BLACK, low, wide, EAST, wall=wall, bow=bow, lum=lum, flare=flare)
 def stripe(p, a, b): p.box(317.6, a, 4.8, b-a, PALE, 6, r=.6)
 
 def mig21pf(c):

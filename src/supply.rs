@@ -25,22 +25,28 @@ pub enum Cargo { Haul(u32), Lies(usize, usize) }
 
 const fn at(lon: f32, lat: f32) -> Vec2 { vec2((lon - 0.0325) * 71110., (lat - 51.331) * 111230.) }
 const fn nam(lon: f32, lat: f32) -> Vec2 { vec2((lon - 108.199) * 105443., (lat - 16.044) * 110650.) }
+const fn kor(lon: f32, lat: f32) -> Vec2 { crate::korea::at(lon, lat) }
 const fn arc(lon: f32, lat: f32) -> Vec2 { vec2((lon - 18.540) * 39890., (lat - 69.056) * 111570.) }
 /// The main lines of northern France and southern England, by the towns they join, and the lines of North Vietnam from the Chinese border by way of the great bridges.
-const TOWNS: [Vec2; 90] = [at(2.34, 48.88), at(1.70, 48.99), at(1.48, 49.09), at(1.09, 49.44), at(1.15, 49.02), at(0.23, 49.14), at(-0.35, 49.17), at(2.47, 49.26), at(2.30, 49.89), at(1.83, 50.10), at(1.86, 50.94), at(1.64, 50.72), at(2.78, 50.29), at(3.07, 50.63), at(1.48, 48.45), at(0.19, 47.995), at(0.09, 48.43), at(-0.02, 48.75), at(0.15, 49.50), at(2.09, 49.43), at(4.02, 49.26), at(3.62, 49.57), at(-1.62, 49.62), at(1.37, 48.73), at(2.25, 50.75), at(-1.67, 48.10), at(4.35, 50.84), at(1.91, 47.91),
+const TOWNS: [Vec2; 118] = [at(2.34, 48.88), at(1.70, 48.99), at(1.48, 49.09), at(1.09, 49.44), at(1.15, 49.02), at(0.23, 49.14), at(-0.35, 49.17), at(2.47, 49.26), at(2.30, 49.89), at(1.83, 50.10), at(1.86, 50.94), at(1.64, 50.72), at(2.78, 50.29), at(3.07, 50.63), at(1.48, 48.45), at(0.19, 47.995), at(0.09, 48.43), at(-0.02, 48.75), at(0.15, 49.50), at(2.09, 49.43), at(4.02, 49.26), at(3.62, 49.57), at(-1.62, 49.62), at(1.37, 48.73), at(2.25, 50.75), at(-1.67, 48.10), at(4.35, 50.84), at(1.91, 47.91),
     at(-0.97, 51.46), at(-0.11, 51.50), at(0.27, 51.19), at(0.87, 51.15), at(1.29, 51.14), at(1.40, 51.35), at(0.53, 51.37), at(0.57, 50.87), at(-0.14, 50.84), at(-0.78, 50.84), at(-1.08, 50.83), at(-1.40, 50.92), at(-1.87, 50.74), at(-2.45, 50.64), at(-1.80, 51.07), at(-1.09, 51.27), at(0.17, 51.87), at(0.14, 52.19), at(0.89, 51.90), at(1.15, 52.05),
     nam(106.45, 21.60), nam(106.190, 21.290), nam(105.8526, 21.0516), nam(105.978, 20.262), nam(105.7968, 19.8461), nam(105.68, 18.69), nam(106.3964, 20.9281), nam(106.66, 20.86), nam(105.60, 21.27), nam(106.165, 20.43), nam(105.91, 20.54), nam(105.62, 19.20), nam(105.56, 18.95), nam(105.85, 21.14),
     // bends that keep the lines of the Channel off the sea
     at(-0.70, 49.28), at(-1.05, 49.25), at(-1.25, 49.29), at(-1.47, 49.51), at(0.75, 49.62), at(0.40, 49.62), at(0.22, 49.53), at(0.73, 51.33), at(0.89, 51.30), at(1.12, 51.33), at(-0.98, 50.86), at(-1.10, 50.885), at(-1.30, 50.90), at(-1.50, 50.93), at(-1.58, 50.82), at(-1.78, 50.765), at(-1.98, 50.75), at(-2.12, 50.69),
     // the Murmansk railway with its branch to Pechenga, and the Nordland line to Bodo
-    arc(34.60, 64.95), arc(32.30, 66.90), arc(32.41, 67.155), arc(33.40, 67.567), arc(33.25, 68.14), arc(33.06, 68.95), arc(31.17, 69.50), arc(14.15, 66.31), arc(15.39, 67.26), arc(14.42, 67.283)];
-const LINES: [(usize, usize); 92] = [(0, 1), (1, 2), (2, 3), (1, 4), (4, 5), (5, 6), (6, 62), (62, 63), (63, 64), (64, 65), (65, 22), (3, 66), (66, 67), (67, 68), (68, 18), (0, 7), (7, 8), (8, 9), (9, 11), (11, 10), (8, 12), (12, 13), (13, 24), (24, 10), (0, 14), (14, 15), (15, 25), (15, 16), (16, 17), (17, 6), (0, 19), (0, 20), (20, 21), (21, 8), (0, 23), (23, 17), (13, 26), (3, 8), (27, 0),
+    arc(34.60, 64.95), arc(32.30, 66.90), arc(32.41, 67.155), arc(33.40, 67.567), arc(33.25, 68.14), arc(33.06, 68.95), arc(31.17, 69.50), arc(14.15, 66.31), arc(15.39, 67.26), arc(14.42, 67.283),
+    // Korea: from the Yalu bridges down the west coast with the lines across to Wonsan and Hungnam, and from Pusan up to Seoul and Wonju
+    kor(124.41, 40.09), kor(124.90, 39.86), kor(125.22, 39.72), kor(125.61, 39.62), kor(125.90, 39.40), kor(125.75, 39.03), kor(125.76, 38.51), kor(126.20, 38.36), kor(126.55, 37.98), kor(126.65, 39.21), kor(127.22, 39.20), kor(127.40, 39.12), kor(127.38, 38.70), kor(127.30, 38.42), kor(127.24, 39.44), kor(127.52, 39.90),
+    kor(129.03, 35.16), kor(128.99, 35.33), kor(128.61, 35.86), kor(128.10, 36.13), kor(127.43, 36.32), kor(127.15, 36.81), kor(127.01, 37.27), kor(126.96, 37.52), kor(127.05, 37.73), kor(128.73, 36.55), kor(127.95, 37.35), kor(127.72, 37.87)];
+const LINES: [(usize, usize); 118] = [(0, 1), (1, 2), (2, 3), (1, 4), (4, 5), (5, 6), (6, 62), (62, 63), (63, 64), (64, 65), (65, 22), (3, 66), (66, 67), (67, 68), (68, 18), (0, 7), (7, 8), (8, 9), (9, 11), (11, 10), (8, 12), (12, 13), (13, 24), (24, 10), (0, 14), (14, 15), (15, 25), (15, 16), (16, 17), (17, 6), (0, 19), (0, 20), (20, 21), (21, 8), (0, 23), (23, 17), (13, 26), (3, 8), (27, 0),
     (28, 29), (29, 30), (30, 31), (31, 32), (32, 33), (29, 34), (34, 69), (69, 70), (70, 71), (71, 33), (30, 35), (29, 36), (36, 37), (37, 72), (72, 38), (38, 73), (73, 74), (74, 39), (39, 75), (75, 76), (76, 77), (77, 40), (40, 78), (78, 79), (79, 41), (39, 42), (42, 43), (43, 28), (29, 44), (44, 45), (29, 46), (46, 47),
     (48, 49), (49, 50), (50, 58), (58, 57), (57, 51), (51, 52), (52, 59), (59, 60), (60, 53), (50, 54), (54, 55), (50, 61), (61, 56),
-    (80, 81), (81, 82), (82, 83), (83, 84), (84, 85), (85, 86), (87, 88), (88, 89)];
-const FRANCE: usize = 28; const ENGLAND: usize = 48; const VIETNAM: usize = 62; const KOLA: usize = 80; const NORDLAND: usize = 87;
+    (80, 81), (81, 82), (82, 83), (83, 84), (84, 85), (85, 86), (87, 88), (88, 89),
+    (90, 91), (91, 92), (92, 93), (93, 94), (94, 95), (95, 96), (96, 97), (97, 98), (94, 99), (99, 100), (100, 101), (101, 102), (102, 103), (100, 104), (104, 105),
+    (106, 107), (107, 108), (108, 109), (109, 110), (110, 111), (111, 112), (112, 113), (113, 114), (108, 115), (115, 116), (116, 117)];
+const FRANCE: usize = 28; const ENGLAND: usize = 48; const VIETNAM: usize = 62; const KOLA: usize = 80; const NORDLAND: usize = 87; const YALU: usize = 90; const PUSAN: usize = 106;
 /// The towns with a station on this map, for one side.
-fn stations(red: bool) -> std::ops::Range<usize> { if here().cold() { return if red { KOLA..NORDLAND } else { NORDLAND..TOWNS.len() } } match (here().chan(), here().map == 1, red) { (true, _, true) => 0..FRANCE, (true, ..) => FRANCE..ENGLAND, (_, true, true) => ENGLAND..VIETNAM, _ => 0..0 } }
+fn stations(red: bool) -> std::ops::Range<usize> { if here().cold() { return if red { KOLA..NORDLAND } else { NORDLAND..YALU } } if here().kor() { return if red { YALU..PUSAN } else { PUSAN..TOWNS.len() } } match (here().chan(), here().map == 1, red) { (true, _, true) => 0..FRANCE, (true, ..) => FRANCE..ENGLAND, (_, true, true) => ENGLAND..VIETNAM, _ => 0..0 } }
 /// The rails on this map: the ends of each stretch.
 pub fn rails() -> impl Iterator<Item = (Vec2, Vec2)> { LINES.iter().filter(|l| [true, false].iter().any(|r| stations(*r).contains(&l.0)) || here().chan() && (VIETNAM..KOLA).contains(&l.0)).map(|(a, b)| (TOWNS[*a], TOWNS[*b])) }
 /// The shortest way by rail between two of TOWNS.
@@ -62,7 +68,7 @@ pub fn red(to: usize) -> bool { if to < FIELDS { to >= 6 } else { !here().bases[
 pub fn front(to: usize) -> Option<usize> { (to < FIELDS).then_some(to % 6 / 2) }
 /// A dump behind the line, not a depot.
 fn dump(to: usize) -> bool { to < FIELDS && to % 2 == 1 }
-pub fn place(to: usize) -> String { match front(to) { Some(k) => format!("{} {}", here().fronts[k].0, if dump(to) { match (here().map == 1, red(to)) { _ if here().year < 1950 => "dump", (true, false) => "firebase", (true, _) => "staging area", _ => "forward base" } } else { "depot" }), None => here().bases[to - FIELDS].name.into() } }
+pub fn place(to: usize) -> String { match front(to) { Some(k) => format!("{} {}", here().fronts[k].0, if dump(to) { match (here().map == 1, red(to)) { _ if here().year < 1952 => "dump", (true, false) => "firebase", (true, _) => "staging area", _ => "forward base" } } else { "depot" }), None => here().bases[to - FIELDS].name.into() } }
 /// A way by sea between two points, round the islands, or nothing if there is none.
 fn sail(l: &Land, sea: &[bool], a: Vec2, b: Vec2) -> Option<Vec<Vec2>> {
     let step = here().edge / GRID as f32; let n = GRID * 2 + 1; let at = |c: usize| here().mid + (vec2((c % n) as f32, (c / n) as f32) - GRID as f32) * step; let cell = |p: Vec2| { let q = ((p - here().mid) / step + GRID as f32).round(); let mut v: Vec<usize> = (0..49).map(|k| (q.x as isize + k % 7 - 3, q.y as isize + k / 7 - 3)).filter(|c| c.0 >= 0 && c.1 >= 0 && c.0 < n as isize && c.1 < n as isize).map(|c| c.0 as usize + c.1 as usize * n).filter(|c| sea[*c]).collect(); v.sort_by(|a, b| at(*a).distance(p).total_cmp(&at(*b).distance(p))); v.iter().copied().find(|c| clear(l, at(*c), p, true)).or(v.first().copied()) };
@@ -85,13 +91,14 @@ fn trips() -> &'static Vec<(Means, Vec<Vec2>)> {
             (2, true, None) => Some((Means::Barge, town(15))), (2, false, None) => Some((Means::Ship, town(5))), (2, false, Some(4 | 5)) => Some((Means::Ship, w.at(160.7, -10.2))), (2, false, _) => Some((Means::Ship, town(6))), (2, _, Some(6..=9)) => Some((Means::Ship, town(8))), (2, _, Some(13)) => Some((Means::Barge, town(8))), (2, ..) => Some((Means::Ship, w.at(153.9, -3.3))),
             // everything heavy comes to North Norway by sea, and the landing at Malangen lives by it
             (4, false, None) => Some((Means::Ship, w.at(13.75, 66.95))), (4, false, Some(3 | 4)) => Some((Means::Ship, w.at(13.75, 66.95))), (4, true, None) if k == 2 => Some((Means::Ship, w.at(33.80, 69.50))), (4, true, Some(8)) => Some((Means::Ship, w.at(33.80, 69.50))),
+            (5, false, Some(6)) => Some((Means::Ship, w.at(129.55, 35.30))), (5, false, Some(4 | 8)) if (w.year == 1951) == (base == Some(4)) => Some((Means::Ship, w.at(129.55, 35.10))), (5, false, None) if k == 2 && w.modern() => Some((Means::Ship, w.at(129.55, 35.30))),
             (3, false, Some(2 | 8)) if w.year == 1940 => Some((Means::Ship, w.at(1.60, 51.42))), (3, true, None) if w.year == 1940 => Some((Means::Barge, w.at([1.80, 1.52, 1.05][k], [50.99, 50.74, 49.98][k]))), (3, false, None) if w.year == 1944 => Some((Means::Ship, w.at(-1.20, 50.62))), _ => None };
         // the artificial harbours and beaches lie in front of the towns, not in the rivers behind them
         let goal = if w.year == 1944 && to < FIELDS { w.at([-0.87, -0.55, -0.30][k], [49.40, 49.37, 49.33][k]) } else if w.cold() && base.is_none() && k == 2 { if red { w.harbour } else { w.at(17.05, 68.98) } } else { p };      // Finnsnes is served from the outer coast: the enemy has the fjord
         if let Some((m, from)) = ship { if let Some(way) = sail(l, &sea, wet(from), wet(goal)) { return (m, way) } }
         // by rail to the nearest station
         if !(w.year == 1944 && matches!(base, Some(9..=11))) { if let Some(near) = stations(red).filter(|t| *t != stations(red).start).min_by(|a, b| TOWNS[*a].distance(p).total_cmp(&TOWNS[*b].distance(p))) { if TOWNS[near].distance(p) < 45000. { return (Means::Train, rail(if red && w.year == 1940 { 26 } else if red && w.chan() { 20 } else { stations(red).start }, near)) } } }
-        let most = if w.map == 1 && red || w.cold() { 110000. } else { 60000. }; let land = w.cities.iter().map(|c| c.at).chain(w.depots.iter().map(|d| d.1)).filter(|q| (8000. ..most).contains(&q.distance(p)) && own(*q) && clear(l, *q, p, false)).max_by(|a, b| a.distance(p).total_cmp(&b.distance(p)));
+        let most = if (w.map == 1 || w.kor()) && red || w.cold() { 110000. } else { 60000. }; let land = w.cities.iter().map(|c| c.at).chain(w.depots.iter().map(|d| d.1)).filter(|q| (8000. ..most).contains(&q.distance(p)) && own(*q) && clear(l, *q, p, false)).max_by(|a, b| a.distance(p).total_cmp(&b.distance(p)));
         if let Some(q) = land { return (Means::Truck, vec![dry(q), p]) }
         let back = w.bases.iter().filter(|b| b.ours != red).map(|b| b.at).max_by(|a, b| a.distance(p).min(150000.).total_cmp(&b.distance(p).min(150000.))).unwrap(); (Means::Air, vec![back, p])
     }).collect() })
@@ -124,7 +131,7 @@ impl War {
     /// The same with the weather in it: in the Arctic every road is ice, and in a snowfall the lorries crawl and transports wait for a gap.
     pub fn pace(&self, to: usize) -> f32 { let snow = here().cold() && self.sky().rain > 0.; Self::speed(to) * match Self::means(to) { Means::Truck if here().cold() => if snow { 0.4 } else { 0.8 }, Means::Air if snow => 0.5, _ => 1. } }
     /// Whoever has lost the sky moves by night: the Ho Chi Minh trail and the Japanese in the Solomons always, German lorries in 1944 too. By day lorries stand under the trees and boats do not set out, unless the troops are running short.
-    fn hides(&self, to: usize) -> bool { let w = here(); let who = red(to) && (w.map == 1 || w.pac() || w.year == 1944) && (Self::means(to) == Means::Truck || w.map == 1 || w.pac()); let hour = self.minute() / 60. % 24.; who && (6. ..19.).contains(&hour) && self.stock(to).iter().all(|s| *s >= 45.) }
+    fn hides(&self, to: usize) -> bool { let w = here(); let who = red(to) && (w.map == 1 || w.pac() || matches!(w.year, 1944 | 1951)) && (Self::means(to) == Means::Truck || w.map == 1 || w.pac()); let hour = self.minute() / 60. % 24.; who && (6. ..19.).contains(&hour) && self.stock(to).iter().all(|s| *s >= 45.) }
     /// Whether a haul stands still at this moment.
     pub fn waits(&self, h: &Haul) -> bool { h.rest > 0. || self.hides(h.to) && (h.gone == 0. || matches!(Self::means(h.to), Means::Truck | Means::Train)) }
     pub fn way(&self, to: usize) -> Vec<Vec2> { if dump(to) { vec![self.spot(to - 1), self.spot(to)] } else { trips()[to].1.clone() } }

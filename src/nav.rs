@@ -48,7 +48,7 @@ impl Fight {
     fn heard(&self, at: Vec2) -> f32 { let p = self.jets[0].pos; (1. - at.distance(p.truncate()) / (4120. * (p.z.max(0.).sqrt() + 7.)).min(330000.)).max(0.) }
     pub(crate) fn letter(&self, k: usize) -> (char, &'static str) { LETTERS[(k * 5 + self.seed as usize) % 12] }
     /// The homing signal: the letter with its dots and dashes, and how strong it is.
-    pub fn homing(&self) -> Option<(char, &'static str, f32)> { let (_, at) = self.station().filter(|_| here().pac() && !self.jets[0].ground && !self.red())?; let v = self.heard(at); let d = self.jets[0].pos.truncate() - at; let l = self.letter(((d.x.atan2(d.y).to_degrees() / 30.).round() as i32).rem_euclid(12) as usize); (v > 0.02).then_some((l.0, l.1, v)) }
+    pub fn homing(&self) -> Option<(char, &'static str, f32)> { let (_, at) = self.station().filter(|_| (here().pac() || here().kor()) && !self.jets[0].ground && !self.red())?; let v = self.heard(at); let d = self.jets[0].pos.truncate() - at; let l = self.letter(((d.x.atan2(d.y).to_degrees() / 30.).round() as i32).rem_euclid(12) as usize); (v > 0.02).then_some((l.0, l.1, v)) }
     /// The receiver in words. The Japanese set has a loop aerial instead and only tells the side the station is on.
     pub fn receiver(&self) -> Option<String> {
         let (name, at) = self.station().filter(|_| self.lost() && !self.jets[0].ground)?; let v = self.heard(at); let name = name.split_once('-').map_or(name, |n| n.1.split_once(' ').map_or(n.1, |n| n.1)); let how = if v > 0.45 { "loud" } else if v > 0.15 { "clear" } else { "faint" };

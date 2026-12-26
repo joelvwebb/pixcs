@@ -6,10 +6,10 @@ A combat flight simulator in pixels, for Windows and Linux. Start your engines o
 
 **[Download the game](https://pixcs.joelvwebb.com/download.html)** | **[Website and video](https://pixcs.joelvwebb.com)** | **[Flight manual](https://pixcs.joelvwebb.com/manual.html)** | **[Changes](https://pixcs.joelvwebb.com/changes.html)**
 
-This is version 1.5.0. PixCS is free, plays offline, and is written in Rust.
+This is version 1.6.0. PixCS is free, plays offline, and is written in Rust.
 
-- **99 aircraft**, from the Spitfire and the Bf 109 to the F-35 and the J-20, each with its own cockpit and its own way of flying
-- **9 campaigns** in real time: Battle of Britain 1940, Solomons 1943, Normandy 1944, Vietnam 1966 and 1972, Arctic 1975, Taiwan 1998, and Taiwan and the Arctic in 2030, from either side
+- **117 aircraft**, from the Spitfire and the Bf 109 to the F-35 and the J-20, each with its own cockpit and its own way of flying
+- **11 campaigns** in real time: Battle of Britain 1940, Solomons 1943, Normandy 1944, Korea 1951, Vietnam 1966 and 1972, Arctic 1975, Taiwan 1998, and Taiwan, the Arctic and Korea in 2030, from either side
 - **Your own pilot and paint**, for every air force and time, with the markings of real squadrons
 - **Full-size maps** with airfields, carriers, weather, and day and night
 - **Multiplayer** on your own server, up to 24 pilots in one lasting war
@@ -109,6 +109,12 @@ There is no moving map either. You have a compass, a clock and a paper chart. Ev
 </tr></table>
 
 **Arctic 1975.** The Cold War turns hot in the north of Norway, over a map from Bodo to the White Sea. Fly for the US, Norway, Canada or Denmark, or for the Soviet Union. Sweden and Finland are neutral and guard their borders.
+
+**Korea 1951.** The Chinese army attacks towards Seoul. Sabres and MiG-15s meet over the Yalu, where the MiGs have fields nobody may bomb, while Mustangs, Corsairs and the first jets hunt trains and trucks behind the front. Guns only.
+
+<img src="website/shots/kor51-alley.png" alt="Sabres in MiG Alley, 1951">
+
+**Korea 2030.** The guns north of Seoul have opened fire. The KF-21, the F-15K and the F-35 meet hundreds of old MiGs, and the clock runs for the city.
 
 **Taiwan Strait 2030 and Arctic 2030.** The same maps in our own time: stealth, long missiles, jammers, jets that land upright, and air forces from Taiwan to Finland.
 
@@ -271,6 +277,38 @@ The Cold War turns hot in the north of Norway. The Phantom, the Corsair, the Int
 | <img src="website/shots/jet-su17.png" width="150" alt="Su-17M"> | **Su-17M** | the Soviet Union | The Fitter: a tough bomber for the front, with two 30 mm cannons, rockets and guided missiles. Only the outer wings swing. It has no radar. | Guided missiles, bombs, rockets, two cannons |
 | <img src="website/shots/jet-mig21bis.png" width="150" alt="MiG-21bis"> | **MiG-21bis** | the Soviet Union | The last and best MiG-21: a stronger engine, a better radar, and radar missiles as well as heat missiles. Still short on fuel. | K-13, R-3R, bombs, rockets, cannon |
 
+### Korea 1951
+
+Guns only. The first jets meet over the Yalu, and the last fighters with propellers work in the valleys.
+
+| | Aircraft | For | What it is like | Weapons |
+|---|---|---|---|---|
+| <img src="website/shots/jet-f86.png" width="150" alt="F-86E Sabre"> | **F-86E Sabre** | the United Nations | The one that meets the MiGs. A tail that stays in your hand near the speed of sound, and a small radar that measures the distance for the sight. | Six machine guns, drop tanks, two bombs |
+| <img src="website/shots/jet-f80.png" width="150" alt="F-80C Shooting Star"> | **F-80C Shooting Star** | the United Nations | Straight wings and an honest nature. Too slow for MiGs, good for everything on the ground. | Six machine guns, bombs, rockets, tip tanks |
+| <img src="website/shots/jet-f84.png" width="150" alt="F-84E Thunderjet"> | **F-84E Thunderjet** | the United Nations | Needs all of the runway, then carries a load far and keeps it steady. | Six machine guns, bombs, rockets, tip tanks |
+| <img src="website/shots/jet-f51.png" width="150" alt="F-51D Mustang"> | **F-51D Mustang** | the United Nations | The Mustang of 1944 with bombs and rockets, on rough strips near the front. A hole in the cooler ends the day. | Six machine guns, bombs, rockets |
+| <img src="website/shots/jet-f82.png" width="150" alt="F-82G Twin Mustang"> | **F-82G Twin Mustang** | the United Nations | Two Mustangs on one wing, for the night. It flies for hours. | Six machine guns, bombs, rockets, drop tanks |
+| <img src="website/shots/jet-seafury.png" width="150" alt="Sea Fury FB.11"> | **Sea Fury FB.11** | the United Nations | The last word in propeller fighters. In 1952 one shot down a MiG. | Four cannons, bombs, rockets, drop tanks |
+| <img src="website/shots/jet-meteor.png" width="150" alt="Meteor F.8"> | **Meteor F.8** | the United Nations | Two engines and four cannons in the nose. The Australians flew it against MiGs, then against trucks, which went better. | Four cannons, rockets, belly tank |
+| <img src="website/shots/jet-f9f.png" width="150" alt="F9F-2 Panther"> | **F9F-2 Panther** | the carriers | Slow for a jet, strong, and easy on the deck. It guards the others and hits bridges. | Four cannons, bombs, rockets |
+| <img src="website/shots/jet-f2h.png" width="150" alt="F2H-2 Banshee"> | **F2H-2 Banshee** | the carriers | Two small engines, and at home very high up. | Four cannons, bombs, rockets |
+| <img src="website/shots/jet-f4u4.png" width="150" alt="F4U-4 Corsair"> | **F4U-4 Corsair** | the carriers | The Corsair with a stronger engine and four blades, over the front every day. | Six machine guns, bombs, rockets, drop tank |
+| <img src="website/shots/jet-ad4.png" width="150" alt="AD-4 Skyraider"> | **AD-4 Skyraider** | the carriers | Carries more than a Fortress did, and dives like a rock with its brakes out. | Two cannons, up to fifteen bombs or rockets, torpedo |
+| <img src="website/shots/jet-mig15.png" width="150" alt="MiG-15bis"> | **MiG-15bis** | the North | Climbs away from everything. Three heavy cannons that end a fight in one hit, if they hit. It shakes and pulls near the speed of sound. | One 37 mm and two 23 mm cannons, drop tanks |
+| <img src="website/shots/jet-yak9.png" width="150" alt="Yak-9P"> | **Yak-9P** | the North | Small, light and quick to turn. The fighter the North began the war with. | One cannon through the propeller, two more over the engine |
+| <img src="website/shots/jet-la11.png" width="150" alt="La-11"> | **La-11** | the North | A big round engine, long legs and three cannons. It goes for the bombers at night. | Three 23 mm cannons |
+| <img src="website/shots/jet-il10.png" width="150" alt="Il-10"> | **Il-10** | the North | The last Sturmovik: armour round the crew, a gunner behind, and bombs for the airfields round Seoul. | Cannons, bombs, rockets |
+
+### Korea 2030
+
+Some of the newest fighters in the world on one side of the line, some of the oldest on the other. The F-35s, the F-16 and the Super Hornets fly here as well, and for the North the MiG-29, MiG-23 and MiG-21.
+
+| | Aircraft | For | What it is like | Weapons |
+|---|---|---|---|---|
+| <img src="website/shots/jet-kf21.png" width="150" alt="KF-21 Boramae"> | **KF-21 Boramae** | South Korea | South Korea's own fighter. It looks like a small Raptor and carries its long missiles half sunk in the belly. | Meteor, IRIS-T, guided bombs, cannon |
+| <img src="website/shots/jet-fa50.png" width="150" alt="FA-50 Golden Eagle"> | **FA-50 Golden Eagle** | South Korea | Small, cheap and nimble, with one engine and a full set of screens. Close to the front it is always there first. | AIM-9, Maverick, guided bombs, rockets, cannon |
+| <img src="website/shots/jet-su25.png" width="150" alt="Su-25"> | **Su-25** | the North | Slow, armoured, and hard to bring down. It comes low between the hills and carries whatever is left. | Bombs, rockets, guided missiles, heat missiles, cannon |
+
 ### Taiwan Strait 2030
 
 Stealth, screens from side to side, and missiles that reach fifty miles.
@@ -406,7 +444,7 @@ The game is written with [macroquad](https://macroquad.rs). `src/sim.rs` holds t
 
 ## What comes next
 
-Korea comes next, in 1950 and in 2030. The Gulf War is planned after that. Nothing here has a date.
+The Gulf War comes next. Nothing here has a date.
 
 ## Report a problem
 

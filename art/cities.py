@@ -390,10 +390,58 @@ PLACES = {4: [('ishavskirke',18.9875,69.6480,180),('bodokirke',14.3760,67.2820,0
 MODELS['bigstationfr'] = lambda: london.shed(towers=0)
 # the walls of the citadels: middle, half a side, and the way they are turned
 FORTS = [(1, 107.5700, 16.4745, 1180, -45), (1, 107.1865, 16.7540, 250, 0), (1, 105.6650, 18.6720, 375, 0), (1, 106.6235, 17.4690, 250, 40)]
+# ---- Korea: blocks of the old towns, and what stood in Seoul and Pyongyang in 1951 and stands there in 2030
+def hanok():
+    """Low houses round small yards, grey tiles on the better ones and straw on the rest, with walls along the lanes."""
+    m = Model()
+    for i, (x, y) in enumerate((x, y) for x in (-33, -11, 11, 33) for y in (-20, 6, 27)):
+        t = 'slate' if (i*5) % 7 < 4 else 'straw'; w = 'chalkwall' if i % 3 else 'ochre'; s = 1 if i % 2 else -1; hall(m, x, y+5, 8.6, 2.6, 2.7, 2.2, w, 'win', t, .8); hall(m, x+s*6.2, y-2.4, 2.4, 4.6, 2.6, 2., w, 'win', t, .8); box(m, x, y-7.4, 9, .3, D, 1.9, 'limestone', 'bags'); i % 4 or tree(m, x-s*5, y-3, 2.4, 3)
+    return m
+def namdaemun():
+    """The great south gate: a stone base with one arch and two roofs one over the other."""
+    m = Model(); slab(m, 0, 0, 24, 34, 'lawn', .4); box(m, 0, 0, 9, 17, D, 8, 'limestone', 'bags'); [box(m, s*9.2, 0, .3, 2.8, 0, 5.6, 'cowlblack', '') for s in (1, -1)]; box(m, 0, 0, 5.4, 13, 8, 12, 'vermilion', 'win'); eaves(m, 0, 0, 6, 14, 12, 3.4, 'slate', 2.6); box(m, 0, 0, 4, 11.4, 14, 17, 'jadewood', 'win'); eaves(m, 0, 0, 4.6, 12, 17, 5, 'slate', 2.6); return m
+def gyeongbok():
+    """The palace under Bugaksan: the gate, the wide court with its throne hall on two terraces, and the pavilion in its pond."""
+    m = Model(); slab(m, 0, 0, 210, 130, 'courtyard', .4); [box(m, 0, s*130, 210, 1.2, D, 5, 'limestone', 'bags', 'slate') for s in (1, -1)]; [box(m, s*210, t*72, 1.2, 58, D, 5, 'limestone', 'bags', 'slate') for s in (1, -1) for t in (1, -1)]; box(m, 210, 0, 7, 17, D, 8, 'limestone', 'bags'); pavilion(m, 210, 0, 5, 14, 8, 4, 5, 'vermilion', 'slate', .4)
+    slab(m, 40, 0, 30, 30, 'limestone', 2); slab(m, 40, 0, 24, 24, 'limestone', 3.6); box(m, 40, 0, 13, 17, 3.6, 12, 'vermilion', 'win'); eaves(m, 40, 0, 13, 17, 12, 4, 'slate', 3); box(m, 40, 0, 9, 13, 14, 18, 'jadewood', 'win'); eaves(m, 40, 0, 9, 13, 18, 7, 'slate', 3); [hall(m, 60, s*52, 70, 4, 5, 3, 'vermilion', 'win', 'slate') for s in (1, -1)]; [pavilion(m, x, 0, 7, 14, 0, 5, 5, 'jadewood', 'slate') for x in (-20, -56)]
+    m.poly([(-170, -100, .6), (-90, -100, .6), (-90, -40, .6), (-170, -40, .6)], 'glass'); pavilion(m, -130, -70, 12, 16, .6, 7, 7, 'vermilion', 'slate'); [pavilion(m, x, y, 9, 6, 0, 4, 4, 'vermilion', 'slate', .5) for x in (-160, -120, -70, -20) for y in (30, 70, 104)]; [tree(m, x, y, 6, 6) for x in range(-196, 0, 28) for y in (-118, 118)]; return m
+def capitol():
+    """The Capitol of 1926 in front of the palace, granite with a copper dome: the building every picture of September 1950 shows. Pulled down in 1995."""
+    m = Model(); slab(m, 0, 0, 60, 84); S = 'greywall'; [box(m, x, 0, 9, 66, D, 22, S, 'tower', 'conc') for x in (26, -26)]; [box(m, 0, y, 30, 9, D, 22, S, 'tower', 'conc') for y in (-57, 0, 57)]; box(m, 32, 0, 8, 17, D, 27, S, 'tower', 'conc'); pillars(m, [(42, y) for y in range(-14, 15, 4)], 1, 3, 20, S); turned(m, 10, 0, [(11, 27), (11, 38)], S, 12); dome(m, 10, 0, 38, 11, 12, 'copper'); cyl(m, (10, 0, 49), (10, 0, 57), 1.4, 'copper', n=6); return m
+def namsan():
+    """N Seoul Tower, 236 m from its foot on Namsan to the tip of the mast."""
+    m = Model(); slab(m, 0, 0, 24, 24); box(m, 0, 0, 16, 16, D, 9, 'greywall', 'panes', 'conc'); turned(m, 0, 0, [(5.4, 9), (4.4, 70), (4.2, 108)], 'chalkwall', 12); turned(m, 0, 0, [(4.4, 104), (11, 109), (12, 114), (12, 121), (9, 124), (9, 131), (5, 135)], 'greywall', 14); turned(m, 0, 0, [(12.2, 115), (12.2, 119)], 'glass', 14); [cyl(m, (0, 0, a), (0, 0, b), r, c, '', 6) for a, b, r, c in ((135, 170, 2.2, 'vermilion'), (170, 205, 1.5, 'white'), (205, 236, .7, 'vermilion'))]; return m
+def gold63():
+    """The 63 Building on Yeouido, 249 m, gold glass, narrowing towards the top."""
+    m = Model(); slab(m, 0, 0, 60, 46); box(m, 0, 0, 46, 30, D, 15, 'greywall', 'panes', 'conc'); prism(m, [(-12, -33), (12, -33), (12, 33), (-12, 33)], [(-11, -22), (11, -22), (11, 22), (-11, 22)], 15, 249, 'gilt', 'panes'); box(m, 0, 0, 8, 14, 249, 254, 'greywall', ''); return m
+def lotte():
+    """The Lotte World Tower, 555 m: a slim pointed shape split at the top."""
+    m = Model(); slab(m, 20, 0, 110, 80); box(m, 80, 0, 44, 66, D, 44, 'greywall', 'panes', 'conc'); turned(m, 0, 0, [(37, D), (37, 60), (35, 200), (30, 340), (22, 460), (14, 520)], 'towerglass', 16); [prism(m, [(-10, s*2), (10, s*2), (7, s*13), (-7, s*13)][::s], [(-2, s*3), (2, s*3), (2, s*6), (-2, s*6)][::s], 510, 555, 'towerglass', 'panes') for s in (1, -1)]; return m
+def ryugyong():
+    """The Ryugyong Hotel: 330 m and 105 floors, three wings that lean together, never opened."""
+    m = Model(); slab(m, 0, 0, 100, 100)
+    for i in range(3):
+        a = i*math.tau/3; c, s = math.cos(a), math.sin(a); R = lambda x, y: (x*c-y*s, x*s+y*c); prism(m, [R(0, -9), R(92, -9), R(92, 9), R(0, 9)], [R(0, -7), R(9, -7), R(9, 7), R(0, 7)], D, 290, 'towerglass', 'panes')
+    turned(m, 0, 0, [(17, 270), (15, 290), (11, 306), (1, 330)], 'greywall', 12); return m
+def juche():
+    """The Tower of the Juche Idea: 170 m of granite by the river with a red flame."""
+    m = Model(); slab(m, 0, 0, 70, 50); box(m, 0, 0, 15, 15, D, 12, 'limestone', 'bags'); prism(m, [(-8, -8), (8, -8), (8, 8), (-8, 8)], [(-4, -4), (4, -4), (4, 4), (-4, 4)], 12, 148, 'limestone', 'rib'); box(m, 0, 0, 6, 6, 148, 151, 'gilt', ''); turned(m, 0, 0, [(3.5, 151), (5.4, 157), (4, 164), (.3, 171)], 'vermilion', 8); [box(m, 46, s*26, 5, 5, D, 9, 'limestone', '') for s in (1, -1)]; return m
+def mayday():
+    """The First of May Stadium on its island in the Taedong: sixteen arches like petals round the field."""
+    m = Model(); n = 16; turned(m, 0, 0, [(120, D), (138, 40)], 'greywall', 32); turned(m, 0, 0, [(62, 1), (134, 34)], 'vermilion', 32); [m.poly([(0, 0, 1), *[(58*math.cos(t), 42*math.sin(t), 1) for t in (i*math.tau/n, (i+1)*math.tau/n)]], 'lawn') for i in range(n)]
+    for i in range(n): a, b, c = ((i+q)*math.tau/n for q in (.04, .5, .96)); P = lambda t, r, z: (r*math.cos(t), r*math.sin(t), z); m.poly([P(a, 138, 36), P(b, 146, 60), P(b, 84, 42)], 'chalkwall', 'rib'); m.poly([P(b, 146, 60), P(c, 138, 36), P(b, 84, 42)], 'chalkwall', 'rib')
+    return m
+MODELS |= {k: globals()[k] for k in 'hanok namdaemun gyeongbok capitol namsan gold63 lotte ryugyong juche mayday'.split()}; TOWN['hanok'] = hanok
+MODELS['hanok_far'] = lambda: flatfar([(x, y, 9, 6, 4, 'chalkwall', 'win', ('slate', 'straw')[(i+(y > 0)) % 2]) for i, x in enumerate((-33, -11, 11, 33)) for y in (-20, 6, 27)])
+ZERO[5] = (127.007, 37.239, 87850., 110990.)
+# name, longitude, latitude, turn, and the one year in which it stands
+PLACES[5] = [('namdaemun',126.9753,37.5600,-90),('gyeongbok',126.9770,37.5796,-90),('capitol',126.9769,37.5757,-90,1951),('bigstationfr',126.9707,37.5547,0,1951),('namsan',126.9882,37.5512,0,2030),('gold63',126.9402,37.5198,40,2030),('lotte',127.1025,37.5125,90,2030),('tallbank',127.0590,37.5110,0,2030),('tallbank',126.9260,37.5250,0,2030),('oldgate',127.0095,37.5711,0),('oldgate',127.0157,37.2820,-90),('oldgate',127.0142,37.2885,90),
+  ('container',129.0400,35.1050,-90,2030),('tallbank',129.1400,35.1600,0,2030),('dockyard',129.0600,35.1000,-90,1951),('dockyard',129.4300,35.5100,0,2030),('refinery',129.3500,35.4600,0,2030),('steelworks',129.3900,36.0050,0,2030),('dockyard',128.6900,34.8800,0,2030),
+  ('ryugyong',125.7306,39.0365,0,2030),('juche',125.7632,39.0177,180,2030),('mayday',125.7752,39.0497,0,2030),('sunhall',125.7525,39.0215,90,2030),('oldgate',125.7590,39.0290,90),('thermal',125.7200,39.0150,0,2030),('steelworks',125.6300,38.7600,0,2030),('thermal',127.6000,39.8300,0),('refinery',127.4300,39.1900,0),('dockyard',127.4500,39.1700,0),('steelworks',129.7600,41.7600,0),('steelworks',129.2050,40.6750,0)]
 def table():
-    out = []; put = lambda k, n, x, y, a: out.append(dict(map=k, name=n, at=[round(x, 1), round(y, 1)], turn=round(math.radians(a), 3), long=1., year=0))
+    out = []; put = lambda k, n, x, y, a, year=0: out.append(dict(map=k, name=n, at=[round(x, 1), round(y, 1)], turn=round(math.radians(a), 3), long=1., year=year))
     at = lambda k, lon, lat: ((lon-ZERO[k][0])*ZERO[k][2], (lat-ZERO[k][1])*ZERO[k][3])
-    for k, list_ in PLACES.items(): [put(k, n, *at(k, lon, lat), a) for n, lon, lat, a in list_]
+    for k, list_ in PLACES.items(): [put(k, n, *at(k, lon, lat), a, *when) for n, lon, lat, a, *when in list_]
     for k, lon, lat, r, a in FORTS:
         x, y = at(k, lon, lat); c, s = math.cos(math.radians(a)), math.sin(math.radians(a)); n = round(2*r/250); world = lambda u, v: (x+u*c-v*s, y+u*s+v*c)
         for i in range(n): u = -r+(i+.5)*2*r/n; put(k, 'rampart', *world(u, -r), a); put(k, 'rampart', *world(u, r), a+180); put(k, 'rampart', *world(r, u), a+90); put(k, 'rampart', *world(-r, u), a-90)
