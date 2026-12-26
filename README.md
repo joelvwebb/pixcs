@@ -60,6 +60,9 @@ Fly with the keyboard, a game pad, a joystick, or a full HOTAS with pedals. Ever
 <table><tr>
 <td width="50%"><img src="website/shots/20.png" alt="Night vision goggles over the front"><br><sub>Night vision goggles over the front</sub></td>
 <td width="50%"><img src="website/shots/56.png" alt="Ejecting"><br><sub>Ejecting</sub></td>
+</tr><tr>
+<td width="50%"><img src="website/shots/knee.png" alt="The kneeboard map, on M"><br><sub>The kneeboard map, on M</sub></td>
+<td width="50%"><img src="website/shots/pit-b25.png" alt="B-25D Mitchell, 1943"><br><sub>B-25D Mitchell, 1943</sub></td>
 </tr></table>
 
 ## The campaigns
@@ -78,6 +81,9 @@ Pick a task from the board, or click on the map and set your own. Or take no ord
 <table><tr>
 <td width="50%"><img src="website/shots/chan-stuka.png" alt="Stukas on their way to a convoy"><br><sub>Stukas on their way to a convoy</sub></td>
 <td width="50%"><img src="website/shots/chan-balloon.png" alt="Barrage balloons over London"><br><sub>Barrage balloons over London</sub></td>
+</tr><tr>
+<td width="50%"><img src="website/shots/city-london.png" alt="London: Parliament and Westminster Bridge"><br><sub>London: Parliament and Westminster Bridge</sub></td>
+<td width="50%"><img src="website/shots/chan-raid.png" alt="Heavy bombers on their way to a target"><br><sub>Heavy bombers on their way to a target</sub></td>
 </tr></table>
 
 **Normandy 1944.** D-Day, over the same map four years later. Break the tanks in front of Saint-Lo, Caen and Lisieux, cut the bridges over the Seine, hunt columns and trains, guard the Fortresses, and open the road to Paris. Or fly for the Luftwaffe and throw the landing back into the sea.
