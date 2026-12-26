@@ -33,19 +33,24 @@ pub fn dress(v: &View, l: &crate::pilot::Look, book: &crate::log::Log, pick: usi
         if *n < 2 { draw_rectangle(r.x + 120., r.y + 1., 196., 11., c(0x0a0b10)); v.text(value, r.x + 124., y, GREEN); if on && get_time() % 1. < 0.6 { draw_rectangle(r.x + 125. + if value.is_empty() { 0. } else { v.width(value) + 1. }, r.y + 2., 1., 9., AMBER) } } else { v.text("<", r.x + 120., y, AMBER); v.mid(value, r.x + 218., y, GREEN); v.right(">", r.x + 312., y, AMBER) } }
     plate(v, l, book, 396., 48., 2.); button(v, foot(0), 326., 100., "Esc  Back", mouse); button(v, foot(1), 326., 100., "R  Surprise me", mouse);
 }
-pub const CARD: (f32, f32, f32, f32) = (40., 62., 270., 222.);
+pub const CARD: (f32, f32, f32, f32) = (40., 62., 270., 224.);
 /// Something the player has to answer before anything else.
 pub fn ask(v: &View, title: &str, text: &str, buttons: &[&str], mouse: Vec2) { draw_rectangle(0., 0., W, H, Color::new(0.04, 0.05, 0.09, 0.6)); v.panel(150., 120., 340., 104., title); v.wrap(text, 162., 146., 316., PALE); for (i, s) in buttons.iter().enumerate() { let r = answer(i); button(v, r.x, r.y, r.w, s, mouse) } }
 pub fn answer(i: usize) -> Rect { Rect::new(214. + i as f32 * 112., 198., 100., 15.) }
 /// Which war to fight. Every scenario is a card with its map; there is room for the ones to come.
 pub fn campaigns(v: &View, w: &War, f: &Fight, mouse: Vec2) {
-    shade(v, "Campaigns"); let (x, y, cw, ch) = CARD; let s = here(); v.panel(x, y, cw, ch, s.name); v.chart(f, (x + 1., y + 15., cw - 2., 104.), whole().0, if s.kor() { 2300. } else if s.cold() { 2750. } else if s.pac() { 2500. } else if s.chan() { 2050. } else if s.nam() { 2400. } else { 1500. }, false); let end = v.wrap(s.text, x + 10., y + 127., cw - 20., PALE);
-    let state = if w.over.is_some() { "This war is over. Start a new one.".into() } else if w.started() { format!("Saved: {}. Sorties flown: {}", w.clock(), w.flown) } else { "Not started yet".into() }; v.wrap(&state, x + 10., end + 7., cw - 20., GREEN); draw_rectangle_lines(x - 3., y - 3., cw + 6., ch + 6., 4., AMBER);
-    let x = x + 290.; v.text("Up and down choose the war", x, y - 12., PALE);
-    for (i, w) in crate::land::WORLDS.iter().enumerate() { let r = war_row(i); let on = w.id == s.id; draw_rectangle(r.x, r.y, r.w, r.h, Color::new(0.10, 0.11, 0.14, if on { 0.95 } else { 0.6 })); if on || r.contains(mouse) { draw_rectangle_lines(r.x, r.y, r.w, r.h, 2., if on { AMBER } else { PALE }) } v.text(w.name, r.x + 12., r.y + (r.h - 24.) / 2., if on { AMBER } else { PALE }); let n: Vec<&str> = w.crews.concat().iter().map(|k| sim::AIR[*k].name).collect(); let mut k = n.len(); let line = |k: usize| n[..k].join(", ") + &if k < n.len() { format!(" and {} more", n.len() - k) } else { String::new() }; while v.width(&line(k)) > r.w - 24. { k -= 1 } v.text(&line(k), r.x + 12., r.y + (r.h - 24.) / 2. + 12., c(0xb9b6aa)); }
-    for (i, s) in [if w.started() { "Enter  Continue" } else { "Enter  Start" }, "Esc  Back", "N  New campaign"].iter().enumerate().take(if w.started() { 3 } else { 2 }) { button(v, foot(i), 300., 100., s, mouse) }
+    shade(v, "Campaigns"); let (x, y, cw, ch) = CARD; let s = here(); v.panel(x, y, cw, ch, s.name); v.chart(f, (x + 1., y + 15., cw - 2., 92.), whole().0, if s.kor() { 2300. } else if s.cold() { 2750. } else if s.pac() { 2500. } else if s.chan() { 2050. } else if s.nam() { 2400. } else { 1500. }, false); v.wrap(s.text, x + 10., y + 114., cw - 20., PALE);
+    let state = if w.over.is_some() { "This war is over. Start a new one.".into() } else if w.started() { format!("Saved: {}. Sorties flown: {}", w.clock(), w.flown) } else { "Not started yet".into() }; v.text(&state, x + 10., y + ch - 16., GREEN); draw_rectangle_lines(x - 3., y - 3., cw + 6., ch + 6., 4., AMBER);
+    v.text("Choose the war: arrow keys or mouse", WARS.0, y - 12., PALE);
+    for (i, w) in crate::land::WORLDS.iter().enumerate() { let r = war_row(i); let on = w.id == s.id; draw_rectangle(r.x, r.y, r.w, r.h, Color::new(0.10, 0.11, 0.14, if on { 0.95 } else { 0.6 })); if on || r.contains(mouse) { draw_rectangle_lines(r.x, r.y, r.w, r.h, 2., if on { AMBER } else { PALE }) }
+        let top = r.y + (r.h - 21.) / 2.; v.text(w.name, r.x + 10., top, if on { AMBER } else { PALE }); let n: Vec<&str> = w.crews.concat().iter().map(|k| sim::AIR[*k].name).collect(); let mut k = n.len(); let line = |k: usize| n[..k].join(", ") + &if k < n.len() { format!(" and {} more", n.len() - k) } else { String::new() }; while v.width(&line(k)) > r.w - 18. { k -= 1 } v.text(&line(k), r.x + 10., top + 13., c(0xb9b6aa)); }
+    for (i, s) in [if w.started() { "Enter  Continue" } else { "Enter  Start" }, "Esc  Back", "N  New campaign"].iter().enumerate().take(if w.started() { 3 } else { 2 }) { let r = war_foot(i); button(v, r.x, r.y, r.w, s, mouse) }
 }
-pub fn war_row(i: usize) -> Rect { let step = (290. / crate::land::WORLDS.len() as f32).min(41.); Rect::new(CARD.0 + 290., CARD.1 + i as f32 * step, CARD.2, step - 3.) }
+/// The wars stand in two columns to the right of the open one, as high as its card and buttons together.
+const WARS: (f32, f32, f32, f32) = (322., 62., 302., 270.);
+pub fn war_row(i: usize) -> Rect { let (w, h) = (WARS.2 / 2., WARS.3 / crate::land::WORLDS.len().div_ceil(2) as f32); Rect::new(WARS.0 + (i % 2) as f32 * w, WARS.1 + (i / 2) as f32 * h, w - 4., h - 4.) }
+/// The buttons of the open war stay under its own card.
+pub fn war_foot(i: usize) -> Rect { let w = (CARD.2 + 6.) / 3.; Rect::new(CARD.0 + i as f32 * w, CARD.1 + CARD.3 + 27., w - 6., 15.) }
 /// Where the buttons under a page are.
 pub fn foot(i: usize) -> f32 { 40. + i as f32 * 110. }
 pub fn form_row(i: usize) -> Rect { Rect::new(150., 80. + i as f32 * 18., 340., 16.) }
