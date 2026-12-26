@@ -51,7 +51,7 @@ void main() {
     else if (pat == 24.0) { float q = max(0.42, px * 1.2), k = h2(floor(w / q) + floor(mark.y * 50.0)), face = abs(dot(n, normalize(to))); if (face < 0.42 && k > face * 2.0 + 0.12 && px < 0.8) discard; v += (k - 0.5) * 2.8 + (vn(l.xy + l.z) - 0.5) * 1.4 - 1.1 + n.z * 1.2 + (mark.y - 0.5) * 1.4; }        // leaves, ragged at the edge
     else if (pat == 25.0) { v += (vn(vec2(l.x * 0.9, (l.y + l.z) * 6.0)) - 0.5) * 0.9 * vis(0.17) + (vn(l.xy * 0.6 + l.z) - 0.5) * 0.7 * vis(1.0); vec3 h = normalize(vec3(-0.387, 0.560, 0.733) - normalize(to)); v += pow(max(dot(n, h), 0.0), 34.0) * 2.4 * Sun.w; }      // an aircraft's painted skin: grime along the airflow and a little shine
     else if (pat == 26.0) { vec3 h = normalize(vec3(-0.387, 0.560, 0.733) - normalize(to)); v += pow(max(dot(n, h), 0.0), 60.0) * 6.0 * Sun.w + (1.0 - abs(dot(n, normalize(to)))) * 2.2; }      // canopy
-    if (c.x < 0.0) c = tone(row, v); if (mark.x < 0.5) glow = 0.0; c = lit(c); if (NIGHT && glow > 0.25 && c.r >= 0.0) c = glow > 0.5 || h2(floor(w / 1.3)) > 0.4 ? vec3(1.0, 0.80, 0.44) : c;
+    if (c.x < 0.0) c = tone(row, v); if (mark.x < 0.5 || CHAN) glow = 0.0; c = lit(c); if (NIGHT && glow > 0.25 && c.r >= 0.0) c = glow > 0.5 || h2(floor(w / 1.3)) > 0.4 ? vec3(1.0, 0.80, 0.44) : c;
     if (mark.z < 0.9) c = min(c * 1.10 + 0.02, vec3(1.0)); gl_FragColor = vec4(seen(hazed(c, t * mark.z, D), s), 0.9 * deep(z));      // the last number lets the outline be drawn later
 }
 #endif

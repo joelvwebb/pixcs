@@ -1,5 +1,5 @@
 //! The multiplayer server: one war that goes on, the pilots who come and go in it, and the admin page.
-use crate::{http, log, net::{self, clean, secret, Down, Hello, Pilot, Place, Up, Work, VERSION}, ramp::SPOTS, sock::{self, Lines}, sim::{starts, Fight, Jet, Load, News, AIR, CREW, shore, SIDE}, war::{scenario, Task, War}, wing::{Job, WING}};
+use crate::{http, log, net::{self, clean, secret, Down, Hello, Pilot, Place, Up, Work, VERSION}, ramp::SPOTS, sock::{self, Lines}, land::here, sim::{field, starts, Fight, Jet, Load, News, AIR, CREW, shore, SIDE}, war::{scenario, Task, War}, wing::{Job, WING}};
 use macroquad::math::Vec3;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
@@ -97,7 +97,7 @@ impl Server {
         self.war.board.retain(|b| *b != t); self.f.jets[0].pos = p; let sams = self.war.fronts[t.front].sams; self.f.lay(&t, sams); Some(self.f.orders.len() - 1)
     }
     fn join(&mut self, k: usize, start: usize, kind: usize, load: Load, mates: Vec<Load>, task: Task) -> Result<(), &'static str> {
-        if self.guests[k].row > 0 { return Err("You are flying already.") } let red = start >= shore(); if kind >= AIR.len() || !crate::sim::at_war(kind) || AIR[kind].red != red || !starts(kind).contains(&start) || task.red != red { return Err("That aircraft cannot start there.") } if self.war.over.is_some() { return Err("This war is over. A new one begins soon.") }
+        if self.guests[k].row > 0 { return Err("You are flying already.") } let red = start >= shore(); if kind >= AIR.len() || !crate::sim::at_war(kind) || AIR[kind].red != red || !starts(kind).contains(&start) || task.red != red { return Err("That aircraft cannot start there.") } if field(start).is_some_and(|b| crate::war::shut(&self.war.holes, here().bases.iter().position(|q| q.at == b.at).unwrap())) { return Err("The runway there is closed by craters. Choose another base, or wait for the repairs.") } if self.war.over.is_some() { return Err("This war is over. A new one begins soon.") }
         if self.guests.iter().filter(|g| g.place.is_some_and(|p| (p.0 >= shore()) == red)).count() >= SIDE { return Err("Twelve pilots fly for this side already, and that is the most. Try the other side, or wait for a place.") } if *self.war.hangar(red) == 0 { return Err("There is no aircraft left. A new one arrives every hour of the war.") } if mates.iter().take(WING).chain([&load]).any(|l| l.iter().any(|n| *n > 40) || crate::sim::weight(l) > 9000.) { return Err("That load is too heavy.") }
         let taken = |n: usize| self.guests.iter().any(|g| g.place.is_some_and(|p| (p.0, p.2) == (start, n) && crate::ramp::shared(start, p.1, kind))); let Some(n) = (0..SPOTS).find(|n| !taken(*n)) else { return Err("Every parking place there is taken. Choose another base.") }; let Some(row) = (1..=CREW).find(|r| self.guests.iter().all(|g| g.row != *r)) else { return Err("Every aircraft is taken.") };
         // stand on the parking place the way a flight alone does, and copy it

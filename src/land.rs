@@ -64,6 +64,8 @@ pub fn chart() -> &'static [u8] { MAPS[here().map][2] }
 /// This war's land. Each country is read once.
 pub fn country() -> &'static Land { static L: [std::sync::OnceLock<Land>; MAPS.len()] = [const { std::sync::OnceLock::new() }; MAPS.len()]; let n = here().map; L[n].get_or_init(|| Land::new(n)) }
 const FINE: f32 = 40.;                         // cell of the fine relief, which repeats every 20 km
+/// The pieces of the Channel that art/fine.py bakes at 25 m: the Thames, then the cliffs of Dover. South-west corner, size in cells and first row in the picture; world.glsl has the same.
+const CLOSE: [(Vec2, Vec2, f32); 2] = [(vec2(-46500., 5500.), vec2(2048., 656.), 0.), (vec2(80300., -29900.), vec2(768., 656.), 656.)];
 const AMP: f32 = 480.;                         // height of the fine relief in the roughest country
 pub const RUNWAY: (f32, f32) = (24., 1350.);   // half width and half length of every runway
 pub const RANGE: (f32, f32) = (3900., 900.);   // bombing range beside the home strip: cleared ground with painted rings
@@ -90,26 +92,31 @@ impl Base {
     pub fn world(&self, x: f32, y: f32) -> Vec3 { let f = self.dir(); (self.at + vec2(f.y, -f.x) * x + f * y).extend(self.z) }
     pub fn near(p: Vec3) -> &'static Base { here().bases.iter().min_by(|a, b| a.at.distance_squared(p.truncate()).total_cmp(&b.at.distance_squared(p.truncate()))).unwrap() }
 }
-pub struct Land { pub map: Image, pub relief: Image, pub cover: Image, cell: f32, mid: Vec2 }
+pub struct Land { pub map: Image, pub relief: Image, pub cover: Image, pub fine: Option<Image>, cell: f32, mid: Vec2 }
 
+/// The noise of common.glsl: a number from 0 to 1 for each place.
+pub fn h2(p: Vec2) -> f32 { let f = |v: f32| v - v.floor(); let mut q = vec3(f(p.x * 0.1031), f(p.y * 0.1031), f(p.x * 0.1031)); q += q.dot(vec3(q.y, q.z, q.x) + 33.33); f((q.x + q.y) * q.z) }
 pub fn smooth(a: f32, b: f32, v: f32) -> f32 { let t = ((v - a) / (b - a)).clamp(0., 1.); t * t * (3. - 2. * t) }
 /// The road east from the landing beach past the home strip.
 pub fn road(x: f32) -> f32 { 5200. + x * 0.12 + 90. * (x / 700.).sin() }
 /// Blend the four pixels around a point; `wrap` for the repeating tile.
 fn tap(im: &Image, u: f32, v: f32, wrap: bool) -> [f32; 4] {
-    let n = im.width as i32; let (i, j) = (u.floor(), v.floor()); let (a, b) = (u - i, v - j); let (i, j) = (i as i32, j as i32); let at = |x: i32| if wrap { x.rem_euclid(n) } else { x.clamp(0, n - 1) } as usize;
-    let p = |x: i32, y: i32, c: usize| im.bytes[(at(y) * n as usize + at(x)) * 4 + c] as f32; std::array::from_fn(|c| (p(i, j, c) * (1. - a) + p(i + 1, j, c) * a) * (1. - b) + (p(i, j + 1, c) * (1. - a) + p(i + 1, j + 1, c) * a) * b)
+    let n = im.width as i32; let (i, j) = (u.floor(), v.floor()); let (a, b) = (u - i, v - j); let (i, j) = (i as i32, j as i32); let at = |x: i32, n: i32| if wrap { x.rem_euclid(n) } else { x.clamp(0, n - 1) } as usize;
+    let p = |x: i32, y: i32, c: usize| im.bytes[(at(y, im.height as i32) * n as usize + at(x, n)) * 4 + c] as f32; std::array::from_fn(|c| (p(i, j, c) * (1. - a) + p(i + 1, j, c) * a) * (1. - b) + (p(i, j + 1, c) * (1. - a) + p(i + 1, j + 1, c) * a) * b)
 }
 
 impl Land {
     fn cell(&self, x: f32, y: f32) -> (f32, f32) { ((x - self.mid.x) / self.cell + 512., (y - self.mid.y) / self.cell + 512.) }
-    fn new(n: usize) -> Land { let w = WORLDS.iter().find(|w| w.map == n).unwrap(); let load = |b: &[u8]| Image::from_file_with_format(b, Some(ImageFormat::Png)).expect("map"); Land { map: load(MAPS[n][0]), relief: load(include_bytes!("../assets/relief.png")), cover: load(MAPS[n][1]), cell: w.cell, mid: w.mid } }
+    fn new(n: usize) -> Land { let w = WORLDS.iter().find(|w| w.map == n).unwrap(); let load = |b: &[u8]| Image::from_file_with_format(b, Some(ImageFormat::Png)).expect("map"); Land { map: load(MAPS[n][0]), relief: load(include_bytes!("../assets/relief.png")), cover: load(MAPS[n][1]), fine: (n == 3).then(|| load(include_bytes!("../assets/chan_fine.png"))), cell: w.cell, mid: w.mid } }
     /// Height, height of the treetops above it, and metres inland from the shore. world.glsl has the same sum.
     pub fn look(&self, x: f32, y: f32) -> (f32, f32, f32) {
-        let (u, v) = self.cell(x, y); let m = tap(&self.map, u, v, false); let r = tap(&self.relief, x / FINE, y / FINE, true); let shore = (m[2] / 255. - 0.5) * 2000. + (r[3] / 255. - 0.5) * 260.; if shore <= 0. { return (0., 0., shore) }
-        let rough = m[3] / 255.; let h = ((m[0] * 256. + m[1]) / 16. + ((r[0] * 256. + r[1]) / 65535. - 0.5) * rough * AMP).max(1.).min(2. + shore * cliff(vec2(x, y), shore) + smooth(700., 950., shore) * 5000.);
-        let wood = r[2] / 255. + rough * 0.5 - 0.05 + if here().pac() { 0.14 } else { 0. }; (h, if wood > 0.56 && rough > 0.01 && h < 3000. && self.town(x, y) < 0.4 { 16. } else { 0. }, shore)
+        let (u, v) = self.cell(x, y); let m = tap(&self.map, u, v, false); let r = tap(&self.relief, x / FINE, y / FINE, true); let (mut shore, wild, bump, rough) = ((m[2] / 255. - 0.5) * 2000., r[3] / 255. - 0.5, (r[0] * 256. + r[1]) / 65535. - 0.5, m[3] / 255.); let mut h = (m[0] * 256. + m[1]) / 16. + bump * rough * AMP; let close = self.close(x, y); let mut chalk = 0.;
+        if let Some((z, s, w, dover)) = close { let mix = |a: f32, b: f32| a + (b - a) * w; let s = if s.abs() > 245. { s.abs().max(shore.abs()).copysign(s) } else { s }; shore = mix(shore, s) + wild * mix(260., if dover { 40. } else { 8. }); h = mix(h, z + bump * 2.); if dover { chalk = w } } else { shore += wild * 260. } if shore <= 0. { return (0., 0., shore) }
+        let cap = if chalk > 0.5 { 1.5 + (shore - 8.).max(0.) * 6. } else if matches!(close, Some((_, _, w, _)) if w > 0.5) { 2. + shore * 0.5 } else { 2. + shore * cliff(vec2(x, y), shore) }; let h = h.max(1.).min(cap + smooth(700., 950., shore) * 5000.);
+        if chalk > 0.5 && shore < 300. { return (h, 0., shore) } let wood = r[2] / 255. + rough * 0.5 - 0.05 + if here().pac() { 0.14 } else { 0. }; (h, if wood > 0.56 && rough > 0.01 && h < 3000. && self.town(x, y) < 0.4 { 16. } else { 0. }, shore)
     }
+    /// The finer map here: height, way to the water, how far it counts, and whether it is Dover's.
+    fn close(&self, x: f32, y: f32) -> Option<(f32, f32, f32, bool)> { let im = self.fine.as_ref()?; let n = CLOSE.iter().position(|(a, s, _)| { let q = (vec2(x, y) - *a) / 25.; q.cmpge(Vec2::ONE).all() && q.cmplt(*s - 1.).all() })?; let q = (vec2(x, y) - CLOSE[n].0) / 25. - 0.5; let t = tap(im, q.x, q.y + CLOSE[n].2, false); Some(((t[0] * 256. + t[1]) / 16., (t[2] / 255. - 0.5) * 500., t[3] / 255., n == 1)) }
     pub fn town(&self, x: f32, y: f32) -> f32 { let (u, v) = self.cell(x, y); tap(&self.cover, u, v, false)[0] / 255. }
     /// How mountainous it is here, 0 to 1.
     pub fn hills(&self, x: f32, y: f32) -> f32 { let (u, v) = self.cell(x, y); tap(&self.cover, u, v, false)[1] / 255. }

@@ -6,9 +6,9 @@ A combat flight simulator in pixels, for Windows and Linux. Start your engines o
 
 **[Download the game](https://pixcs.joelvwebb.com/download.html)** | **[Website and video](https://pixcs.joelvwebb.com)** | **[Flight manual](https://pixcs.joelvwebb.com/manual.html)** | **[Changes](https://pixcs.joelvwebb.com/changes.html)**
 
-This is version 1.4.0. PixCS is free, plays offline, and is written in Rust.
+This is version 1.4.1. PixCS is free, plays offline, and is written in Rust.
 
-- **53 aircraft**, from the Spitfire and the Bf 109 to the F-15C and the MiG-31, each with its own cockpit and its own way of flying
+- **54 aircraft**, from the Spitfire and the Bf 109 to the F-15C and the MiG-31, each with its own cockpit and its own way of flying
 - **6 campaigns** in real time: Battle of Britain 1940, Solomons 1943, Normandy 1944, Vietnam 1966, Vietnam 1972 and Taiwan 1998, from either side
 - **Full-size maps** with airfields, carriers, weather, and day and night
 - **Multiplayer** on your own server, up to 24 pilots in one lasting war
@@ -30,6 +30,8 @@ This is version 1.4.0. PixCS is free, plays offline, and is written in Rust.
 - [Report a problem](#report-a-problem)
 
 ## In the cockpit
+
+Press M for the kneeboard: a chart with your route, the course, the distance and the time to go.
 
 Every cockpit is drawn after the real one, and the instruments are right for their year. The switches work with the mouse or a key. Look round with the mouse, over your shoulder too. In two-seaters, a crew member watches the radar, warns you and answers your questions.
 
@@ -127,6 +129,8 @@ The other side shoots back with fighters, flak and missiles. A warning set shows
 
 ## Carriers, airfields and tankers
 
+Bombs leave craters in a runway, on both sides. A wheel in one at speed ends the flight, enough of them close the field, and gangs fill them one by one. In a campaign you take off from where you last landed.
+
 You begin parked. Call the tower, taxi out, and take off. On a carrier, the deck crew brings you to the catapult. Afterwards come back to the wire, or to your own parking place, and let the ground crew refuel and rearm the aircraft without leaving the war. In between, there is a tanker to find.
 
 <table><tr>
@@ -189,6 +193,7 @@ Propellers, guns, bombs and torpedoes. No radar and no missiles.
 | <img src="website/shots/jet-sbd.png" width="150" alt="SBD-5 Dauntless"> | **SBD-5 Dauntless** | US Navy | Slow and steady, with holes in its brakes, and a bomb that goes where you point. A gunner sits behind you. | One 1,000 lb bomb, small bombs, two machine guns |
 | <img src="website/shots/jet-sb2c.png" width="150" alt="SB2C-1C Helldiver"> | **SB2C-1C Helldiver** | US Navy | The bigger, faster dive bomber that took over from the Dauntless. Heavy in the hands. | Bomb bay for 1,000 lb, two cannons |
 | <img src="website/shots/jet-tbf.png" width="150" alt="TBF-1C Avenger"> | **TBF-1C Avenger** | US Navy | The torpedo bomber. Go in low and slow, aim ahead of the bow, and turn away behind the ship. | Mk 13 torpedo or four 500 lb bombs, two machine guns |
+| <img src="website/shots/jet-b25.png" width="150" alt="B-25D Mitchell"> | **B-25D Mitchell** | US Army | The medium bomber with a nose full of guns. Open the bay before the run, not over the target. | Eight machine guns ahead, up to 3,000 lb of bombs inside |
 | <img src="website/shots/jet-zero.png" width="150" alt="A6M Zero"> | **A6M Zero** | Japan | Turns inside everything and flies for hours. No armour, and tanks that burn. | Two cannons, two machine guns, small bombs, drop tank |
 | <img src="website/shots/jet-val.png" width="150" alt="D3A Val"> | **D3A Val** | Japan | Fixed wheels, a very steady dive, and light enough to fight once the bomb is gone. | One 250 kg bomb, small bombs, two machine guns |
 | <img src="website/shots/jet-kate.png" width="150" alt="B5N Kate"> | **B5N Kate** | Japan | Carries the best torpedo of the war, and no gun for the pilot. Go in low and leave low. | Type 91 torpedo or two 250 kg bombs |
@@ -280,7 +285,9 @@ For your first flight, choose Single missions, then First flight. The game tells
 | Q / E | Rudder |
 | Shift, Ctrl | More power, less power |
 | G, H, B | Wheels, hook, brakes |
-| M, V, T, Space | Arm the weapons, choose one, choose a target, fire |
+| F6, V, T, Space | Arm the weapons, choose one, choose a target, fire |
+| Z, X | Guns and missiles, bombs and rockets (air and ground mode in the newer jets) |
+| M | Kneeboard map |
 | / | Radio: tower, deck, tanker and crew |
 | F2 | Outside view |
 | P | Pause and large map |
@@ -322,7 +329,7 @@ The game is written with [macroquad](https://macroquad.rs). `src/sim.rs` holds t
 
 ## What comes next
 
-The Gulf War comes next, and after it Korea, with the last propeller fighters and the first jets. Nothing here has a date.
+The Arctic in the middle 1970s comes next, the cold war turned hot, then Taiwan in 2027 and the Arctic of today with modern aircraft. The Gulf War and Korea are planned after them. Nothing here has a date.
 
 ## Report a problem
 

@@ -1,5 +1,5 @@
 //COARSE
-in vec2 uv; uniform sampler2D Texture; uniform sampler2D Relief; uniform sampler2D Cover; uniform vec4 Field; uniform vec4 Ship;
+in vec2 uv; uniform sampler2D Texture; uniform sampler2D Relief; uniform sampler2D Cover; uniform sampler2D Fine; uniform vec4 Field; uniform vec4 Ship;
 #ifndef COARSE
 uniform sampler2D Coarse;
 #endif
@@ -7,7 +7,21 @@ vec2 cell(vec2 p) { return ((p - MID) / CELL + 512.5) / 1024.0; }
 float along(vec2 p, vec2 a, vec2 b) { vec2 d = b - a; return distance(p, a + d * clamp(dot(p - a, d) / dot(d, d), 0.0, 1.0)); }
 float chalky(vec2 p) { float d = 1e9; d = min(d, along(p, vec2(100798.0, 4338.0), vec2(95821.0, -22357.0))); d = min(d, along(p, vec2(95821.0, -22357.0), vec2(81599.0, -28475.0))); d = min(d, along(p, vec2(-9422.0, -57951.0), vec2(-889.0, -60732.0))); d = min(d, along(p, vec2(-889.0, -60732.0), vec2(18311.0, -64625.0))); d = min(d, along(p, vec2(110043.0, -51277.0), vec2(115732.0, -45716.0))); d = min(d, along(p, vec2(3378.0, -200325.0), vec2(13333.0, -178079.0))); d = min(d, along(p, vec2(13333.0, -178079.0), vec2(65243.0, -155833.0))); d = min(d, along(p, vec2(65243.0, -155833.0), vec2(95821.0, -139149.0))); d = min(d, along(p, vec2(-117509.0, -74635.0), vec2(-86221.0, -82978.0))); d = min(d, along(p, vec2(-148087.0, -80197.0), vec2(-139553.0, -76860.0))); return 1.0 - clamp((d - 3500.0) / 1500.0, 0.0, 1.0); }
 float cliff(vec2 p, float shore) { return !CHAN ? 0.35 : shore > 700.0 ? 3.0 : 0.35 + 2.65 * chalky(p); }
-vec3 raw(vec2 p) { vec4 m = texture2D(Texture, cell(p)), r = texture2D(Relief, (p / 40.0 + 0.5) / 512.0); float shore = (m.b - 0.5) * 2000.0 + (r.a - 0.5) * 260.0; if (shore <= 0.0) return vec3(0.0, shore, 0.0); float h = (m.r * 65280.0 + m.g * 255.0) / 16.0 + ((r.r * 65280.0 + r.g * 255.0) / 65535.0 - 0.5) * m.a * 480.0; return vec3(min(max(h, 1.0), 2.0 + shore * cliff(p, shore) + smoothstep(700.0, 950.0, shore) * 5000.0), shore, m.a > 0.01 ? r.b + m.a * 0.5 - 0.05 + (PAC ? 0.14 : 0.0) : 0.0); }
+// the finer map of the Thames and of the cliffs of Dover, as in land.rs: height, way to the water, how far it counts, and 1 for Dover
+vec4 close(vec2 p) {
+    if (!CHAN) return vec4(0.0); vec2 q = (p - vec2(-46500.0, 5500.0)) / 25.0, size = vec2(2048.0, 656.0); float row = 0.0, dover = 0.0;
+    if (p.x > 60000.0) { q = (p - vec2(80300.0, -29900.0)) / 25.0; size.x = 768.0; row = 656.0; dover = 1.0; } if (min(q.x, q.y) < 1.0 || q.x >= size.x - 1.0 || q.y >= size.y - 1.0) return vec4(0.0);
+    q += vec2(-0.5, row - 0.5); ivec2 i = ivec2(floor(q)); q = fract(q); vec4 t = mix(mix(texelFetch(Fine, i, 0), texelFetch(Fine, i + ivec2(1, 0), 0), q.x), mix(texelFetch(Fine, i + ivec2(0, 1), 0), texelFetch(Fine, i + ivec2(1, 1), 0), q.x), q.y);      // blended here, because some graphics chips round the steep places into steps
+    return vec4((t.r * 65280.0 + t.g * 255.0) / 16.0, (t.b - 0.5) * 500.0, t.a, dover);
+}
+float chalkcap(float shore) { return 1.5 + max(shore - 8.0, 0.0) * 6.0; }
+vec3 raw(vec2 p) {
+    vec4 m = texture2D(Texture, cell(p)), r = texture2D(Relief, (p / 40.0 + 0.5) / 512.0), f = close(p); float shore = (m.b - 0.5) * 2000.0, bump = (r.r * 65280.0 + r.g * 255.0) / 65535.0 - 0.5, h = (m.r * 65280.0 + m.g * 255.0) / 16.0 + bump * m.a * 480.0;
+    if (f.z > 0.0) { float s = abs(f.y) > 245.0 ? sign(f.y) * max(abs(f.y), abs(shore)) : f.y; shore = mix(shore, s, f.z) + (r.a - 0.5) * mix(260.0, f.w > 0.5 ? 40.0 : 8.0, f.z); h = mix(h, f.x + bump * 2.0, f.z); } else shore += (r.a - 0.5) * 260.0;
+    if (shore <= 0.0) return vec3(0.0, shore, 0.0); bool chalk = f.w > 0.5 && f.z > 0.5; float cap = chalk ? chalkcap(shore) : f.z > 0.5 ? 2.0 + shore * 0.5 : 2.0 + shore * cliff(p, shore);
+    return vec3(min(max(h, 1.0), cap + smoothstep(700.0, 950.0, shore) * 5000.0), shore, m.a > 0.01 && !(chalk && shore < 300.0) ? r.b + m.a * 0.5 - 0.05 + (PAC ? 0.14 : 0.0) : 0.0);
+}
+bool park(vec2 p, vec4 g) { vec2 q = (p - g.xy) / g.zw; q *= q; return dot(q, q) < 1.0; }
 vec3 land(vec2 p) { vec3 l = raw(p); if (l.z > 0.56 && (l.x > 3000.0 || texture2D(Cover, cell(p)).r > 0.4)) l.z = 0.0; return l; }
 // tree crowns: how far the leaves here stay below the top of the wood, 0 to 1, and a number for the tree
 vec2 crown(vec2 p) { vec2 q = p / 11.0, i = floor(q); float near = 9.0, id = 0.0; for (int k = 0; k < 4; k++) { vec2 c = i + vec2(mod(float(k), 2.0), floor(float(k) / 2.0)) - step(fract(q), vec2(0.5)); vec2 d = q - c - 0.5 - (vec2(h2(c), h2(c + 71.0)) - 0.5) * 0.5; float e = dot(d, d) * (1.1 + h2(c + 9.0)); if (e < near) { near = e; id = h2(c + 33.0); } } return vec2(min(near, 1.0), id); }
@@ -39,7 +53,7 @@ vec3 streets(vec2 p, float lum, float t, float grain, out float glow) {
         else if (f.x > lo.x + 0.12 && f.y < hi.y - 0.12 && !lane) c = yard * 0.62;
     }
     if (lane) { c = road(lum - 0.3 + grain); if (abs(e.x - 3.5) < 0.25 && fract(p.y / 9.0) < 0.5 && px < 0.8) c = road(7.0); }
-    if (r > 0.5 && length(f - vec2(0.55)) < max(0.12, px / 27.0)) glow = 1.0;
+    if (!CHAN && r > 0.5 && length(f - vec2(0.55)) < max(0.12, px / 27.0)) glow = 1.0;
     if (park) mean = grass(lum + 0.4); if (min(e.x, e.y) < px * 0.7 && px > 7.0) mean *= 0.90; return mix(c, mean, floor(far * 4.0 + 0.5) / 4.0);
 }
 // one paddy or vegetable plot. `f` runs over the plot in metres
@@ -99,7 +113,11 @@ vec3 ground(vec2 p, float t, float D, vec3 ray) {
         if (abs(x - 26.0) < max(0.8, px * 0.6) && y < 1370.0 && fract(p.y / 60.0) < max(0.03, px / 60.0)) glow = 1.0; p = Field.xy + a0;
     } else {
         vec2 bend = (vec2(vn(p / 900.0 + 40.0), vn(p / 900.0 + 90.0)) - 0.5) * 420.0, q = vec2(p.x * 0.94 + p.y * 0.34, -p.x * 0.34 + p.y * 0.94) + bend; float near = 0.5 - cover.r + broad * 0.2, high = l.x + broad * 500.0, steep = 1.0 - n.z;
+        if (CHAN && p.x > 80300.0 && p.x < 99500.0 && p.y < -14000.0 && p.y > -29900.0 && l.x > 42.0) near = max(near, 0.1);      // the houses of Dover keep to their valley
         if (near < 0.0 && PAC) c = mix(soil(lum + 1.1 + grain * 1.3), grass(lum + 0.2 + grain * 1.5), clamp((vn(p / 34.0) - 0.42) * 4.0, 0.0, 0.9));
+        else if (near < 0.0 && CHAN && p.x < 0.0 && p.y > 5000.0 && (GREEN(p))) {      // the parks of London: mown grass, gravel walks and trees
+            c = grass(lum + 0.7 + grain * 1.2 + (vn(p / 40.0) - 0.5) * 1.4); vec2 way = abs(fract(q / vec2(310.0, 260.0)) - 0.5) * vec2(310.0, 260.0); if (min(way.x, way.y) < max(2.2, px * 0.4) && px < 12.0) c = mix(c, vec3(0.70, 0.62, 0.48), 0.6);
+            if (t > 1500.0) { vec2 i = floor(p / 27.0), o = p / 27.0 - i - 0.5 - (vec2(h2(i + 81.0), h2(i + 91.0)) - 0.5) * 0.5; float d = length(o); if (h2(i + 81.0) > 0.72) { if (d < 0.22) c = wood(lum + 1.0 - (o.x - o.y) * 6.0); else if (d < 0.34 && o.x - o.y > 0.0) c *= 0.7; } } }
         else if (near < 0.0) { c = streets(p, lum - 0.1, t, grain, glow); }
         else if (cover.g > 0.05) { c = high > 2700.0 ? mix(soil(lum + 1.4 + grain * 1.6), road(lum + 1.4 + grain * 1.6), 0.6) : grass(lum - 0.4 + broad * 2.0 + grain * 1.6 + (vn(p / 60.0) - 0.5) * 1.8 * vis(60.0)); if (steep > 0.17 + broad * 0.12) c = mix(soil(lum + 1.0 + grain), road(lum + 0.6 + grain + sin(l.x * 0.35 + broad * 30.0) * 1.2 * vis(9.0)), 0.5); }
         else if (PAC) {                                                  // kunai grass, and coconut palms in rows near the coast
@@ -113,7 +131,18 @@ vec3 ground(vec2 p, float t, float D, vec3 ray) {
             if (px < 1.8) { vec2 k1 = vec2(crown(p + vec2(1.6, 0.0)).x, crown(p + vec2(0.0, 1.6)).x); leaf += clamp(dot(k1 - k.x, vec2(-0.387, 0.560)) * -7.0, -2.4, 2.4) * -1.0; }
             float v = lum + 0.3 + leaf - k.x * 2.6 + broad * 1.2; c = k.y < 0.55 ? wood(v) : k.y < 0.85 ? beet(v - 0.6) : grass(v - 0.7); if (px < 9.0 && raw(p + vec2(-22.0, 30.0)).z < 0.56) c *= 1.12; }
         else if (px < 9.0 && l.z > 0.40 && raw(p + vec2(-16.0, 23.0)).z > 0.56 && cover.r < 0.4) c *= 0.68;       // the shadow at the edge of a wood
-        if (CHAN && l.x > 9.0 && l.y < 46.0 && chalky(p) > 0.3) c = mix(vec3(0.93, 0.92, 0.86), vec3(0.66, 0.68, 0.70), clamp(0.18 + grain * 0.35 + sin(l.x * 0.9 + broad * 40.0) * 0.12 * vis(3.0) - (n.x * -0.387 + n.y * 0.56) * 0.5, 0.0, 1.0));      // chalk
+        // chalk: flutes and gullies, thin lines of flint, grass on the ledges, weed and fallen blocks at the foot; short turf along the edge
+        vec4 f = close(p); bool dover = f.w > 0.5 && f.z > 0.5; float cap = dover ? chalkcap(l.y) : 2.0 + l.y * cliff(p, l.y), wall = CHAN && l.y < 80.0 && (dover ? f.x > 9.0 : chalky(p) > 0.3) ? cap - l.x : 9.0;
+        if (dover && l.y < 260.0 && near > 0.0 && l.x > 12.0) c = mix(grass(lum + 0.8 + grain * 1.2 + (vn(p / 26.0) - 0.5) * 1.4), c, smoothstep(150.0, 260.0, l.y + broad * 90.0));
+        if (dover && wall > 1.0 && l.x > 14.0 && abs(l.y - 46.0 - broad * 30.0) < max(0.9, px * 0.4) && px < 4.0) c = mix(c, vec3(0.80, 0.78, 0.68), 0.7);
+        if (wall < 1.0 && l.x > 2.5) {
+            float z = l.x, s = p.x * 0.8 + p.y * 0.6, low = 1.0 - smoothstep(1.0, 5.0 + 22.0 * vn(vec2(s / 31.0, 4.0)), z + (vn(p / 1.7) - 0.5) * 4.0 * vis(1.7));      // `s` runs along the coast
+            float face = 0.60 + dot(n.xy, vec2(-0.387, 0.560)) * 0.5 + (vn(vec2(s / 8.0, z / 40.0)) - 0.5) * 0.34 * vis(8.0) + (vn(vec2(s / 27.0 + z / 160.0, z / 80.0)) - 0.5) * 0.80 + (vn(vec2(s / 110.0, 7.0)) - 0.5) * 0.45 + (vn(vec2(s / 160.0, z / 3.1)) - 0.5) * 0.20 * vis(3.1) + (vn(vec2(s / 2.1, z / 1.3)) - 0.5) * 0.22 * vis(1.3) + D * 0.07;
+            c = mix(vec3(0.60, 0.61, 0.61), vec3(0.975, 0.965, 0.905), clamp(floor(face * 12.0 + 0.5) / 12.0, 0.0, 1.0)); float bed = abs(fract((z + vn(vec2(s / 90.0, 2.0)) * 5.0) / 5.2) - 0.5) * 5.2; if (bed < max(0.22, px * 0.35)) c = mix(c, vec3(0.46, 0.48, 0.52), 0.42 * vis(2.6) * smoothstep(0.30, 0.55, vn(vec2(s / 6.0, floor(z / 5.2) * 9.0))));
+            float moss = vn(vec2(s / 19.0, z / 6.0)) * 0.55 + vn(vec2(s / 5.0, z / 2.6 + 40.0)) * 0.45 + D * 0.05; if (moss > 0.76) c = mix(c, grass(lum + 1.8 + grain), 0.45); float slump = vn(vec2(s / 230.0, 12.0)) * 1.3 - 0.55 + (vn(vec2(s / 24.0, z / 14.0)) - 0.5) * 0.5 - z / 130.0; if (slump > 0.12) c = mix(c, mix(grass(lum + 1.0 + grain * 1.4), vec3(0.72, 0.70, 0.60), step(0.62, vn(vec2(s / 7.0, z / 5.0)))), 0.85); c = mix(c, vec3(0.80, 0.78, 0.71) * (0.88 + 0.2 * vn(p / 2.6)), low * 0.7); if (z < 5.0) c = mix(c, vec3(0.40, 0.45, 0.37), 0.55);
+        } else if (dover && l.y < 16.0 && l.x < 5.0) c = mix(road(lum + 1.8 + grain * 1.4), vec3(0.88, 0.87, 0.80), step(0.72, h2(floor(p / 1.9))) * vis(1.9));       // shingle and lumps of chalk
+
+        else if (f.z > 0.5 && !dover) { if (p.x < -22000.0 || GREEN(p)) { if (l.y < 3.0) c = grass(lum - 0.4 + grain); } else if (l.y < 14.0) c = l.y < 4.0 ? soil(lum + 1.0 + grain) : road(lum + 1.6 + grain * 0.8); }      // mud and an embankment along the Thames
         else if (l.y < 60.0 && l.x < 16.0) c = l.y < 13.0 + 5.0 * sin(Fwd.w * 0.6 + vn(p / 34.0) * 6.0) ? soil(lum + 2.2 + grain * 0.6) : wheat(lum + 2.2 + grain * 1.1 + (vn(p / 5.0) - 0.5) * 1.2 * vis(5.0));
         float ring = length(p - vec2(3900.0, 900.0)); if (RANGE && ring < 460.0) { c = ring < 300.0 ? soil(lum + 1.6 + grain * 1.6 + broad) : grass(lum + grain * 1.3); float wide = max(2.0, px * 0.7); if (abs(ring - 40.0) < wide || abs(ring - 120.0) < wide || abs(ring - 220.0) < wide) c = vec3(0.88, 0.86, 0.78); vec2 pit = floor(p / 23.0), o = p / 23.0 - pit - 0.5; if (ring < 280.0 && h2(pit) > 0.8 && length(o) < 0.24) c = soil(lum + (o.x - o.y) * 11.0); }
     }

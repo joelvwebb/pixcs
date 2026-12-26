@@ -77,7 +77,7 @@ def draw(c):
     p.box(279, 288, 82, 74, BLACK, 2.5, r=5, drop=2); p.box(304, 285.4, 32, 5.6, PANEL, 2.4, r=1, drop=.6); p.disc(320, 326, 36, BLACK, 3.6, 1.2); p.disc(320, 326, 34, BLACK, 1.6, -.8); w = p.win(285, 291, 355, 361); d = np.hypot(sx[w]-320, sy[w]-326); p.lay(w, (32.6-d)*S, np.array([176, 62, 30])*(1-np.clip(d/32.6, 0, 1)**2*.34)[..., None]+speck[w][..., None]*10); p.lay(w, ((np.hypot(sx[w]-309, sy[w]-309) < 13) & (d < 31))*.10, (255, 220, 190))
     for a, b, t in ((284.5, 294, .4), (355.5, 294, -.8), (284.5, 356, 2), (355.5, 356, .9)): p.knob(a, b, 3, t, PALE)
     p.box(129, 291.5, 147, 66, BLACK, 3, r=3, drop=1.6)                                     # armament and switches
-    c.flips('M V Z X - T C F O ; N K J L . F2 F1'.split(), 131, 293.4, 4, 36, 12.2, frame=False); c.key(',', 0, 0, 0, 0)
+    c.flips('F6 V Z X - T C F O ; N K J L . F2 F1'.split(), 131, 293.4, 4, 36, 12.2, frame=False); c.key(',', 0, 0, 0, 0)
     p.box(203, 343.9, 71, 11.8, RED, 2.4, r=1.5, drop=.8); p.text('DROP ALL', 238.5, 348, (250, 226, 200)); c.key('Backspace', 203, 343.9, 71, 11.8); [p.poly([(205+i*4, 345), (207+i*4, 345), (205+i*4, 354.6), (203.4+i*4, 354.6)], YELLOW, 4.6) for i in range(3)]; [p.poly([(262+i*4, 345), (264+i*4, 345), (262+i*4, 354.6), (260.4+i*4, 354.6)], YELLOW, 4.6) for i in range(3)]
     c.arms(366, 300, 4, 60, 9, 'ARMAMENT'); c.turn('9', 446, 312, 6, ('1', '2', 'ALL'), 'BOMBS'); c.drum('rounds', 484, 296, 3, 'ROUNDS'); c.stations(464, 312, 5, 42); c.lamps(('LOCK', 'RANGE', 'FUEL', 'HIT', 'GEAR', 'BURN', 'BRAKE'), 366, 344, 7, 19.4, 8.4)
     c.fixed(GREY, 3.4)

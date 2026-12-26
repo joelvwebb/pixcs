@@ -3,7 +3,7 @@ import json, math, os, sys, wave
 from multiprocessing import Pool
 import numpy as np
 from PIL import Image, ImageDraw
-import hornet, jets, f18, f104, red, ground, fleet, support, early, pacific, channel, cabs
+import hornet, jets, f18, f104, red, ground, fleet, support, early, pacific, channel, london, cities, bombers, cabs
 import pit
 from render import R
 import font
@@ -36,7 +36,7 @@ def picture(a):
 def tone(name, secs, f):
     t = np.arange(int(22050*secs))/22050; w = wave.open(OUT+name, 'wb'); w.setnchannels(1); w.setsampwidth(2); w.setframerate(22050); w.writeframes((f(t)*9000).astype('<i2').tobytes()); w.close()
 if __name__ == '__main__':
-    m = {k: faces(f()) for k, f in (MODELS | ground.MODELS | f18.MODELS | f104.MODELS | red.MODELS | fleet.MODELS | support.MODELS | early.MODELS | pacific.MODELS | channel.MODELS).items()}; used = {f['m'] for v in m.values() for f in v}
+    m = {k: faces(f()) for k, f in bombers.fitted(MODELS | ground.MODELS | f18.MODELS | f104.MODELS | red.MODELS | fleet.MODELS | support.MODELS | early.MODELS | pacific.MODELS | channel.MODELS | london.MODELS | cities.MODELS | bombers.MODELS).items()}; used = {f['m'] for v in m.values() for f in v}
     json.dump(dict(ramps={k: np.round(R[k]).astype(int).tolist() for k in sorted(used)}, models=m), open(OUT+'models.json', 'w'), separators=(',', ':'))
     font.sheet(OUT); pics = dict(cockpit=hornet.draw, pilot=pit.pilot, **{'cab_'+n: None for n in cabs.SKIN}); want = [a for a in sys.argv[1:] if a != 'models'] if sys.argv[1:] else pics
     with Pool(3) as p: new = dict(d for d in p.map(picture, [(k, pics[k]) for k in want], 1) if d)

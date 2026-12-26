@@ -7,7 +7,7 @@ from red import stripes, TEAL, DARK, G, Y, R
 from cabs import Cab, posts, arch, drum, alarm, a6, NIGHT, CHAR, STEEL, SILVER, GREENISH, CREAM, REDDISH, MIST, WEST, EAST
 ASH = ramp('2a2e33', '585f66', '848c92', 'b6bcc0'); SEA = ramp('26302f', '4c5b58', '728580', 'a2b2aa'); SLATE = ramp('222831', '465160', '6d7b8c', '9dabb8'); IRON = ramp('16181b', '2e3236', '484e53', '737a80'); SOVIET = ramp('242a2f', '4b555c', '6e7a82', '9ba7ac')
 GLOW = ramp('0c2014', '1c4028', '2f6a42', '54a06a'); DIM = ramp('140e08', '2c2016', '4a3828', '745c44')
-GUN = ['M', 'Z', 'X', 'V', '-', 'T']; FLY = ['N', 'K', 'J']; CARE = ['L', ';', '.', 'F2', 'F1']
+GUN = ['F6', 'Z', 'X', 'V', '-', 'T']; FLY = ['N', 'K', 'J']; CARE = ['L', ';', '.', 'F2', 'F1']
 SPEED = (0, 1, 2, 3, 4, 5, 6, 7, 8)
 def none(c, *keys): [c.key(k, 0, 0, 0, 0) for k in keys]
 def plate(p, x, y, w, h, word='', rp=NIGHT, v=2.8): p.box(x, y, w, h, rp, v, r=2.4, drop=1.4); [p.screw(x+a, y+b, .9) for a in (3, w-3) for b in (3, h-3)]; word and p.text(word, x+w/2, y+1.6)
@@ -49,7 +49,7 @@ def a1(c):
     c.clock(361, 234, 12); c.dial('cht', 361, 267, 13, (0, 1, 2, 3), 'CYL', [(.4, .8, G), (.86, 1, R)], 4); c.dial('oilt', 398, 267, 13, (0, 25, 50, 75, 100), 'OIL', [(.5, .85, G), (.95, 1, R)], 1); c.dial('oil', 432, 236, 11.4, (0, 50, 100, 150), 'OIL PSI', [(.3, .6, G)]); c.dial('lb', 432, 266, 12.4, (0, 5, 10, 15, 20, 25), 'FUEL', [(0, .14, R)], 1); c.dial('hyd', 464, 236, 11.4, (0, 1, 2, 3), 'HYD', [(.4, .9, G)]); c.dial('load', 464, 266, 12, (0, 50, 100), 'LOAD'); c.strobe(494, 240, 11)
     # the armament board low in the middle, with its big yellow selector
     plate(p, 226, 301, 188, 58, '', IRON, 3); p.text('ARMAMENT', 320, 302.6); c.arms(230, 311, 4, 54, 8.6, '', False); p.disc(318, 325, 10.4, PANEL, 2.4, .4, 1); c.turn('9', 318, 325, 8, ('1', '2', 'ALL')); p.disc(318, 325, 8, YELLOW, 4.4, 1.4); p.text('OUTER STATIONS', 318, 338); c.flips(GUN, 343, 309, 3, 23, 10, frame=False); c.stations(346, 335, 7, 62); [p.box(286+i*9, 347, 6, 9, RED, 3.4, r=1, drop=.6) for i in range(5)]
-    c.flips(FLY+CARE+['C', 'F'], 140, 300, 4, 20.6, 9.6); [p.toggle(188+i*9, 325, .9, i > 0) for i in range(4)]; none(c, ',', 'O'); c.key('Enter', 0, 0, 0, 0); c.lamps(('FUEL', 'HIT', 'GEAR', 'BRAKE'), 140, 336, 2, 20, 8, NIGHT); c.quad(200, 334, 20, ('P', 'M', 'T')); stripes(p, 424, 290, 12, 20); c.lift(498, 288); alarm(c, 424, 290, 48, 22, ('SALVO',)); c.turn('Y', 440, 338, 6, ('T', 'B', 'K'), 'STATION'); p.box(464, 322, 22, 36, YELLOW, 3.6, r=6, drop=2); p.text('CANOPY', 475, 338, (30, 30, 34))
+    c.flips(FLY+CARE+['C', 'F'], 140, 300, 4, 20.6, 9.6); [p.toggle(188+i*9, 325, .9, i > 0) for i in range(4)]; none(c, ',', 'O'); c.key('Enter', 0, 0, 0, 0); c.lamps(('FUEL', 'HIT', 'GEAR', 'BRAKE'), 140, 336, 2, 20, 8, NIGHT); c.quad(200, 334, 20, ('P', 'F6', 'T')); stripes(p, 424, 290, 12, 20); c.lift(498, 288); alarm(c, 424, 290, 48, 22, ('SALVO',)); c.turn('Y', 440, 338, 6, ('T', 'B', 'K'), 'STATION'); p.box(464, 322, 22, 36, YELLOW, 3.6, r=6, drop=2); p.text('CANOPY', 475, 338, (30, 30, 34))
 
 def f4c(c):
     """The first Air Force Phantom: black, the scope high in the panel straight under a small fixed sight, no gun and no counter for one."""

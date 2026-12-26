@@ -42,7 +42,7 @@ Description: Pixel-art combat flight simulator, alone or with others
   * A complete flight manual, in the menu and in the air
   * PixCS Companion, an app with your switches and map on a phone or tablet
  .
- This version has fifty-three aircraft, from the Spitfire and the Bf 109 to
+ This version has fifty-four aircraft, from the Spitfire and the Bf 109 to
  the F/A-18C Hornet and the Su-33, and six campaigns: Battle of Britain 1940,
  Solomons 1943, Normandy 1944, Vietnam 1966 and 1972, and Taiwan Strait 1998. It plays offline unless
  you join a server.

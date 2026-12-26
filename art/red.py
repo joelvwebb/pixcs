@@ -108,7 +108,7 @@ def pitj11(c):
         k = np.abs((sy-52)+(1-((sx-320)/92)**2)*15); p.zone((k < 3.4)*(ax < 95), BLACK, 4.2-(k > 2)*1.6)
         p.box(258, 204, 124, 24, BLACK, 3.6, r=3, drop=2); [p.screw(276+i*88, 216, 1.4) for i in (0, 1)]; p.knob(267, 216, 4, -.6); p.knob(373, 216, 4, .9); p.text('BRIGHT', 267, 223.6); p.text('NIGHT', 373, 223.6)
         # weapon switches, and the display with the outline of the aircraft
-        p.box(144, 233, 98, 30, DARK, 2.6, r=2, drop=1); c.flips(['M', 'Z', 'V', 'X'], 147, 235.5, 2, 25, 12.6, frame=False); stripes(p, 199, 235.5, 40, 25); p.box(202, 239, 34, 18, RED, 2, r=1.5, drop=.8); p.text('DROP', 219, 243.4, (250, 226, 200)); p.text('ALL', 219, 249.4, (250, 226, 200))
+        p.box(144, 233, 98, 30, DARK, 2.6, r=2, drop=1); c.flips(['F6', 'Z', 'V', 'X'], 147, 235.5, 2, 25, 12.6, frame=False); stripes(p, 199, 235.5, 40, 25); p.box(202, 239, 34, 18, RED, 2, r=1.5, drop=.8); p.text('DROP', 219, 243.4, (250, 226, 200)); p.text('ALL', 219, 249.4, (250, 226, 200))
         p.box(260, 230.5, 120, 32.5, BLACK, 3.6, r=2.4, drop=1.4); c.arms(264, 235.4, 4, 40, 6.6, '', False); c.turn('9', 326, 248, 5, ('1', '2', 'ALL')); c.stations(346, 236, 6, 28, ''); c.drum('rounds', 360, 249, 3)
         # dials
         p.dial(152, 281, 13, (0, 10, 20, 30), 4, 'AOA', [(.75, 1, R)]); p.dial(184, 281, 13, (0, 4, 8, 12, 16), 3, 'KM/H'); p.dial(152, 312, 13, range(10), 1, 'KM', whole=True); p.dial(184, 312, 13, (12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11), 1, whole=True); p.dial(152, 342, 11, (-2, 0, 2, 4, 6, 8), 1, 'G', [(.95, 1, R)]); p.dial(184, 342, 11, (0, 1, 2, 3), 4, 'MACH', [(.8, 1, R)])
@@ -162,7 +162,7 @@ def pit21(c):
         c.quad(145, 246, 48, ('AB', 'MAX', 'IDLE'))
         # switches, weapons, map and lamps
         p.box(126, 311.8, 174, 47.4, BLACK, 3, r=3, drop=1.4)
-        c.flips('M V Z X - T C F O ; N K J L . F2 F1'.split(), 133, 313.4, 5, 33, 10.8, frame=False); c.key(',', 0, 0, 0, 0)
+        c.flips('F6 V Z X - T C F O ; N K J L . F2 F1'.split(), 133, 313.4, 5, 33, 10.8, frame=False); c.key(',', 0, 0, 0, 0)
         p.box(230, 347, 67, 10.6, RED, 2.4, r=1.5, drop=.8); p.text('DROP ALL', 263, 350.6, (250, 226, 200)); c.key('Backspace', 230, 347, 67, 10.6); [p.poly([(a+i*4, 348), (a+2+i*4, 348), (a+i*4, 356.6), (a-1.6+i*4, 356.6)], YELLOW, 4.6) for a in (232, 285) for i in range(3)]
         c.arms(340, 320, 4, 62, 9, 'WEAPONS'); p.box(408, 312, 122, 47, BLACK, 3, r=2, drop=1.2); c.turn('9', 430, 330, 6.6, ('1', '2', 'ALL'), 'BOMBS'); c.drum('rounds', 466, 318, 3, 'ROUNDS'); c.stations(452, 338, 4, 34); [p.toggle(500+i%2*14, 322+i//2*13, 1.2, i%3>0) for i in range(6)]
         p.zone(((ax < 1.7) & (sy > 305) & (sy < 430))*1., PALE, 6.6)                                    # the white line that shows where the stick is centred

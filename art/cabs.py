@@ -8,7 +8,7 @@ from red import dressed, stripes, TEAL, DARK, MINT, G, Y, R
 MID = ramp('25282c', '4a4f55', '71777c', 'a4aaab'); STEEL = ramp('1d242b', '3c4852', '5e6f7a', '92a3a8'); NIGHT = ramp('0c0d11', '191b20', '2a2d33', '484d55')
 BLUE = ramp('163a4c', '31708c', '5597b4', '9ccbdc'); MIST = ramp('3a4144', '767f81', 'a4abaa', 'd2d6d2'); CHAR = ramp('17191d', '2f3237', '50545a', '868b8f'); SILVER = ramp('30353a', '666c72', '969ca0', 'cbcfce'); GREENISH = ramp('283230', '505d5a', '788682', 'a8b4ae'); CREAM = ramp('4a4c4c', '94958f', 'c4c3b8', 'ebe8da'); REDDISH = ramp('1c0608', '42101a', '7a2226', 'a84a44'); DUSK = ramp('0e1228', '1c2346', '35406e', '5c6a9c')
 WEST = ('THROTTLE', 'FLAPS', 'TRIM', 'FUEL', 'RADIO 1', 'LIGHTS', 'OXYGEN', 'AIR COND', 'ELEC', 'ANTI ICE', 'IFF', 'TACAN', 'ENGINES', 'CANOPY'); EAST = ('THROTTLE', 'FUEL', 'RADIO', 'BATTERY', 'DAMPERS', 'APU', 'SENSORS', 'AIR COND', 'LIGHTS', 'OXYGEN', 'ANTI ICE', 'IFF', 'HEATING', 'PARACHUTE')
-ALL = 'M Z X V - T C F 0 ; O R N K J , U L . F2 F1'.split(); OLD = [k for k in ALL if k not in ('0', 'R', 'U')]      # the simple ones have no jammer, no screens and nothing to clear from the sight
+ALL = 'F6 Z X V - T C F 0 ; O R N K J , U L . F2 F1'.split(); OLD = [k for k in ALL if k not in ('0', 'R', 'U')]      # the simple ones have no jammer, no screens and nothing to clear from the sight
 class Cab:
     def __init__(s, p): s.p, s.parts, s.keys = p, [], []
     def note(me, k, x, y, **a): me.parts.append(dict(k=k, x=round(x, 2), y=round(y, 2), **a))
@@ -101,7 +101,7 @@ class Cab:
     def tape(s, what, x, y, w, h, lo, hi, title=''):
         s.p.box(x-6, y-7, w+9, h+12, BLACK, 3.2, r=1.6, drop=1); s.p.box(x, y, w, h, BLACK, .2); [s.p.line(x-(2.6 if i % 2 == 0 else 1.6), y+h-i*h/8, x-.6, y+h-i*h/8, .4, pit.INK) for i in range(9)]; s.p.text(title, x+w/2-1.5, y-5.4); s.note('tape', x, y, w=w, h=h, s=what, lo=lo, hi=hi)
     def rows(s, x, y, n, w=50): s.p.box(x-w/2-2, y-2, w+4, n*6.4+3.4, BLACK, 3, r=1.6, drop=1); s.p.box(x-w/2, y-.6, w, n*6.4+.6, BLACK, .15); s.note('rows', x, y, n=n, w=w)
-    def lift(s, x, y): s.p.box(x-9, y-14, 18, 44, BLACK, 3, r=2, drop=1); stripes(s.p, x-7, y-12, 14, 6); s.p.box(x-2.2, y-3, 4.4, 26, BLACK, .3); s.p.text('HOOK', x, y+25); s.note('hook', x, y); s.key('H', x-9, y-14, 18, 44)
+    def lift(s, x, y, word='HOOK', key='H'): s.p.box(x-9, y-14, 18, 44, BLACK, 3, r=2, drop=1); stripes(s.p, x-7, y-12, 14, 6); s.p.box(x-2.2, y-3, 4.4, 26, BLACK, .3); s.p.text(word, x, y+25); s.note('hook', x, y, s=key); s.key(key, x-9, y-14, 18, 44)
     def shell(s, panel, shield, top, wide, words, wall=None, bow=None, lum=3.2):
         """Canopy, side walls, glare shield and the bare panel. `top` is where the shield begins, `wide` half its width."""
         p = s.p; ax = np.abs(sx-320)
@@ -263,7 +263,9 @@ def a7(c):
     for k, x, y, l, t, a in (('rpm', 444, 238, (0, 20, 40, 60, 80, 100), 'RPM', [(.95, 1, R)]), ('egt', 471, 238, (2, 4, 6, 8, 10), 'TOT', [(.85, 1, R)]), ('ff', 444, 265, (0, 20, 40, 60), 'FF', ()), ('oil', 471, 265, (0, 20, 40, 60, 80, 100), 'OIL', [(.3, .8, G)]), ('hyd', 498, 265, (0, 1, 2, 3), 'HYD', [(.4, .9, G)])): c.dial(k, x, y, 10.6, l, t, a, 1)
     c.dial('lb', 498, 238, 11.4, (0, 4, 8, 12), 'FUEL', [(0, .14, R)], 1, win=1); p.box(432, 281, 82, 20, BLACK, 3, r=2, drop=1); [p.toggle(440+i*13, 292, .9, i % 3 > 0) for i in range(6)]; c.arms(434, 316, 4, 42, 8.8, 'ARMAMENT'); c.turn('9', 496, 320, 5.6, ('1', '2', 'ALL')); c.drum('rounds', 496, 333, 4, 'ROUNDS'); c.stations(480, 348, 6, 32, '')
 SKIN = dict(f16=(f16, CHAR, (226, 222, 206)), f14=(f14, NIGHT, (226, 222, 206)), f15=(f15, GREENISH, (232, 230, 216)), mig29=(mig29, MIST, (226, 232, 228)), jf17=(jf17, NIGHT, (210, 226, 214)), su33=(su33, BLUE, (226, 236, 232)), f4=(f4, SILVER, (226, 222, 206)), a4=(a4, SILVER, (232, 230, 216)), mig19=(mig19, STEEL, (232, 234, 224)), a6=(a6, CHAR, (226, 222, 206)), mig23=(mig23, TEAL, (232, 236, 230)), mig31=(mig31, TEAL, (232, 236, 230)), a7=(a7, CHAR, (226, 222, 206)))
-import period, warbirds, channelpits, f104, red; SKIN |= period.SKIN | warbirds.SKIN | channelpits.SKIN; SKIN |= dict(f104g=(f104.draw, pit.SIDE, pit.INK), j11=(red.pitj11, DARK, MINT), mig21=(red.pit21, TEAL, (236, 236, 226)))      # the first three beside the Hornet, whose rows in sim::AIR come before the F-16
+import period, warbirds, channelpits, f104, red; SKIN |= period.SKIN | warbirds.SKIN | channelpits.SKIN; SKIN['b25'] = SKIN.pop('b25'); SKIN |= dict(f104g=(f104.draw, pit.SIDE, pit.INK), j11=(red.pitj11, DARK, MINT), mig21=(red.pit21, TEAL, (236, 236, 226)))      # the first three beside the Hornet, whose rows in sim::AIR come before the F-16
 def make(name):
     """Draws one cockpit; gives the picture and what moves in it. Those that show no throttle on the panel get one on the left wall."""
+    new = name in ('j11', 'f16', 'f14', 'f15', 'mig29', 'jf17', 'su33', 'mig31'); bare = name in ('f4c', 'a6', 'a6a', 'mig21pf')      # what sim.rs `modes` says, and those without a gun
+    pit.SWITCH['Z'], pit.SWITCH['X'] = (('AIR', 'AIR'), ('GND', 'GROUND')) if new else (('MSL', 'MISSILE') if bare else ('GUN', 'GUNS'), ('BOMB', 'BOMBS'))
     draw, side, ink = SKIN[name]; keep = []; im = dressed(side, ink, lambda p: (keep.append(Cab(p)), draw(keep[0]), any(q['k'] == 'quad' for q in keep[0].parts) or keep[0].quad(62, 262, 46, ('AB', 'MIL', 'IDLE') if name not in ('a4', 'a6', 'a6a', 'a7') else ('MIL', 'IDLE')))); return im, dict(parts=keep[0].parts, keys=keep[0].keys)

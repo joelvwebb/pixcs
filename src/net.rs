@@ -39,14 +39,14 @@ pub fn clean(s: &str, most: usize) -> String { s.chars().filter(|c| c.is_ascii_g
 pub fn secret() -> String { use std::hash::{BuildHasher, Hasher}; (0..2).map(|_| format!("{:016x}", std::collections::hash_map::RandomState::new().build_hasher().finish())).collect() }
 pub fn row(i: usize, j: &Jet) -> Row {
     let (p, v, f, u) = (three(j.pos, 100.), three(j.vel, 100.), three(j.f, 1000.), three(j.u, 1000.)); let mut a = [0.; 12]; for (k, x) in [p, v, f, u].concat().into_iter().enumerate() { a[k] = x }
-    let flags = [j.enemy, j.probe, j.raid, j.ground, j.gear, j.gun, j.jam, j.guest].iter().enumerate().map(|(k, on)| (*on as u16) << k).sum::<u16>() | (j.big.map_or(0, |k| k as u16 + 1) << 8); (i, a, cut(j.spool, 100.), cut(j.hp, 10.), flags, j.boss, j.lead.unwrap_or(0), j.kind)
+    let flags = [j.enemy, j.probe, j.raid, j.ground, j.gear, j.gun, j.jam, j.guest].iter().enumerate().map(|(k, on)| (*on as u16) << k).sum::<u16>() | (j.big.map_or(0, |k| k as u16 + 1) << 8) | (((j.bay > 0.) as u16) << 15); (i, a, cut(j.spool, 100.), cut(j.hp, 10.), flags, j.boss, j.lead.unwrap_or(0), j.kind)
 }
 /// Numbers from the other side that make a real aircraft somewhere near the map.
-pub fn sound(r: &Row) -> bool { r.7 < AIR.len() && (r.4 >> 8) as usize <= crate::haul::BIGS.len() && r.1.iter().all(|v| v.is_finite()) && vec(&r.1, 0).length() < 6e5 && vec(&r.1, 1).length() < 1500. && (vec(&r.1, 2).length() - 1.).abs() < 0.1 && (vec(&r.1, 3).length() - 1.).abs() < 0.1 && vec(&r.1, 2).dot(vec(&r.1, 3)).abs() < 0.1 && (0. ..=2.).contains(&r.2) && r.3.abs() <= 1000. }
+pub fn sound(r: &Row) -> bool { r.7 < AIR.len() && (r.4 >> 8 & 127) as usize <= crate::haul::BIGS.len() && r.1.iter().all(|v| v.is_finite()) && vec(&r.1, 0).length() < 6e5 && vec(&r.1, 1).length() < 1500. && (vec(&r.1, 2).length() - 1.).abs() < 0.1 && (vec(&r.1, 3).length() - 1.).abs() < 0.1 && vec(&r.1, 2).dot(vec(&r.1, 3)).abs() < 0.1 && (0. ..=2.).contains(&r.2) && r.3.abs() <= 1000. }
 /// Take over what a report says. An aircraft that was already there slides to its new place.
 pub fn heed(j: &mut Jet, r: &Row) {
     let (p, f, u) = (vec(&r.1, 0), vec(&r.1, 2), vec(&r.1, 3)); let on = |k: u16| r.4 >> k & 1 == 1; if j.dead || j.pos.distance(p) > 400. { (j.pos, j.slip, j.f, j.u) = (p, Vec3::ZERO, f, u); j.r = f.cross(u) } else { j.slip = p - j.pos }
-    (j.vel, j.to, j.spool, j.power, j.hp, j.dead) = (vec(&r.1, 1), [f, u], r.2, r.2, r.3, false); (j.ground, j.gear, j.gun, j.jam) = (on(3), on(4), on(5), on(6)); if j.gear != (j.gear_at > 0.5) { j.gear_at = j.gear as u8 as f32 }
+    (j.vel, j.to, j.spool, j.power, j.hp, j.dead) = (vec(&r.1, 1), [f, u], r.2, r.2, r.3, false); (j.ground, j.gear, j.gun, j.jam) = (on(3), on(4), on(5), on(6)); j.bay = if on(15) { f32::INFINITY } else { 0. }; if j.gear != (j.gear_at > 0.5) { j.gear_at = j.gear as u8 as f32 }
 }
 /// Everything that flies, in a server's fight. Wingmen still waiting on the ground are left out.
 pub fn air(f: &mut Fight) -> Down {
@@ -106,7 +106,7 @@ impl Client {
     fn fill_air(&self, f: &mut Fight, m: &Down) {
         let Down::Air { t, n, jets, missiles, bombs, .. } = m else { return }; let n = (*n).clamp(CREW + 1, 5000); if f.jets.len() > n { f.jets.truncate(n); (f.lock, f.orders) = (None, vec![]) } while f.jets.len() < n { let mut j = Jet::new(Vec3::ZERO, 0., 200., false); (j.dead, j.gone) = (true, true); f.jets.push(j) }
         let off = t - f.t; if off.abs() > 0.5 { f.t = *t; for d in &mut f.decks { d.sail(*t); d.sail(*t) } } else { f.t += off * 0.1 }       // a clock that is only a little off is eased along, so that decks do not jerk
-        let mut seen = vec![false; n]; seen[0] = true; for r in jets { if r.0 == self.row || r.0 == 0 || r.0 >= n || !sound(r) { continue } let k = r.0; seen[k] = true; let j = &mut f.jets[k]; let on = |b: u16| r.4 >> b & 1 == 1; heed(j, r); j.big = ((r.4 >> 8) as usize).checked_sub(1); (j.enemy, j.kind, j.probe, j.raid, j.guest, j.gone, j.rounds) = (on(0), r.7, on(1), on(2), on(7), false, 500.); (j.boss, j.lead) = (0, (self.row > 0 && r.5 == self.row && r.6 > 0).then_some(r.6)) }
+        let mut seen = vec![false; n]; seen[0] = true; for r in jets { if r.0 == self.row || r.0 == 0 || r.0 >= n || !sound(r) { continue } let k = r.0; seen[k] = true; let j = &mut f.jets[k]; let on = |b: u16| r.4 >> b & 1 == 1; heed(j, r); j.big = ((r.4 >> 8 & 127) as usize).checked_sub(1); (j.enemy, j.kind, j.probe, j.raid, j.guest, j.gone, j.rounds) = (on(0), r.7, on(1), on(2), on(7), false, 500.); (j.boss, j.lead) = (0, (self.row > 0 && r.5 == self.row && r.6 > 0).then_some(r.6)) }
         for (k, j) in f.jets.iter_mut().enumerate() { if !seen[k] && !j.dead { (j.dead, j.gone) = (true, true) } }
         let real = |a: &[f32; 6]| a.iter().all(|v| v.is_finite()); let jet = |t: &Option<usize>| t.map(|t| self.swap(t)).filter(|t| *t < n); let spot = |m: &Option<usize>| m.filter(|m| *m < f.targets.len());
         let v: Vec<Missile> = missiles.iter().filter(|m| real(&m.1)).map(|m| Missile { arm: m.0, pos: vec(&m.1, 0), vel: vec(&m.1, 1), target: jet(&m.2), mark: spot(&m.3), t: m.4, enemy: m.5, radar: m.6, by: m.7.map(|b| self.swap(b)), from: 0 }).collect();

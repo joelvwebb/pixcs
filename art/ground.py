@@ -74,6 +74,13 @@ def hangar():
 def shelter():
     """A hardened shelter for one fighter, earth-coloured, with its doors open."""
     m = Model(); a = [math.pi*i/10 for i in range(11)]; q = lambda x, t, k=1: (x, 11*k*math.cos(t), 8.5*k*math.sin(t)**.8); [m.poly([q(-13, t), q(13, t), q(13, u), q(-13, u)], 'olive', 'camo') for t, u in zip(a, a[1:])]; m.poly([q(13, t) for t in a[::2]], 'conc', 'conc'); [m.poly([q(-13, a[i]), q(-13, a[i+1]), q(-13, a[i+1], .8), q(-13, a[i], .8)], 'conc', 'conc') for i in range(10)]; m.poly([q(-12.6, t, .81) for t in a[::2]], 'black'); [m.box((-14, s*13-2.6, 0), (-13.2, s*13+2.6, 6.4), 'conc', 'conc') for s in (1, -1)]; return m
+def crater():
+    """A bomb crater in a runway: scorched concrete, a broken rim of thrown-up earth, and a dark hole."""
+    m = Model(); q = lambda i, r, z: (r*math.cos(i*math.pi/6)*(1+.12*math.sin(i*2.7)), r*math.sin(i*math.pi/6)*(1+.12*math.cos(i*1.9)), z); ring = range(12)
+    m.poly([q(i, 8.6, .06) for i in ring], 'conc', 'conc'); m.poly([q(i, 4.6, .16) for i in ring], 'black')
+    [m.poly([q(i, 7.4, .08), q(i+1, 7.4, .08), q(i+1, 5.6, .75+.25*math.sin(i*3)), q(i, 5.6, .75+.25*math.sin(i*3-3))], 'bark') for i in ring]; [m.poly([q(i, 5.6, .75+.25*math.sin(i*3-3)), q(i+1, 5.6, .75+.25*math.sin(i*3)), q(i+1, 4.2, .18), q(i, 4.2, .18)], 'rust') for i in ring]
+    for a, r, s in ((.4, 9.6, .5), (2.1, 10.4, .4), (3.3, 9, .6), (4.6, 11, .35), (5.6, 9.8, .5)): m.box((r*math.cos(a)-s, r*math.sin(a)-s*.7, 0), (r*math.cos(a)+s, r*math.sin(a)+s*.7, s), 'conc', 'conc')
+    return m
 def tower():
     m = Model(); m.box((-4, -4, 0), (4, 4, 17), 'wall', 'win'); m.box((-5, -5, 17), (5, 5, 17.8), 'conc'); prism(m, rect(-4.6, 4.6, 4.6), rect(-5.6, 5.6, 5.6), 17.8, 21.4, 'glass', 'panes'); m.box((-6, -6, 21.4), (6, 6, 22.1), 'conc'); m.box((4, -9, 0), (18, 9, 7), 'wall', 'win', 'conc'); cyl(m, (0, 0, 22), (0, 0, 29), .14, 'red', n=4); cyl(m, (2.6, 2, 22.1), (2.6, 2, 23.6), .8, 'white', n=8); m.box((-1.6, -2.2, 22.1), (1.2, .4, 23.4), 'conc'); return m
 def tankfarm():
@@ -165,4 +172,4 @@ def boat():
 def island():
     """The carrier's island: bridges with wrap-round windows, the mast, radars and the ship's number."""
     m = Model(); m.box((-17, -5, 0), (17, 5, 11), 'haze', 'ports'); m.box((-14, -6, 11), (11, 6, 15.5), 'haze', 'bridge'); m.box((-12, -6.4, 15.5), (8, 6.4, 19.5), 'haze', 'bridge'); m.box((-10, -5, 19.5), (4, 5, 23), 'haze', 'ports'); m.box((-12.6, -7, 19.4), (8.6, 7, 19.8), 'conc'); mast(m, -4, 23, 20, 2.2); m.box((-9, -5.4, 35), (2, 5.4, 35.5), 'haze'); prism(m, rect(9, 16, 3.4), rect(8, 13.5, 2.8), 11, 25, 'haze', 'plate'); m.box((8.2, -2.7, 25), (13.4, 2.7, 26), 'black'); m.box((3, -4, 23), (3.6, 4, 28), 'black', 'rib'); cyl(m, (-9, 0, 23), (-9, 0, 26), 1.8, 'white', n=10); [m.box((-4+k*3, s*5.05-.06, 4), (-2.4+k*3, s*5.05+.06, 8), 'white') for k in range(2) for s in (1, -1)]; return m
-MODELS = dict(house=house, flat=flat, shed=shed, flats=flats, farm=farm, temple=temple, block=block, spire=spire, oak=oak, camphor=camphor, bamboo=bamboo, palm=palm, bush=bush, hangar=hangar, shelter=shelter, tower=tower, fuel=tankfarm, tank_b=tank_b, tank_r=tank_r, truck_b=truck_b, truck_r=truck_r, sa8=sa8, hawk=hawk, wreck=wreck, destroyer=destroyer, escort=escort, lst=lst, amphib=amphib, boat=boat, island=island)
+MODELS = dict(house=house, flat=flat, shed=shed, flats=flats, farm=farm, temple=temple, block=block, spire=spire, oak=oak, camphor=camphor, bamboo=bamboo, palm=palm, bush=bush, hangar=hangar, shelter=shelter, crater=crater, tower=tower, fuel=tankfarm, tank_b=tank_b, tank_r=tank_r, truck_b=truck_b, truck_r=truck_r, sa8=sa8, hawk=hawk, wreck=wreck, destroyer=destroyer, escort=escort, lst=lst, amphib=amphib, boat=boat, island=island)

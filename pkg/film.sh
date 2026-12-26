@@ -3,7 +3,7 @@
 # One scene is <war>:<picture number>, see staged() in src/main.rs; 68 to 72 and 213 to 219 are the fly-pasts of the title screen.
 set -eu
 cd "$(dirname "$0")/.."
-scenes=${1:-"britain40:68 taiwan:215 normandy44:69 pacific43:408 britain40:388 vietnam66:318 britain40:69 taiwan:44 normandy44:389 pacific43:70 vietnam66:70 britain40:71 taiwan:217 normandy44:391 pacific43:410 vietnam72:69 normandy44:68 vietnam66:326 vietnam72:324 taiwan:216 normandy44:70 pacific43:389 taiwan:241 normandy44:71"}
+scenes=${1:-"britain40:68 taiwan:215 normandy44:69 pacific43:408 britain40:388 vietnam66:318 britain40:69 taiwan:44 normandy44:389 pacific43:70 vietnam66:70 britain40:71 taiwan:217 normandy44:391 pacific43:410 vietnam72:69 normandy44:68 vietnam66:326 vietnam72:324 taiwan:216 normandy44:70 pacific43:389 taiwan:241 normandy44:71 taiwan:464 normandy44:465 pacific43:457 normandy44:460 vietnam72:464"}
 . pkg/env.sh; cargo build --offline
 W=$(mktemp -d); trap 'rm -rf "$W"; kill $X 2>/dev/null' EXIT
 Xephyr :39 -screen 1280x720 >/dev/null 2>&1 & X=$!; sleep 1

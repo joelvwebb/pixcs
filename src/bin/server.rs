@@ -1,6 +1,6 @@
 //! pixcs-server: the multiplayer war without a picture. Settings: PIXCS_DATA (folder), PIXCS_PORT, PIXCS_ADMIN (admin password).
 #![allow(dead_code)]
-#[path = "../deck.rs"] mod deck; #[path = "../http.rs"] mod http; #[path = "../land.rs"] mod land; #[path = "../vietnam.rs"] mod vietnam;
+#[path = "../deck.rs"] mod deck; #[path = "../http.rs"] mod http; #[path = "../land.rs"] mod land; #[path = "../london.rs"] #[allow(dead_code)] mod london; #[path = "../looks.rs"] #[allow(dead_code)] mod looks; #[path = "../vietnam.rs"] mod vietnam;
 #[path = "../pacific.rs"] mod pacific; #[path = "../channel.rs"] mod channel; #[path = "../nav.rs"] mod nav; #[path = "../log.rs"] mod log; #[path = "../net.rs"] mod net; #[path = "../ramp.rs"] mod ramp; #[path = "../haul.rs"] mod haul; #[path = "../rio.rs"] mod rio; #[path = "../dodge.rs"] mod dodge; #[path = "../server.rs"] mod server; #[path = "../sim.rs"] mod sim; #[path = "../sock.rs"] mod sock; #[path = "../war.rs"] mod war; #[path = "../wing.rs"] mod wing;
 use std::time::{Duration, Instant};
 fn main() {

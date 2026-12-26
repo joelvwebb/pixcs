@@ -1,5 +1,5 @@
 //! Game pads, joysticks, throttles and pedals, several at once. Buttons press the keys of the keyboard, so everything a key does they do too; axes go to the stick, the rudder, the throttle and the head.
-use crate::view::CONTROLS;
+use crate::view::{Btn, CONTROLS};
 use macroquad::prelude::KeyCode;
 
 pub use crate::log::{Binds, In};
@@ -9,7 +9,8 @@ pub const AXES: [(&str, &str); 6] = [("Pitch", "Pull the stick all the way back.
 pub fn acts() -> &'static [(&'static str, &'static str, KeyCode)] {
     static ALL: std::sync::OnceLock<Vec<(&'static str, &'static str, KeyCode)>> = std::sync::OnceLock::new();
     ALL.get_or_init(|| { let mut v = vec![("Space", "Fire or drop", KeyCode::Space), ("B", "Brakes", KeyCode::B), ("Shift", "More power", KeyCode::LeftShift), ("Ctrl", "Less power", KeyCode::LeftControl), ("Q", "Rudder left", KeyCode::Q), ("E", "Rudder right", KeyCode::E), ("Esc", "Pause", KeyCode::Escape), ("Tab", "Look at the target", KeyCode::Tab), ("Kp5", "Look ahead", KeyCode::Kp5), ("Left", "Look left", KeyCode::Left), ("Right", "Look right", KeyCode::Right), ("Up", "Look up, key", KeyCode::Up), ("Down", "Look behind", KeyCode::Down)];
-        for c in CONTROLS.iter().filter(|c| c.key != KeyCode::Unknown) { if !v.iter().any(|a| a.0 == c.label) { v.push((c.label, c.name, c.key)) } } v })
+        // M was the master arm until 1.4.1, and the buttons that people chose are kept under that name
+        for c in CONTROLS.iter().filter(|c| c.key != KeyCode::Unknown) { let id = match c.btn { Btn::Master => "M", Btn::Knee => "Knee", _ => c.label }; if !v.iter().any(|a| a.0 == id) { v.push((id, c.name, c.key)) } } v })
 }
 
 /// One device. `codes` and `names` are the numbers Linux gives to its axes and buttons; `live` tells the axes that have really moved.

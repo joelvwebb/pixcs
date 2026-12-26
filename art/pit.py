@@ -77,12 +77,12 @@ class Pit:
     def knob(s, x, y, r, t=.6, rp=BLACK): s.disc(x, y, r*1.35, PANEL, 2, .4); s.disc(x, y, r, rp, 3.4, 1.6, 1.2); s.disc(x, y, r*.68, rp, 4.2, .9); s.line(x, y, x+math.sin(t)*r*.9, y-math.cos(t)*r*.9, .7, INK)
     def cut(s, a, b, c, d): im = np.dstack([np.clip(s.c, 0, 255), s.a*255]).round().astype(np.uint8); return Image.fromarray(im[(b-Y0)*S:(d-Y0)*S, (a-X0)*S:(c-X0)*S])
     def save(s): return s.cut(X0, Y0, X1, Y1)
-SWITCH = {'M': ('ARM', 'MASTER ARM'), 'Z': ('AIR', 'AIR'), 'X': ('GND', 'GROUND'), 'V': ('SEL', 'SELECT'), '-': ('TGT-', 'TARGET -'), 'T': ('TGT+', 'TARGET +'), 'C': ('CHAFF', 'CHAFF'), 'F': ('FLARE', 'FLARE'), '0': ('ECM', 'JAMMER'), ';': ('NIGHT', 'NIGHT'), 'O': ('RNG', 'RANGE'), 'R': ('MODE', 'MODE'), 'N': ('SPD', 'SPEED'), 'K': ('ALT', 'ALTITUDE'), 'J': ('HDG', 'HEADING'), ',': ('MAP', 'MAP'), 'U': ('SIGHT', 'SIGHT'), 'L': ('LAMP', 'LAMPS'), '.': ('TIME', 'TIME'), 'F2': ('VIEW', 'VIEW'), 'F1': ('BOOK', 'BOOK'), 'I': ('PROBE', 'PROBE'), 'Enter': ('CAT', 'CATAPULT')}
+SWITCH = {'F6': ('ARM', 'MASTER ARM'), 'Z': ('AIR', 'AIR'), 'X': ('GND', 'GROUND'), 'V': ('SEL', 'SELECT'), '-': ('TGT-', 'TARGET -'), 'T': ('TGT+', 'TARGET +'), 'C': ('CHAFF', 'CHAFF'), 'F': ('FLARE', 'FLARE'), '0': ('ECM', 'JAMMER'), ';': ('NIGHT', 'NIGHT'), 'O': ('RNG', 'RANGE'), 'R': ('MODE', 'MODE'), 'N': ('SPD', 'SPEED'), 'K': ('ALT', 'ALTITUDE'), 'J': ('HDG', 'HEADING'), ',': ('MAP', 'MAP'), 'U': ('SIGHT', 'SIGHT'), 'L': ('LAMP', 'LAMPS'), '.': ('TIME', 'TIME'), 'F2': ('VIEW', 'VIEW'), 'F1': ('BOOK', 'BOOK'), 'I': ('PROBE', 'PROBE'), 'Enter': ('CAT', 'CATAPULT')}
 PUSH = ('V', '-', 'T', 'C', 'F', 'O', 'R', ',', 'F2', 'F1', 'Enter')
 def flip(p, k, x, y, w, h):
     """A small switch with its name engraved beside it. The game draws the bat, src/view.rs `bat`; those that only give a pulse are push buttons."""
     a, b = x+min(4.2, w*.24), y+h/2
-    if k == 'M': p.box(a-3.4, y+.7, 6.8, h-1.4, RED, 3, r=1, drop=.5)
+    if k == 'F6': p.box(a-3.4, y+.7, 6.8, h-1.4, RED, 3, r=1, drop=.5)
     if k in PUSH: p.disc(a, b, 2.5, PANEL, 3.6, .8, .5); p.disc(a, b, 1.6, PALE if k not in 'CF' else YELLOW if k == 'C' else RED, 4.4, .9)
     else: p.disc(a, b, 2.5, PANEL, 4.4, 1, .6); p.disc(a, b, 1.4, BLACK, 1)
     p.text(SWITCH[k][w > 28], (a+3.4+x+w)/2, b-1.4)
