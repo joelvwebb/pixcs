@@ -6,13 +6,13 @@ A combat flight simulator in pixels, for Windows, Linux and Android tablets. Sta
 
 **[Download the game](https://pixcs.joelvwebb.com/download.html)** | **[Website and video](https://pixcs.joelvwebb.com)** | **[Flight manual](https://pixcs.joelvwebb.com/manual.html)** | **[Changes](https://pixcs.joelvwebb.com/changes.html)**
 
-This is version 2.0.0. PixCS is free, plays offline, and is written in Rust.
+This is version 2.0.1. PixCS is free, plays offline, and is written in Rust.
 
 - **117 aircraft**, from the Spitfire and the Bf 109 to the F-35 and the J-20, each with its own cockpit and its own way of flying
 - **11 campaigns** in real time: Battle of Britain 1940, Solomons 1943, Normandy 1944, Korea 1951, Vietnam 1966 and 1972, Arctic 1975, Taiwan 1998, and Taiwan, the Arctic and Korea in 2030, from either side
 - **Your own pilot and paint**, for every air force and time, with the markings of real squadrons
 - **Full-size maps** with airfields, carrier groups that sail, weather, and day and night
-- **A new look, still in pixels**: deep clouds that throw shadows, sun and shade on everything that flies, floats or drives, vapour trails and wakes. One switch goes back to the classic look
+- **A new look, still in pixels**: deep clouds that throw shadows, sun and shade on everything that flies, floats or drives, vapour trails and wakes, and aircraft with plates, rivets, hatches and worn paint. One switch goes back to the classic look
 - **Damage by section**: a wing can lose its end, one of two engines can stop, a tank can leak, and the aircraft flies on as well as it can
 - **Multiplayer** on your home network without any server, or on your own server with up to 24 pilots in one lasting war
 - **A companion app** that puts the switches, the map and the manual on your phone or tablet

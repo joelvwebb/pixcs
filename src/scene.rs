@@ -7,6 +7,7 @@ use std::collections::HashMap;
 
 use crate::paint::Face;
 #[derive(serde::Deserialize)] struct Models { ramps: HashMap<String, Vec<[f32; 3]>>, models: HashMap<String, Vec<Face>> }
+const SKIN: f32 = 25.;      // where "skin" stands in PATTERNS
 const PATTERNS: [&str; 27] = ["", "win", "shop", "sign", "tiles", "rib", "conc", "brick", "balcony", "tower", "panes", "board", "cloth", "door", "camo", "panel", "track", "bags", "drum", "plate", "ports", "bridge", "deck", "pad", "leaf", "skin", "canopy"];
 #[repr(C)] #[derive(Clone, Copy)] struct Corner { at: [f32; 3], n: [f32; 3], look: [f32; 2] }
 /// Where one copy stands, relative to the eye: its three axes with what it is, a number for its looks and how much haze it takes, then its place and the ground under its shadow.
@@ -31,6 +32,15 @@ fn vn(p: Vec2) -> f32 { let i = p.floor(); let f = p - i; let f = f * f * (Vec2:
 fn fbm(p: Vec2) -> f32 { vn(p) * 0.6 + vn(p * 2.1 + 17.) * 0.4 }
 /// The country's own grid of lanes, which bends gently: see `ground` in world.glsl.
 fn lanes(p: Vec2) -> Vec2 { vec2(p.x * 0.94 + p.y * 0.34, -p.x * 0.34 + p.y * 0.94) + (vec2(vn(p / 900. + 40.), vn(p / 900. + 90.)) - 0.5) * 420. }
+const RIVETS: &str = " rlm02 rlm65 rlm70 rlm71 rlm74 rlm75 rlm76 drab armygrey darkearth darkgreen skyduck oceangrey medsea yellownose seablue midblue navywhite ijngreen ijngrey nkgreen nkblue nightblk deckblue suesky suegrey ";
+fn on(list: &str, m: &str) -> bool { list.split(' ').any(|k| k == m) }
+/// What an aircraft's skin is made of, added to the pattern "skin" as tenths: painted plates, 1 bare metal, 2 riveted plates of the propeller age, 3 a stealth coat, 4 nothing to see. None for what is no skin. `old`: the aircraft has a paint of the propeller age somewhere.
+fn finish(body: &str, old: bool, paint: &str, pat: &str) -> Option<f32> {
+    const METAL: [&str; 4] = ["silver", "sabre", "pvosilver", "norgesilver"]; const STEALTH: [&str; 8] = ["f35a", "f35b", "f35c", "f22", "j20", "j35ch", "su57", "b2"];
+    const JETS: &str = " navygloss palegrey foxgrey light2dk voodoo koryo koryolow low35 low36 swedeblue swedegreen swededark swedetan frogsky frogsand frogleaf ";      // painted skins that export.py does not call so
+    if body == "t34" || pat != "skin" && !(pat.is_empty() && (METAL.contains(&paint) || on(RIVETS, paint) || on(JETS, paint))) { return None }
+    Some(if ["store", "ballsilver"].contains(&paint) { 0.4 } else if STEALTH.contains(&body.split('_').next().unwrap()) { 0.3 } else if METAL.contains(&paint) { 0.1 } else if paint != "navygloss" && old { 0.2 } else { 0. })
+}
 fn size(faces: &[Face]) -> [f32; 4] { faces.iter().flat_map(|f| &f.p).fold([0., f32::MIN, f32::MAX, f32::MIN], |s, p| [s[0].max(p[1].abs()), s[1].max(p[0]), s[2].min(p[0]), s[3].max(p[2])]) }
 const PLOT: f32 = 270.;
 /// Houses and trees are worked out this far from the eye. Beyond it they are painted on the ground.
@@ -72,17 +82,17 @@ impl Scene {
             let begin = corners.len() as u32; first.insert(name, faces.iter().scan(begin, |n, f| { let at = *n; *n += f.p.len() as u32; Some(at) }).collect());
             // faces that meet at a shallow angle share their light, so round things look round
             let flat: Vec<Vec3> = faces.iter().map(|f| { let p: Vec<Vec3> = f.p.iter().map(|q| Vec3::from(*q)).collect(); (1..p.len() - 1).map(|i| (p[i] - p[0]).cross(p[i + 1] - p[0])).fold(Vec3::ZERO, |a, b| a + b).normalize_or(Vec3::Z) }).collect(); let spot = |p: &[f32; 3]| p.map(|v| (v * 200.).round() as i32); let mut meet: HashMap<([i32; 3], &str), Vec<usize>> = HashMap::new(); for (i, f) in faces.iter().enumerate() { for p in &f.p { meet.entry((spot(p), f.m.as_str())).or_default().push(i) } }
-            let from = order.len();
-            for (i, f) in faces.iter().enumerate() { let first = corners.len() as u32; let row = rows.iter().position(|r| **r == f.m).unwrap() as f32; let pat = PATTERNS.iter().position(|t| *t == f.t).unwrap_or_else(|| panic!("pattern {}", f.t)) as f32;
+            let from = order.len(); let old = faces.iter().any(|f| on(RIVETS, &f.m));
+            for (i, f) in faces.iter().enumerate() { let first = corners.len() as u32; let row = rows.iter().position(|r| **r == f.m).unwrap() as f32; let pat = PATTERNS.iter().position(|t| *t == f.t).unwrap_or_else(|| panic!("pattern {}", f.t)) as f32; let pat = finish(name, old, &f.m, &f.t).map_or(pat, |k| SKIN + k);
                 for p in &f.p { let at = Vec3::from(*p); let n = match f.c { Some(c) => at - Vec3::from(c), None => meet[&(spot(p), f.m.as_str())].iter().map(|k| flat[*k]).filter(|n| n.dot(flat[i]).abs() > 0.74).fold(Vec3::ZERO, |a, n| a + n * n.dot(flat[i]).signum()) }.normalize_or(flat[i]); corners.push(Corner { at: *p, n: n.into(), look: [row, pat] }) }
                 for k in 1..f.p.len() as u32 - 1 { order.extend([first, first + k, first + k + 1]) } }
             names.insert(name.clone(), meshes.len()); let n = order.len() - from; let part = order.len(); for i in few(faces) { for k in 1..faces[i].p.len() as u32 - 1 { let c = first[name.as_str()][i]; order.extend([c, c + k, c + k + 1]) } }
             meshes.push(Mesh { size: size(faces), from: from as i32, n: n as i32, few: (part as i32, (order.len() - part) as i32), lots: lots(ctx) })
         }
         // the same shapes in the paint of a squadron: the corners again with other colours, and the new markings
-        for (n, coat) in crate::paint::all().iter().enumerate() { let doors = ["_r", "_l"].map(|d| format!("{}{d}", coat.body)); for name in coat.parts.keys().chain(&doors) { let Some(faces) = all.models.get(name) else { continue }; let part = coat.parts.get(name); let from = order.len();
+        for (n, coat) in crate::paint::all().iter().enumerate() { let doors = ["_r", "_l"].map(|d| format!("{}{d}", coat.body)); for name in coat.parts.keys().chain(&doors) { let Some(faces) = all.models.get(name) else { continue }; let part = coat.parts.get(name); let aged = faces.iter().any(|f| on(RIVETS, &f.m)); let from = order.len();
             let fan = |order: &mut Vec<u32>, first: u32, n: usize| for k in 1..n as u32 - 1 { order.extend([first, first + k, first + k + 1]) };
-            for (i, f) in faces.iter().enumerate() { if part.is_some_and(|p| p.gone.contains(&i)) { continue } let old = first[name.as_str()][i]; let Some(c) = coat.swap.get(&f.m) else { fan(&mut order, old, f.p.len()); continue }; let now = corners.len() as u32; for k in 0..f.p.len() { let mut q = corners[old as usize + k]; q.look[0] = row(c); corners.push(q) } fan(&mut order, now, f.p.len()) }
+            for (i, f) in faces.iter().enumerate() { if part.is_some_and(|p| p.gone.contains(&i)) { continue } let old = first[name.as_str()][i]; let Some(c) = coat.swap.get(&f.m) else { fan(&mut order, old, f.p.len()); continue }; let now = corners.len() as u32; for k in 0..f.p.len() { let mut q = corners[old as usize + k]; q.look[0] = row(c); if q.look[1].floor() == SKIN { q.look[1] = SKIN + finish(name, aged, c, "skin").unwrap_or(0.) } corners.push(q) } fan(&mut order, now, f.p.len()) }
             for f in part.iter().flat_map(|p| &p.new) { let now = corners.len() as u32; let p: Vec<Vec3> = f.p.iter().map(|q| Vec3::from(*q)).collect(); let n = (p[1] - p[0]).cross(p[2] - p[0]).normalize_or(Vec3::Z); corners.extend(f.p.iter().map(|at| Corner { at: *at, n: n.into(), look: [row(&f.m), 0.] })); fan(&mut order, now, f.p.len()) }
             names.insert(format!("{name}#{}", n + 1), meshes.len()); let (from, n) = (from as i32, (order.len() - from) as i32); meshes.push(Mesh { size: size(&all.models[name]), from, n, few: (from, n), lots: lots(ctx) }) } }
         let four = |n: &str| UniformDesc::new(n, UniformType::Float4);
@@ -118,8 +128,11 @@ mod tests { use crate::land::here;
     use super::*;
     /// From far off a house is drawn with its large faces only: they come first, and make up nearly all of it.
     #[test] fn far_houses_keep_their_large_faces() { let all: Models = serde_json::from_str(include_str!("../assets/models.json")).unwrap(); let flat = &all.models["flat"]; let v = few(flat); assert!(v.len() * 2 < flat.len() && v.len() > 20); let mut seen = v.clone(); seen.sort(); seen.dedup(); assert_eq!(seen.len(), v.len()) }
+    #[test] fn skins_fit_the_aircraft() {
+        assert_eq!((finish("f86", true, "sabre", ""), finish("f35a_l", false, "light2", "skin"), finish("f15e", false, "strikegrey", "skin"), finish("zero", true, "ijngreen", "skin")), (Some(0.1), Some(0.3), Some(0.), Some(0.2))); assert_eq!((finish("f86", true, "seam", ""), finish("t34", true, "nkgreen", ""), finish("f9f", true, "navygloss", "")), (None, None, Some(0.)));
+    }
     #[test] fn plots_are_sound() {
-        let land = crate::land::country(); let all: Models = serde_json::from_str(include_str!("../assets/models.json")).unwrap(); for (n, v) in &all.models { for f in v { assert!(f.p.len() > 2 && PATTERNS.contains(&f.t.as_str()) && all.ramps.contains_key(&f.m), "{n} {} {}", f.m, f.t) } } let names: HashMap<String, usize> = all.models.keys().cloned().enumerate().map(|(i, k)| (k, i)).collect();
+        assert_eq!(PATTERNS[SKIN as usize], "skin"); let land = crate::land::country(); let all: Models = serde_json::from_str(include_str!("../assets/models.json")).unwrap(); for (n, v) in &all.models { for f in v { assert!(f.p.len() > 2 && PATTERNS.contains(&f.t.as_str()) && all.ramps.contains_key(&f.m), "{n} {} {}", f.m, f.t) } } let names: HashMap<String, usize> = all.models.keys().cloned().enumerate().map(|(i, k)| (k, i)).collect();
         let count = |p: Vec2| { let k = ((p.x / PLOT).floor() as i32, (p.y / PLOT).floor() as i32); let v = plot(&land, k, &names); assert_eq!(v.len(), plot(&land, k, &names).len()); for s in &v { assert!((s.at.z - land.height(s.at.x, s.at.y)).abs() < 0.01 && !land.sea(s.at.x, s.at.y) && !Land::paved(s.at), "{:?}", s.at) } v.len() };
         for c in here().cities { let blocks = crate::london::blocks().values().filter(|b| b.1.truncate().distance(c.at) < 400.).count(); assert!(count(c.at) + blocks * 6 > 40, "{} has no houses", c.name) } assert_eq!(count(vec2(-60000., -20000.)), 0, "nothing stands in the strait"); assert_eq!(count(Vec2::ZERO), 0, "nor on a runway"); assert!((0..40).map(|i| count(vec2(6000. + i as f32 * PLOT, -30000.))).sum::<usize>() > 60, "the country has trees");
     }

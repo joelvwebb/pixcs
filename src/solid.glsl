@@ -32,11 +32,23 @@ float wounds(vec3 l) {
     float eng = l.y > 0.0 && part(3.0) > 0.0 ? part(3.0) : part(2.0); if (eng > 2.5 && l.x < Size.z * 0.25 && abs(l.y) < Size.x * 0.35) v -= (vn(l.xz * 1.5) + 0.3) * eng * 0.6; if (l.x < Size.z * 0.45 && k < max(part(4.0), part(5.0)) * 0.025) v -= 5.0;
     if (l.x > Size.y * 0.3 && k < part(7.0) * 0.03) v -= 5.0; if (part(6.0) > 0.5 && abs(l.y) < Size.x * 0.2 && l.x < Size.y * 0.3 && vn(vec2(l.y * 5.0, l.x * 0.4)) > 0.6) v -= 1.6; return v;
 }
+/// The skin of an aircraft from close by: plates, rivets, hatches and wear, all in metres on the aircraft. x: steps of light, y: how much bare metal shows, z: the gloss of this plate. See finish() in scene.rs for `kind`.
+vec3 skin(vec3 l, vec3 a, float kind) {
+    float near = 1.0 - smoothstep(0.05, 0.16, px); if (near <= 0.0 || kind > 3.5) return vec3(0.0, 0.0, 0.5); bool top = a.z > 0.72, old = kind > 0.5 && kind < 2.5, coat = kind > 2.5;
+    float H = coat ? 1.5 : old ? 0.62 : 0.86, L = H * 2.1, y = top ? abs(l.y) + 0.2 : l.z + 5.31, r = floor(y / H), x = l.x + 40.0 + h2(vec2(r, top ? 3.0 : 5.0)) * L; if (coat) x += abs(fract(y / 0.5) - 0.5) * 0.32;      // the sawtooth seams of a stealth jet
+    vec2 cell = vec2(floor(x / L), r), f = vec2(x, y) - cell * vec2(L, H), far_ = vec2(L, H) - f, m = f - vec2(L, H) * 0.5; float id = h2(cell + (top ? 17.0 : 41.0)), gloss = h2(cell * 1.7 + 9.0), w = max(0.012, px * 0.62), e = min(min(f.x, far_.x), min(f.y, far_.y)), first = min(f.x, f.y);
+    float v = (gloss - 0.5) * (kind == 1.0 ? 2.0 : coat ? 0.6 : 0.8), fine = 1.0 - smoothstep(0.035, 0.10, px), bare = 0.0; v += (first < w ? (coat ? -1.0 : -1.6) : coat ? (e < 0.07 + w ? 0.7 : 0.0) : first < w * 2.0 ? 0.6 : 0.0) * fine;
+    if (id > 0.70) { float d = max(abs(m.x) - 0.24, abs(m.y) - 0.13); v += abs(d) < w * 0.5 ? -1.2 * fine : d < 0.0 ? (id - 0.85) * 4.0 : 0.0; } else if (id < 0.16) v -= abs(length(m) - 0.10) < w * 0.5 ? 1.2 * fine : 0.0;      // hatches and round caps
+    if (!coat && px < 0.05) { float along = min(f.x, far_.x) < min(f.y, far_.y) ? f.y : f.x, step_ = old ? 0.11 : 0.19; if ((abs(e - 0.055) < px * 0.5 || old && abs(m.y) < px * 0.5) && fract(along / step_) * step_ < max(px, 0.016)) v -= old ? 0.8 : 0.6; }
+    if (kind == 0.0) { float k = h2(floor(vec2(l.x + l.z * 0.2, top ? l.y : l.z) / vec2(0.62, 0.31) + vec2(vn(l.xy * 3.0) * 0.35)) + 5.0); v += k > 0.88 ? 0.7 : k < 0.09 ? -0.6 : 0.0; }      // touched up again and again, as at sea
+    if (kind == 2.0) { v += top ? (vn(l.xy * 0.9 + 3.0) - 0.45) * 1.1 : 0.0; float root = top ? 1.0 - smoothstep(0.3, 1.0, abs(abs(l.y) - 1.1)) : 0.0; bare = step(0.88, vn(l.xy * 8.0 + l.z * 5.0) * 0.62 + vn(l.xy * 2.3 + 5.0) * 0.38 + root * 0.10 + (e < 0.05 ? 0.09 : 0.0)); }      // bleached by the sun and trodden down to the metal
+    v -= vn(vec2(l.x * 0.8, y * 9.0)) * smoothstep(0.35, 0.0, f.x / L) * (coat ? 0.2 : 0.7); return vec3(v * near, bare * near, gloss);
+}
 /// The finish of 2.0: sunlight against shade, the sky mirrored in paint and glass, and light through leaves. `day` is how much sun falls here.
-vec3 finish(vec3 c, vec3 n, float pat, float day, float D) {
+vec3 finish(vec3 c, vec3 n, float pat, float day, float D, float kind, float gloss) {
     vec3 ray = normalize(to), b = lamp(), back = reflect(ray, n), h = normalize(b - ray); float ndv = clamp(-dot(n, ray), 0.0, 1.0), edge = pow(1.0 - ndv, 4.0), shine = max(dot(n, h), 0.0);
     c = lit(c * mix(shady(), sunny(), day) * (1.0 + 0.10 * n.z)); if (GOGGLES || pat < 24.0 && edge < 0.08) return min(c, vec3(0.95)); vec3 round_ = back.z > 0.0 ? heaven(back) : mix(veil(vec3(back.xy, 0.0)), lit(vec3(0.20, 0.27, 0.24)), clamp(-back.z * 4.0, 0.0, 1.0));
-    if (pat == 25.0) c = mix(c, round_, 0.05 + 0.42 * edge) + sunny() * floor(pow(shine, 48.0) * day * 6.0 + 0.5 + D * 0.5) / 6.0 * 0.50 * Sun.w;
+    if (pat == 25.0) c = mix(c, round_, kind == 1.0 ? 0.16 + 0.22 * gloss + 0.40 * edge : kind > 1.5 ? 0.03 + 0.22 * edge : 0.05 + 0.42 * edge) + sunny() * floor(pow(shine, kind == 1.0 ? 30.0 + 50.0 * gloss : 48.0) * day * 6.0 + 0.5 + D * 0.5) / 6.0 * (kind == 1.0 ? 0.75 : kind > 1.5 ? 0.18 : 0.50) * Sun.w;
     else if (pat == 26.0) c = mix(c * 0.8, round_, 0.30 + 0.60 * edge) + sunny() * step(0.5 + D * 0.4, pow(shine, 160.0)) * day * Sun.w;
     else if (pat == 24.0) c += sunny() * vec3(0.20, 0.24, 0.05) * pow(max(dot(ray, b), 0.0), 3.0) * Sun.w * (0.4 + 0.6 * day);
     else c = mix(c, round_, 0.14 * edge); return pat == 26.0 ? c : min(c, vec3(0.95));
@@ -44,14 +56,14 @@ vec3 finish(vec3 c, vec3 n, float pat, float day, float D) {
 void main() {
     if (dot(to, to) < 9.0) discard; if (mark.w != 0.0 && (torn(local) < 0.0) != (mark.w < 0.0)) discard;      // your own cockpit and canopy, which are drawn as a picture
     vec2 s = floor(gl_FragCoord.xy) + 0.5; float D = dither(s); gl_FragDepth = deep(z); if (mark.x > 2.5) { gl_FragDepth = deep(z) - 0.0006; Out = vec4(0.03, 0.03, 0.10, 0.42 * clamp(0.25 + Sun.w, 0.0, 1.0)); if (RICH) Out.a = 0.56 * clamp(0.25 + Sun.w, 0.0, 1.0) * (1.0 - 0.8 * Air.z) * open(Eye.xyz + to); return; }
-    px = max(z / FOCAL, 0.004); vec3 g = cross(dFdx(to), dFdy(to)); g *= dot(g, to) > 0.0 ? -1.0 : 1.0; vec3 n = normalize(dir); if (dot(n, g) < 0.0) n = -n; vec3 l = local; float t = length(to), pat = floor(paint.y + 0.5), row = paint.x;
+    px = max(z / FOCAL, 0.004); vec3 g = cross(dFdx(to), dFdy(to)); g *= dot(g, to) > 0.0 ? -1.0 : 1.0; vec3 n = normalize(dir); if (dot(n, g) < 0.0) n = -n; vec3 l = local; float t = length(to), pat = floor(paint.y), row = paint.x, kind = floor((paint.y - pat) * 10.0 + 0.5); vec3 wear = vec3(0.0, 0.0, 0.5);
     vec3 a = abs(normalize(cross(dFdx(l), dFdy(l)) + vec3(1e-9))); vec2 w = a.z > 0.72 ? l.xy : a.y > a.x ? l.xz : l.yz;      // metres along the face, and up it
     float v = (0.30 + 0.09 * n.z + 0.62 * max(dot(n, vec3(-0.387, 0.560, 0.733)), 0.0)) * 7.2 + D * 0.8, glow = 0.0; bool wall = a.z <= 0.72; vec3 c = vec3(-1.0); float day = 0.0;
     if (RICH) {
         day = max(dot(n, lamp()), 0.0); if (day > 0.0) day *= open(Eye.xyz + to); v = (0.31 + 0.10 * n.z + 0.54 * day) * 7.2 + D * 0.5; day = clamp(floor(day * 5.0 + 0.5 + D * 0.7) / 5.0, 0.0, 1.0);
         if (mark.x > 0.5) v -= clamp(1.0 - l.z / 1.6, 0.0, 1.0) * 1.1 * vis(0.8);      // darker where a thing meets the ground
         if (pat == 24.0) v += (clamp(l.z / max(Size.w, 1.0), 0.0, 1.0) - 0.55) * 2.6;
-        if (pat == 25.0) { float close_ = 1.0 - smoothstep(0.025, 0.10, px); if (close_ > 0.0) v -= (max(gap(l.x + 0.37, 1.45, 0.018), a.z > 0.72 ? gap(abs(l.y) + 0.2, 1.1, 0.018) : 0.0) * 1.1 + step(0.80, vn(vec2(l.x * 0.55, (l.y + l.z) * 1.7) + 3.0)) * 0.55) * close_; v -= smoothstep(Size.z * 0.55, Size.z, l.x) * vn(vec2(l.x * 1.3, (l.y + l.z) * 4.0)) * 1.3 * step(l.x, 0.0); }      // plates, patches that were painted again, soot behind the engines
+        if (pat == 25.0) { wear = skin(l, a, kind); v += wear.x - max(v - 4.2, 0.0) * (kind == 2.0 ? 0.55 : 0.40); v -= smoothstep(Size.z * 0.55, Size.z, l.x) * vn(vec2(l.x * 1.3, (l.y + l.z) * 4.0)) * 1.3 * step(l.x, 0.0); }      // soot behind the engines
     }
     if (mark.x > 1.5) { Out = vec4(seen(tone(row, 5.5 + D * 3.0), s), 1.0); return; }                    // 2: flame, brighter than any daylight
     if (pat == 1.0 || pat == 2.0 || pat == 8.0 || pat == 9.0) {            // walls with windows
@@ -87,7 +99,7 @@ void main() {
     else if (pat == 26.0 && RICH) v += 0.4;
     else if (pat == 25.0) { v += (vn(vec2(l.x * 0.9, (l.y + l.z) * 6.0)) - 0.5) * 0.9 * vis(0.17) + (vn(l.xy * 0.6 + l.z) - 0.5) * 0.7 * vis(1.0); vec3 h = normalize(vec3(-0.387, 0.560, 0.733) - normalize(to)); v += pow(max(dot(n, h), 0.0), 34.0) * 2.4 * Sun.w; }      // an aircraft's painted skin: grime along the airflow and a little shine
     else if (pat == 26.0) { vec3 h = normalize(vec3(-0.387, 0.560, 0.733) - normalize(to)); v += pow(max(dot(n, h), 0.0), 60.0) * 6.0 * Sun.w + (1.0 - abs(dot(n, normalize(to)))) * 2.2; }      // canopy
-    if (mark.w != 0.0) v += wounds(l); if (c.x < 0.0) c = tone(row, v); if (mark.x < 0.5 || CHAN) glow = 0.0; c = RICH ? finish(c, n, pat, day, D) : lit(c); if (NIGHT && glow > 0.25 && c.r >= 0.0) c = glow > 0.5 || h2(floor(w / 1.3)) > 0.4 ? vec3(1.0, 0.80, 0.44) : c;
+    if (mark.w != 0.0) v += wounds(l); if (c.x < 0.0) c = tone(row, v); if (wear.y > 0.5) c = rp(vec3(62, 66, 74), vec3(112, 118, 124), vec3(162, 168, 170), vec3(214, 218, 212), v - 0.7); if (mark.x < 0.5 || CHAN) glow = 0.0; c = RICH ? finish(c, n, pat, day, D, kind, wear.z) : lit(c); if (NIGHT && glow > 0.25 && c.r >= 0.0) c = glow > 0.5 || h2(floor(w / 1.3)) > 0.4 ? vec3(1.0, 0.80, 0.44) : c;
     if (mark.z < 0.9) c = min(c * 1.10 + 0.02, vec3(1.0)); Out = vec4(seen(RICH ? far(c, t * mark.z, D, normalize(to), texture(Mist, gl_FragCoord.xy / Grid.xy)) : hazed(c, t * mark.z, D), s), 0.9 * deep(z));      // the last number lets the outline be drawn later
 }
 #endif
