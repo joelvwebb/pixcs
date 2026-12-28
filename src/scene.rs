@@ -12,16 +12,26 @@ const PATTERNS: [&str; 27] = ["", "win", "shop", "sign", "tiles", "rib", "conc",
 /// Where one copy stands, relative to the eye: its three axes with what it is, a number for its looks and how much haze it takes, then its place and the ground under its shadow.
 #[repr(C)] #[derive(Clone, Copy)] pub struct Copy1 { x: Vec4, y: Vec4, z: Vec4, at: Vec4 }
 #[repr(C)] #[derive(Clone, Copy)] pub struct Common { pub eye: [f32; 4], pub fwd: [f32; 4], pub right: [f32; 4], pub up: [f32; 4], pub sun: [f32; 4], pub air: [f32; 4], pub grid: [f32; 4] }
+#[repr(C)] struct Each { common: Common, size: [f32; 4] }
 #[derive(Clone, Copy, PartialEq)] pub enum Kind { Plain = 0, Lit = 1, Flame = 2, Shadow = 3 }
 struct Stand { name: usize, at: Vec3, x: Vec2, size: Vec3, seed: f32 }
-struct Mesh { from: i32, n: i32, places: BufferId, room: usize, shadows: BufferId, dark_room: usize, list: Vec<Copy1>, dark: Vec<Copy1> }
-pub struct Scene { corners: BufferId, order: BufferId, ramps: TextureId, solid: Pipeline, shade: Pipeline, names: HashMap<String, usize>, /// The paint of what is put next, 0 for none.
-    pub wear: u16, meshes: Vec<Mesh>, plots: HashMap<(i32, i32), Vec<Stand>> }
+struct Mesh { size: [f32; 4], from: i32, n: i32, few: (i32, i32), lots: [Lot; 4] }
+/// Copies of one shape: all of it, or only its large faces (`few`), and the shadows of both.
+struct Lot { buffer: BufferId, room: usize, list: Vec<Copy1> }
+const WHOLE: usize = 0; const AWAY: usize = 1; const DARK: usize = 2; const DARK_AWAY: usize = 3;
+fn lots(ctx: &mut dyn RenderingBackend) -> [Lot; 4] { std::array::from_fn(|_| Lot { buffer: ctx.new_buffer(BufferType::VertexBuffer, BufferUsage::Stream, BufferSource::empty::<Copy1>(1)), room: 1, list: vec![] }) }
+/// The largest faces that make up 95 of 100 parts of a surface.
+fn few(faces: &[Face]) -> Vec<usize> { let area = |f: &Face| { let p: Vec<Vec3> = f.p.iter().map(|q| Vec3::from(*q)).collect(); (1..p.len() - 1).map(|i| (p[i] - p[0]).cross(p[i + 1] - p[0])).sum::<Vec3>().length() }; let mut v: Vec<(f32, usize)> = faces.iter().map(area).zip(0..).collect(); v.sort_by(|a, b| b.0.total_cmp(&a.0)); let all: f32 = v.iter().map(|q| q.0).sum(); let mut sum = 0.; v.into_iter().take_while(|q| { let more = sum < all * 0.95; sum += q.0; more }).map(|q| q.1).collect() }
+pub struct Scene { /// The clouds, as a picture of the whole view.
+    pub mist: TextureId, corners: BufferId, order: BufferId, ramps: TextureId, solid: Pipeline, shade: Pipeline, names: HashMap<String, usize>, /// The paint of what is put next, 0 for none.
+    pub wear: u16, /// Its damage, as harm.rs codes it, 0 for none; below 0 only the part that came off is drawn.
+    pub torn: f32, meshes: Vec<Mesh>, plots: HashMap<(i32, i32), Vec<Stand>> }
 
 fn vn(p: Vec2) -> f32 { let i = p.floor(); let f = p - i; let f = f * f * (Vec2::splat(3.) - 2. * f); let m = |a: f32, b: f32, k: f32| a + (b - a) * k; m(m(h2(i), h2(i + vec2(1., 0.)), f.x), m(h2(i + vec2(0., 1.)), h2(i + vec2(1., 1.)), f.x), f.y) }
 fn fbm(p: Vec2) -> f32 { vn(p) * 0.6 + vn(p * 2.1 + 17.) * 0.4 }
 /// The country's own grid of lanes, which bends gently: see `ground` in world.glsl.
 fn lanes(p: Vec2) -> Vec2 { vec2(p.x * 0.94 + p.y * 0.34, -p.x * 0.34 + p.y * 0.94) + (vec2(vn(p / 900. + 40.), vn(p / 900. + 90.)) - 0.5) * 420. }
+fn size(faces: &[Face]) -> [f32; 4] { faces.iter().flat_map(|f| &f.p).fold([0., f32::MIN, f32::MAX, f32::MIN], |s, p| [s[0].max(p[1].abs()), s[1].max(p[0]), s[2].min(p[0]), s[3].max(p[2])]) }
 const PLOT: f32 = 270.;
 /// Houses and trees are worked out this far from the eye. Beyond it they are painted on the ground.
 const NEAR: f32 = 1650.;
@@ -51,9 +61,9 @@ fn plot(land: &Land, key: (i32, i32), names: &HashMap<String, usize>) -> Vec<Sta
 }
 
 /// The two halves of the shader for everything with a shape.
-pub fn source() -> (String, String) { let common = &include_str!("common.glsl").replacen("#version 130", &format!("#version 130\n#define CHAN {}\n#define ARC {}", crate::land::here().chan(), crate::land::here().cold()), 1); let body = include_str!("solid.glsl"); (format!("{}#define VERTEX\n{body}", common), format!("{common}{body}")) }
+pub fn source(rich: bool) -> (String, String) { let common = &include_str!("common.glsl").replacen("#version 130", &format!("#version 130\n#define RICH {rich}\n#define CHAN {}\n#define ARC {}", crate::land::here().chan(), crate::land::here().cold()), 1); let body = include_str!("solid.glsl"); (format!("{}#define VERTEX\n{body}", common), format!("{common}{body}")) }
 impl Scene {
-    pub fn new(ctx: &mut dyn RenderingBackend) -> Scene {
+    pub fn new(ctx: &mut dyn RenderingBackend, mist: TextureId, rich: bool) -> Scene {
         let all: Models = serde_json::from_str(include_str!("../assets/models.json")).expect("models.json"); let mut rows: Vec<&String> = all.ramps.keys().collect(); rows.sort(); assert!(rows.len() <= 256); let mut dots = vec![255u8; 8 * 256 * 4]; for (r, k) in rows.iter().enumerate() { for (i, c) in all.ramps[*k].iter().enumerate() { for q in 0..3 { dots[(r * 8 + i) * 4 + q] = c[q] as u8 } } }
         let ramps = ctx.new_texture_from_data_and_format(&dots, TextureParams { width: 8, height: 256, min_filter: FilterMode::Nearest, mag_filter: FilterMode::Nearest, ..Default::default() });
         let (mut corners, mut order, mut names, mut meshes): (Vec<Corner>, Vec<u32>, _, _) = (vec![], vec![], HashMap::new(), vec![]); let mut list: Vec<_> = all.models.iter().collect(); list.sort_by_key(|q| q.0);
@@ -66,35 +76,39 @@ impl Scene {
             for (i, f) in faces.iter().enumerate() { let first = corners.len() as u32; let row = rows.iter().position(|r| **r == f.m).unwrap() as f32; let pat = PATTERNS.iter().position(|t| *t == f.t).unwrap_or_else(|| panic!("pattern {}", f.t)) as f32;
                 for p in &f.p { let at = Vec3::from(*p); let n = match f.c { Some(c) => at - Vec3::from(c), None => meet[&(spot(p), f.m.as_str())].iter().map(|k| flat[*k]).filter(|n| n.dot(flat[i]).abs() > 0.74).fold(Vec3::ZERO, |a, n| a + n * n.dot(flat[i]).signum()) }.normalize_or(flat[i]); corners.push(Corner { at: *p, n: n.into(), look: [row, pat] }) }
                 for k in 1..f.p.len() as u32 - 1 { order.extend([first, first + k, first + k + 1]) } }
-            names.insert(name.clone(), meshes.len()); let mut empty = || ctx.new_buffer(BufferType::VertexBuffer, BufferUsage::Stream, BufferSource::empty::<Copy1>(1)); meshes.push(Mesh { from: from as i32, n: (order.len() - from) as i32, places: empty(), room: 1, shadows: empty(), dark_room: 1, list: vec![], dark: vec![] })
+            names.insert(name.clone(), meshes.len()); let n = order.len() - from; let part = order.len(); for i in few(faces) { for k in 1..faces[i].p.len() as u32 - 1 { let c = first[name.as_str()][i]; order.extend([c, c + k, c + k + 1]) } }
+            meshes.push(Mesh { size: size(faces), from: from as i32, n: n as i32, few: (part as i32, (order.len() - part) as i32), lots: lots(ctx) })
         }
         // the same shapes in the paint of a squadron: the corners again with other colours, and the new markings
         for (n, coat) in crate::paint::all().iter().enumerate() { let doors = ["_r", "_l"].map(|d| format!("{}{d}", coat.body)); for name in coat.parts.keys().chain(&doors) { let Some(faces) = all.models.get(name) else { continue }; let part = coat.parts.get(name); let from = order.len();
             let fan = |order: &mut Vec<u32>, first: u32, n: usize| for k in 1..n as u32 - 1 { order.extend([first, first + k, first + k + 1]) };
             for (i, f) in faces.iter().enumerate() { if part.is_some_and(|p| p.gone.contains(&i)) { continue } let old = first[name.as_str()][i]; let Some(c) = coat.swap.get(&f.m) else { fan(&mut order, old, f.p.len()); continue }; let now = corners.len() as u32; for k in 0..f.p.len() { let mut q = corners[old as usize + k]; q.look[0] = row(c); corners.push(q) } fan(&mut order, now, f.p.len()) }
             for f in part.iter().flat_map(|p| &p.new) { let now = corners.len() as u32; let p: Vec<Vec3> = f.p.iter().map(|q| Vec3::from(*q)).collect(); let n = (p[1] - p[0]).cross(p[2] - p[0]).normalize_or(Vec3::Z); corners.extend(f.p.iter().map(|at| Corner { at: *at, n: n.into(), look: [row(&f.m), 0.] })); fan(&mut order, now, f.p.len()) }
-            names.insert(format!("{name}#{}", n + 1), meshes.len()); let mut empty = || ctx.new_buffer(BufferType::VertexBuffer, BufferUsage::Stream, BufferSource::empty::<Copy1>(1)); meshes.push(Mesh { from: from as i32, n: (order.len() - from) as i32, places: empty(), room: 1, shadows: empty(), dark_room: 1, list: vec![], dark: vec![] }) } }
-        let (vertex, fragment) = source(); let (vertex, fragment) = (crate::view::glsl(&vertex), crate::view::glsl(&fragment)); let four = |n: &str| UniformDesc::new(n, UniformType::Float4);
-        let shader = ctx.new_shader(ShaderSource::Glsl { vertex: &vertex, fragment: &fragment }, ShaderMeta { images: vec!["Ramps".into()], uniforms: UniformBlockLayout { uniforms: ["Eye", "Fwd", "Right", "Up", "Sun", "Air", "Grid"].map(four).to_vec() } }).expect("solid shader");
+            names.insert(format!("{name}#{}", n + 1), meshes.len()); let (from, n) = (from as i32, (order.len() - from) as i32); meshes.push(Mesh { size: size(&all.models[name]), from, n, few: (from, n), lots: lots(ctx) }) } }
+        let four = |n: &str| UniformDesc::new(n, UniformType::Float4);
+        // a chip that knows EARLY need not paint what is hidden behind something nearer; the others get the shader without it
+        let mut make = |early: bool| { let [vertex, fragment] = <[String; 2]>::from(source(rich)).map(|s| { let s = crate::view::glsl(&s); if early { let (first, rest) = s.split_once('\n').unwrap(); format!("{first}\n#extension {} : require\n#define EARLY\n{rest}", if cfg!(target_os = "android") { "GL_EXT_conservative_depth" } else { "GL_ARB_conservative_depth" }) } else { s } });
+            ctx.new_shader(ShaderSource::Glsl { vertex: &vertex, fragment: &fragment }, ShaderMeta { images: vec!["Ramps".into(), "Mist".into()], uniforms: UniformBlockLayout { uniforms: ["Eye", "Fwd", "Right", "Up", "Sun", "Air", "Grid", "Size"].map(four).to_vec() } }) };
+        let shader = make(!crate::crash::plain()).or_else(|_| make(false)).expect("solid shader");
         let layout = [BufferLayout::default(), BufferLayout { step_func: VertexStep::PerInstance, ..Default::default() }]; let at = VertexAttribute::with_buffer; let parts = [at("position", VertexFormat::Float3, 0), at("normal", VertexFormat::Float3, 0), at("look", VertexFormat::Float2, 0), at("ax", VertexFormat::Float4, 1), at("ay", VertexFormat::Float4, 1), at("az", VertexFormat::Float4, 1), at("at", VertexFormat::Float4, 1)];
         let solid = ctx.new_pipeline(&layout, &parts, shader, PipelineParams { depth_test: Comparison::LessOrEqual, depth_write: true, ..Default::default() }); let mix = BlendState::new(Equation::Add, BlendFactor::Value(BlendValue::SourceAlpha), BlendFactor::OneMinusValue(BlendValue::SourceAlpha)); let shade = ctx.new_pipeline(&layout, &parts, shader, PipelineParams { depth_test: Comparison::Less, depth_write: true, color_blend: Some(mix), alpha_blend: Some(BlendState::new(Equation::Add, BlendFactor::Zero, BlendFactor::One)), ..Default::default() });
-        Scene { corners: ctx.new_buffer(BufferType::VertexBuffer, BufferUsage::Immutable, BufferSource::slice(&corners)), order: ctx.new_buffer(BufferType::IndexBuffer, BufferUsage::Immutable, BufferSource::slice(&order)), ramps, solid, shade, names, wear: 0, meshes, plots: HashMap::new() }
+        Scene { mist, corners: ctx.new_buffer(BufferType::VertexBuffer, BufferUsage::Immutable, BufferSource::slice(&corners)), order: ctx.new_buffer(BufferType::IndexBuffer, BufferUsage::Immutable, BufferSource::slice(&order)), ramps, solid, shade, names, wear: 0, torn: 0., meshes, plots: HashMap::new() }
     }
     /// One more thing in the next picture. `at` is relative to the eye; `floor` is the height of the ground under it, if it throws a shadow there.
-    pub fn put(&mut self, name: &str, at: Vec3, (x, y, z): (Vec3, Vec3, Vec3), kind: Kind, seed: f32, haze: f32, floor: Option<f32>) { let at_name = if self.wear == 0 { None } else { self.names.get(&format!("{name}#{}", self.wear)).copied() }.unwrap_or_else(|| self.names[name]); let m = &mut self.meshes[at_name]; let c = Copy1 { x: x.extend(kind as u8 as f32), y: y.extend(seed), z: z.extend(haze), at: at.extend(0.) }; m.list.push(c); if let Some(f) = floor { m.dark.push(Copy1 { x: x.extend(Kind::Shadow as u8 as f32), at: at.extend(f), ..c }) } }
+    pub fn put(&mut self, name: &str, at: Vec3, (x, y, z): (Vec3, Vec3, Vec3), kind: Kind, seed: f32, haze: f32, floor: Option<f32>) { let at_name = if self.wear == 0 { None } else { self.names.get(&format!("{name}#{}", self.wear)).copied() }.unwrap_or_else(|| self.names[name]); let m = &mut self.meshes[at_name]; let c = Copy1 { x: x.extend(kind as u8 as f32), y: y.extend(seed), z: z.extend(haze), at: at.extend(self.torn) }; m.lots[WHOLE].list.push(c); if let Some(f) = floor { m.lots[DARK].list.push(Copy1 { x: x.extend(Kind::Shadow as u8 as f32), at: at.extend(f), ..c }) } }
     /// Houses and trees round the eye. A few new squares of land for each picture, the nearest first.
     pub fn stand(&mut self, land: &Land, eye: Vec3, look: Vec3, near: f32) {
         let near = near * NEAR; if eye.z - land.height(eye.x, eye.y) > near { return } let me = (eye.truncate() / PLOT).floor().as_ivec2(); let r = (near / PLOT).ceil() as i32; let far = |k: &(i32, i32)| ((vec2(k.0 as f32, k.1 as f32) + 0.5) * PLOT).distance(eye.truncate());
         if self.plots.len() > 700 { self.plots.retain(|k, _| far(k) < near * 1.6) } let mut want: Vec<(i32, i32)> = (-r..=r).flat_map(|x| (-r..=r).map(move |y| (me.x + x, me.y + y))).filter(|k| far(k) < near + PLOT * 0.7).collect(); want.sort_by(|a, b| far(a).total_cmp(&far(b)));
         for k in want.iter().filter(|k| !self.plots.contains_key(*k)).take(if self.plots.is_empty() { 999 } else { 4 }).copied().collect::<Vec<_>>() { let v = plot(land, k, &self.names); self.plots.insert(k, v); }
         for k in want { let Some(v) = self.plots.get(&k) else { continue }; let mid = ((vec2(k.0 as f32, k.1 as f32) + 0.5) * PLOT).extend(v.first().map_or(0., |s| s.at.z)) - eye; if mid.dot(look) < mid.length() * 0.45 - PLOT * 1.1 { continue }
-            for s in v { let at = s.at - eye; let d = at.length(); if d > near || d > 700. && s.size.x < 0.62 { continue } let (x, y) = (s.x.extend(0.) * s.size.x, s.x.perp().extend(0.) * s.size.y); let z = Vec3::Z * s.size.z; let m = &mut self.meshes[s.name]; let c = Copy1 { x: x.extend(Kind::Lit as u8 as f32), y: y.extend(s.seed), z: z.extend(1.), at: at.extend(0.) }; m.list.push(c); if d < near * 0.75 { m.dark.push(Copy1 { x: x.extend(Kind::Shadow as u8 as f32), at: at.extend(at.z), ..c }) } } }
+            for s in v { let at = s.at - eye; let d = at.length(); if d > near || d > 700. && s.size.x < 0.62 { continue } let (x, y) = (s.x.extend(0.) * s.size.x, s.x.perp().extend(0.) * s.size.y); let z = Vec3::Z * s.size.z; let m = &mut self.meshes[s.name]; let c = Copy1 { x: x.extend(Kind::Lit as u8 as f32), y: y.extend(s.seed), z: z.extend(1.), at: at.extend(0.) }; m.lots[if d < 500. { WHOLE } else { AWAY }].list.push(c); if d < near * 0.75 { m.lots[DARK_AWAY].list.push(Copy1 { x: x.extend(Kind::Shadow as u8 as f32), at: at.extend(at.z), ..c }) } } }
     }
     /// Draw all that was put, then forget it. Runs inside no other pass.
     pub fn draw(&mut self, ctx: &mut dyn RenderingBackend, onto: RenderPass, common: &Common) {
         ctx.begin_pass(Some(onto), PassAction::Nothing);
-        for dark in [false, true] { ctx.apply_pipeline(if dark { &self.shade } else { &self.solid }); for m in &mut self.meshes { let (list, buffer, room) = if dark { (&mut m.dark, &mut m.shadows, &mut m.dark_room) } else { (&mut m.list, &mut m.places, &mut m.room) }; if list.is_empty() { continue }
-            if list.len() > *room { ctx.delete_buffer(*buffer); *room = list.len() * 2; *buffer = ctx.new_buffer(BufferType::VertexBuffer, BufferUsage::Stream, BufferSource::empty::<Copy1>(*room)) } ctx.buffer_update(*buffer, BufferSource::slice(list)); ctx.apply_bindings_from_slice(&[self.corners, *buffer], self.order, &[self.ramps]); ctx.apply_uniforms(UniformsSource::table(common)); ctx.draw(m.from, m.n, list.len() as i32); list.clear() } }
+        for k in [WHOLE, AWAY, DARK, DARK_AWAY] { ctx.apply_pipeline(if k < DARK { &self.solid } else { &self.shade }); for m in &mut self.meshes { let (from, n) = if k % 2 == 0 { (m.from, m.n) } else { m.few }; let Lot { buffer, room, list } = &mut m.lots[k]; if list.is_empty() { continue }
+            if list.len() > *room { ctx.delete_buffer(*buffer); *room = list.len() * 2; *buffer = ctx.new_buffer(BufferType::VertexBuffer, BufferUsage::Stream, BufferSource::empty::<Copy1>(*room)) } ctx.buffer_update(*buffer, BufferSource::slice(list)); ctx.apply_bindings_from_slice(&[self.corners, *buffer], self.order, &[self.ramps, self.mist]); ctx.apply_uniforms(UniformsSource::table(&Each { common: *common, size: m.size })); ctx.draw(from, n, list.len() as i32); list.clear() } }
         ctx.end_render_pass()
     }
 }
@@ -102,6 +116,8 @@ impl Scene {
 #[cfg(test)]
 mod tests { use crate::land::here;
     use super::*;
+    /// From far off a house is drawn with its large faces only: they come first, and make up nearly all of it.
+    #[test] fn far_houses_keep_their_large_faces() { let all: Models = serde_json::from_str(include_str!("../assets/models.json")).unwrap(); let flat = &all.models["flat"]; let v = few(flat); assert!(v.len() * 2 < flat.len() && v.len() > 20); let mut seen = v.clone(); seen.sort(); seen.dedup(); assert_eq!(seen.len(), v.len()) }
     #[test] fn plots_are_sound() {
         let land = crate::land::country(); let all: Models = serde_json::from_str(include_str!("../assets/models.json")).unwrap(); for (n, v) in &all.models { for f in v { assert!(f.p.len() > 2 && PATTERNS.contains(&f.t.as_str()) && all.ramps.contains_key(&f.m), "{n} {} {}", f.m, f.t) } } let names: HashMap<String, usize> = all.models.keys().cloned().enumerate().map(|(i, k)| (k, i)).collect();
         let count = |p: Vec2| { let k = ((p.x / PLOT).floor() as i32, (p.y / PLOT).floor() as i32); let v = plot(&land, k, &names); assert_eq!(v.len(), plot(&land, k, &names).len()); for s in &v { assert!((s.at.z - land.height(s.at.x, s.at.y)).abs() < 0.01 && !land.sea(s.at.x, s.at.y) && !Land::paved(s.at), "{:?}", s.at) } v.len() };

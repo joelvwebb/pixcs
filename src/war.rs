@@ -30,10 +30,12 @@ impl Duty {
     pub fn load(self) -> usize { match self { Duty::Support => 6, Duty::Column => 3, Duty::Strike | Duty::Bridge => 2, Duty::Rescue => 6, Duty::Sead => 5, Duty::Ships => 4, _ => 1 } }
 }
 /// Something for the player to fly. `left` is how many more hours it stays on the board.
-#[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Task { pub duty: Duty, pub x: f32, pub y: f32, pub place: String, pub left: u32, pub front: usize, pub own: bool, /// For the pilots of the PLA.
     #[serde(default)] pub red: bool }
 impl Task { pub fn at(&self) -> Vec2 { vec2(self.x, self.y) } }
+/// The carriers move while a task to defend them waits, so its place does not count.
+impl PartialEq for Task { fn eq(&self, o: &Task) -> bool { (self.duty, self.front, self.own, self.red, &self.place) == (o.duty, o.front, o.own, o.red, &o.place) && (self.duty == Duty::Fleet && !self.red || (self.x, self.y) == (o.x, o.y)) } }
 /// A beachhead. `line` runs from 0 at the beach to 1 in the city.
 #[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
 pub struct Front { pub pla: f32, pub roc: f32, pub line: f32, pub sams: f32 }
@@ -63,7 +65,8 @@ pub struct War { #[serde(default)] pub begun: bool, pub hour: u32, pub level: us
     pub red: bool, /// Pilots of both sides fly in it, as on a server.
     pub both: bool, /// Aircraft left to the pilots of the PLA.
     pub reds: u32, /// 0 when the defenders' pilots have to turn the war, 1 when those of the PLA do.
-    pub tide: f32, mins: u32, secs: f32, pub ready: u32, pub weather_seed: u32, /// Weather that stays as it is, set on a server's admin page.
+    pub tide: f32, mins: u32, secs: f32, /// Metres that the carrier groups have steamed on their patrols.
+    #[serde(default)] pub sailed: f64, pub ready: u32, pub weather_seed: u32, /// Weather that stays as it is, set on a server's admin page.
     pub weather: Option<f32>, /// How well each radar station works, 0 to 1, and whether the Germans have landed: the war of 1940.
     pub radar: Vec<f32>, pub landed: bool, /// The runways as they are now, and where the player's aircraft stands: the place it took off from or came down at.
     pub holes: Vec<Hole>, pub at: Option<usize>, /// Supply: what lies where, what is on its way, hours until each bridge stands again, and how many hauls there have been. See supply.rs.
@@ -72,7 +75,7 @@ pub struct War { #[serde(default)] pub begun: bool, pub hour: u32, pub level: us
 impl Default for War { fn default() -> War { War::new(1, 1) } }
 impl War {
     pub fn new(seed: u32, level: usize) -> War {
-        let front = |pla, roc, line| Front { pla, roc, line, sams: 2. }; let mut w = War { begun: false, hour: 30, level, fronts: vec![front(52., 50., 0.22), front(60., 52., 0.30), front(48., 50., 0.18)], ships: 26., fighters: 64., bases: vec![1.; here().bases.len() - here().homes], fleet: 100., squadron: 12, marines: 0., ashore: None, news: here().words.start.map(String::from).into(), board: vec![], sorties: vec![], flown: 0, over: None, make: None, taiwan: false, red: false, both: false, reds: 12, tide: 0., mins: 0, secs: 0., ready: 0, weather_seed: seed, weather: None, radar: vec![], landed: false, holes: vec![], at: None, stores: vec![], hauls: vec![], down: vec![], sent: 0, aside: Default::default(), fresh: vec![], seed: seed | 1 }; if here().chan() { crate::channel::begin(&mut w) }
+        let front = |pla, roc, line| Front { pla, roc, line, sams: 2. }; let mut w = War { begun: false, hour: 30, level, fronts: vec![front(52., 50., 0.22), front(60., 52., 0.30), front(48., 50., 0.18)], ships: 26., fighters: 64., bases: vec![1.; here().bases.len() - here().homes], fleet: 100., squadron: 12, marines: 0., ashore: None, news: here().words.start.map(String::from).into(), board: vec![], sorties: vec![], flown: 0, over: None, make: None, taiwan: false, red: false, both: false, reds: 12, tide: 0., mins: 0, secs: 0., ready: 0, weather_seed: seed, weather: None, sailed: 0., radar: vec![], landed: false, holes: vec![], at: None, stores: vec![], hauls: vec![], down: vec![], sent: 0, aside: Default::default(), fresh: vec![], seed: seed | 1 }; if here().chan() { crate::channel::begin(&mut w) }
         w.stocked(); w.fill(); w
     }
     /// Choose the side, before the first flight.
@@ -122,7 +125,7 @@ impl War {
             Duty::Support => { let l = self.line(k); (dry(l + (l - beach).normalize_or_zero().perp() * v * 2500.), format!("{name} front")) } Duty::Column => (if here().pac() { crate::pacific::landing(k).0 } else { dry(beach.lerp(self.line(k), 0.1) + vec2(0., v * 1500.)) }, at_front(w.road, name)), Duty::Sead => if self.fronts[k].sams < 0.5 { return None } else { (self.line(k).lerp(beach, 0.4), at_front(w.camp, name)) },
             Duty::Strike => if u > 0. { (beach, at_front(w.depot, name)) } else { let up: Vec<usize> = (0..self.bases.len()).filter(|b| self.bases[*b] > 0.3 && (here().year != 1951 || *b > 2)).collect(); if up.is_empty() { return None } let b = &here().bases[here().homes + up[(self.roll() * up.len() as f32) as usize % up.len()]]; (b.at, b.name.to_string()) },
             Duty::Ships => if self.ships < 1. { return None } else { (wet(beach + vec2(-26000. + u * 5000., 7000. + v * 5000.)), at_front(w.sea, name)) },
-            Duty::Sweep => if self.fighters < 4. { return None } else { (beach + vec2(-32000. + u * 14000., v * 16000.), at_front(w.sea, name)) }, Duty::Defend => if self.fighters < 4. { return None } else { let b = if quiet { &here().bases[(self.roll() * here().homes as f32) as usize % here().homes] } else { Base::near(beach.extend(0.)) }; (b.at, b.name.to_string()) }, Duty::Fleet => if self.fighters < 4. { return None } else { (here().group[0], w.group.into()) } } };
+            Duty::Sweep => if self.fighters < 4. { return None } else { (beach + vec2(-32000. + u * 14000., v * 16000.), at_front(w.sea, name)) }, Duty::Defend => if self.fighters < 4. { return None } else { let b = if quiet { &here().bases[(self.roll() * here().homes as f32) as usize % here().homes] } else { Base::near(beach.extend(0.)) }; (b.at, b.name.to_string()) }, Duty::Fleet => if self.fighters < 4. { return None } else { (self.group(), w.group.into()) } } };
         Some(Task { duty, x: p.x, y: p.y, place, left: 4 + (self.roll() * 9.) as u32, front: k, own: false, red })
     }
     /// Any task at all, leaning towards what the war needs.
@@ -135,7 +138,7 @@ impl War {
         let k = self.live().into_iter().min_by(|a, b| self.line(*a).distance(p).total_cmp(&self.line(*b).distance(p))).unwrap_or(0); let (name, beach, city) = here().fronts[k]; let w = &here().words; let (l, city) = (self.line(k), here().cities[city].at); let b = here().bases[here().homes..].iter().filter(|b| red || here().year != 1951 || !crate::korea::manchuria(b.at)).min_by(|a, b| a.at.distance(p).total_cmp(&b.at.distance(p))).unwrap(); let home = here().bases[..here().homes].iter().min_by(|a, b| a.at.distance(p).total_cmp(&b.at.distance(p))).unwrap();
         let near = |v: &'static [(&'static str, Vec2)]| { let q = v.iter().min_by(|a, b| a.1.distance(p).total_cmp(&b.1.distance(p))).unwrap(); (dry(q.1), q.0.to_string()) }; let (q, place) = if red { match duty { Duty::Sead if here().britain() => near(&crate::channel::CHAIN), Duty::Defend if escorts(true) => near(here().cells), Duty::Support => (l, format!("{name} front")), Duty::Column => (dry(l.lerp(city, 0.9)), format!("Road to {name}")), Duty::Sead => (dry(l.lerp(city, 0.35)), format!("Behind {name}")), Duty::Strike => if self.quiet() || home.at.distance(p) < city.distance(p) { (home.at, home.name.into()) } else { (dry(l.lerp(city, 0.75)), format!("{name} depot")) }, Duty::Ships => (wet(p), "Your patrol".into()), Duty::Sweep => (p, "Your patrol".into()), Duty::Defend => (b.at, b.name.into()), Duty::Fleet => (self.boats(k), here().words.supply.into()), Duty::Roam => (p, "Anywhere".into()), Duty::Bridge | Duty::Rescue => (p, String::new()) } }
             else { match duty { Duty::Roam => (p, "Anywhere".into()), Duty::Bridge => { let q = here().bridges.iter().min_by(|a, b| a.1.distance(p).total_cmp(&b.1.distance(p))).unwrap(); (q.1, q.0.into()) } Duty::Rescue if here().rafts() => { let q = here().downs.iter().min_by(|a, b| a.1.distance(p).total_cmp(&b.1.distance(p))).unwrap(); (wet(q.1), q.0.into()) } Duty::Rescue => near(here().downs), Duty::Sead if here().nam() => near(here().sites), Duty::Strike if here().nam() && b.at.distance(p) > 14000. => near(here().depots), Duty::Defend if escorts(false) => near(here().cells),
-                Duty::Support => (self.line(k), format!("{name} front")), Duty::Column => (if here().pac() { crate::pacific::landing(k).0 } else { dry(beach.lerp(self.line(k), 0.1)) }, at_front(w.road, name)), Duty::Sead => (self.line(k).lerp(beach, 0.4), at_front(w.camp, name)), Duty::Strike => if b.at.distance(p) < beach.distance(p) { (b.at, b.name.into()) } else { (beach, at_front(w.depot, name)) }, Duty::Ships => (wet(p), "Your patrol".into()), Duty::Sweep => (p, "Your patrol".into()), Duty::Defend => (home.at, home.name.into()), Duty::Fleet => (here().group[0], w.group.into()) } };
+                Duty::Support => (self.line(k), format!("{name} front")), Duty::Column => (if here().pac() { crate::pacific::landing(k).0 } else { dry(beach.lerp(self.line(k), 0.1)) }, at_front(w.road, name)), Duty::Sead => (self.line(k).lerp(beach, 0.4), at_front(w.camp, name)), Duty::Strike => if b.at.distance(p) < beach.distance(p) { (b.at, b.name.into()) } else { (beach, at_front(w.depot, name)) }, Duty::Ships => (wet(p), "Your patrol".into()), Duty::Sweep => (p, "Your patrol".into()), Duty::Defend => (home.at, home.name.into()), Duty::Fleet => (self.group(), w.group.into()) } };
         Task { duty, x: q.x, y: q.y, place, left: 1, front: k, own: true, red }
     }
     /// The sortie without a task. It has the same place for everyone, so that a server needs only one.
@@ -145,7 +148,7 @@ impl War {
     /// What a click on the map most likely means.
     pub fn guess(&self, p: Vec2, red: bool) -> Duty {
         let near = |q: Vec2, r: f32| q.distance(p) < r; if red { return if here().britain() && crate::channel::CHAIN.iter().any(|c| near(c.1, 5000.)) { Duty::Sead } else if (0..here().fronts.len()).any(|k| self.fronts[k].pla > 0. && near(self.line(k), 9000.)) { Duty::Support } else if here().bases[..here().homes].iter().any(|b| near(b.at, 9000.)) || here().fronts.iter().any(|f| near(here().cities[f.2].at, 9000.)) { Duty::Strike } else if here().bases[here().homes..].iter().any(|b| near(b.at, 14000.)) { Duty::Defend } else if country().sea(p.x, p.y) && (p.x > 0. && !here().chan() || here().nam() && near(here().harbour, 30000.)) { Duty::Ships } else if country().sea(p.x, p.y) { Duty::Fleet } else { Duty::Sweep } } if here().bridges.iter().any(|b| near(b.1, 6000.)) { return Duty::Bridge } if here().sites.iter().any(|b| near(b.1, 6000.)) { return Duty::Sead } if here().depots.iter().any(|b| near(b.1, 9000.)) { return Duty::Strike }
-        if (0..here().fronts.len()).any(|k| self.fronts[k].pla > 0. && near(self.line(k), 9000.)) { Duty::Support } else if here().fronts.iter().any(|f| near(f.1, 8000.)) || here().bases[here().homes..].iter().any(|b| near(b.at, 14000.)) { Duty::Strike } else if near(here().group[0], 25000.) { Duty::Fleet } else if here().bases[..here().homes].iter().any(|b| near(b.at, 9000.)) { Duty::Defend } else if country().sea(p.x, p.y) && (p.x < 0. || here().nam()) { Duty::Ships } else { Duty::Sweep }
+        if (0..here().fronts.len()).any(|k| self.fronts[k].pla > 0. && near(self.line(k), 9000.)) { Duty::Support } else if here().fronts.iter().any(|f| near(f.1, 8000.)) || here().bases[here().homes..].iter().any(|b| near(b.at, 14000.)) { Duty::Strike } else if near(self.group(), 25000.) { Duty::Fleet } else if here().bases[..here().homes].iter().any(|b| near(b.at, 9000.)) { Duty::Defend } else if country().sea(p.x, p.y) && (p.x < 0. || here().nam()) { Duty::Ships } else { Duty::Sweep }
     }
     /// Bombs have hit runways. News only of a field that is closed by them.
     pub fn dig(&mut self, new: Vec<Hole>) { for h in new { let was = shut(&self.holes, h.base); if self.holes.iter().filter(|q| q.base == h.base).count() < 24 { self.holes.push(h) } if !was && shut(&self.holes, h.base) { self.tell(format!("The runway at {} is closed by craters.", here().bases[h.base].name)) } } }
@@ -195,9 +198,11 @@ impl War {
     pub fn now(&self) -> u32 { self.hour * 60 + self.mins + (self.secs / 60.) as u32 }
     /// Take these tasks off the board: you are flying them. The next jet is ready four hours after this one leaves.
     pub fn launch(&mut self, t: &Task) { self.board.retain(|b| b != t); self.ready = self.now() + 240 }
+    /// Where the first carrier group is now, or the convoy that stands for it.
+    pub fn group(&self) -> Vec2 { if here().decks.is_empty() { here().group[0] } else { crate::deck::Beat::of(0).at(self.sailed).0 } }
     /// The war goes on by this many seconds. Returns what has just been reported.
     pub fn pass(&mut self, secs: f32) -> Vec<String> {
-        self.stocked();
+        self.sailed += (crate::deck::STEAM * secs) as f64; let at = self.group(); for t in self.board.iter_mut().filter(|t| t.duty == Duty::Fleet && !t.red) { (t.x, t.y) = (at.x, at.y) } self.stocked();
         if self.over.is_none() { self.secs += secs } while self.secs >= 600. && self.over.is_none() { self.secs -= 600.; self.mins += 10; self.mend(1. / 6.); self.haul(1. / 6.); self.others(); let turn = self.mins >= 60; if turn { self.mins = 0; self.hour += 1; self.expire(); self.trade() } self.drift(1. / 24.); self.court(1. / 24.); if self.over.is_some() { self.board.clear() } else if turn { let quiet = self.quiet(); self.board.retain(|t| t.own || quiet || matches!(t.duty, Duty::Ships | Duty::Sweep | Duty::Fleet | Duty::Defend) || self.fronts[t.front].pla > 0. && self.fronts[t.front].line < 1.); self.fill() } }
         std::mem::take(&mut self.fresh)
     }

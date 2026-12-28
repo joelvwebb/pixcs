@@ -25,8 +25,8 @@ const SITES: [(&str, Vec2); 6] = [("SA-2 site, Kirkenes", at(29.96, 69.68)), ("S
 const LANES: [(&str, Vec2); 4] = [("Off Vardo", at(31.70, 70.50)), ("Off the North Cape", at(26.80, 71.30)), ("Off Soroya", at(21.60, 70.75)), ("Off Kildin", at(34.60, 69.60))];
 const DOWNS: [(&str, Vec2); 5] = [("Finnmark plateau", at(24.30, 69.30)), ("Hills above Tana", at(27.30, 70.00)), ("Varanger peninsula", at(29.90, 70.35)), ("Hills west of Pechenga", at(30.50, 69.30)), ("Kautokeino valley", at(23.20, 69.12))];
 const CELLS: [(&str, Vec2); 3] = [("B-52s over Kirkenes", at(29.89, 69.73)), ("B-52s over Pechenga", at(30.99, 69.40)), ("B-52s over Karasjok", at(25.56, 69.45))];
-/// The carriers lie in the Vestfjord, with mountains between them and the bombers, or go out into the Norwegian Sea.
-const SHIPS: [Vec2; 2] = [at(14.10, 67.85), at(14.95, 70.25)];
+/// The carriers steam to and fro in the Vestfjord, with mountains between them and the bombers, or go out into the Norwegian Sea.
+const SHIPS: [Vec2; 2] = [at(14.98, 69.374), at(14.95, 70.25)];
 const TANKERS: [(&str, Vec2, f32); 2] = [("Texaco", at(16.60, 70.10), 40.), ("Shell", at(15.60, 68.05), 60.)];
 pub const F14A: usize = 54; pub const F4: usize = 10;
 pub const ARCTIC: World = World { id: "arctic75", name: "Arctic 1975", text: "January 1975. The Cold War has gone hot at the top of the world. Soviet divisions cross Finnmark, naval infantry has landed behind Bardufoss, and regiments of bombers look for the carriers. Hold North Norway with the US Navy, the USAF, Norway, Canada and Denmark, or fly for the Soviet Union and guard the submarines of the Kola. Sweden and Finland stand aside, for as long as they can.", year: 1975,

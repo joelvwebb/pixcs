@@ -74,7 +74,7 @@ const stores=v=>{const d=el('div');for(const [n,red,s,on] of v){d.append(el('div
 function mission(){
   const m=$('#mission'),top=m.scrollTop,out=[];const box=(t,...k)=>{const d=el('div',null,'box');d.append(el('h2',t),...k);out.push(d)};
   const a=el('div');a.append(el('p',S.text));if(S.up&&S.goal[1])a.append(el('p',`Done ${S.goal[0]} of ${S.goal[1]}`));a.append(el('p',`${S.clock}, ${S.sky}`));box(S.title||'Mission',a);
-  if(S.up){const d=el('div',null,'dials');for(const [n,v,u] of S.dials){const c=el('div',n);c.append(el('b',n=='Heading'?String(v).padStart(3,'0'):v.toLocaleString('en-US')+(u?' '+u:'')));d.append(c)}
+  if(S.up){const d=el('div',null,'dials');for(const [n,v,u] of S.dials){const c=el('div',n);c.append(el('b',n=='Heading'?String(v).padStart(3,'0'):v.toLocaleString('en-US')+(u?' '+u:'')));d.append(c)}if(S.hurt&&S.hurt.length){const c=el('div','Damage by part','wide');c.append(el('b',S.hurt.join(', ')));d.append(c)}
     const [n,b,k]=S.steer,c=el('div','Steer to '+n,'wide');c.append(el('b',String(b).padStart(3,'0')+', '+k.toFixed(k<10?1:0)+' nm'));d.append(c);if(S.trail&&S.trail[2])d.append(el('div',S.trail[2],'wide'));box(S.jet,d);
     if(S.radio.length){const u=el('ul');S.radio.forEach(r=>u.append(el('li',r)));box('Radio',u)}}
   if(S.war){const w=S.war,d=el('div');for(const [n,k,ours] of w.bars){const g=el('div',null,'gauge'+(ours?' ours':'')),i=el('i');i.style.width=k*100+'%';g.append(i);d.append(el('div',n),g)}d.append(el('div','Jets in the squadron: '+w.jets));box('The war',d);

@@ -11,14 +11,15 @@ GROUND = -1.97
 def trunk(m, k, T, U, D, rake=.4, x=None, sq=2.8):
     """An engine from its intake (first of T: x, y, z, half-width, half-height) to its last station, with a dark hole in front."""
     f = lambda t, g=0, n=0: oval(t[0], k*t[1], t[2], t[3]+g, t[4]+g, t[4]+g, 16, sq, n); lip = f(T[0], 0, rake); a = T[0]; inn = f((a[0]-.05, a[1], a[2], a[3]*.87, a[4]*.88), 0, rake); back = f((a[0]-1.1, a[1], a[2], a[3]*.7, a[4]*.72))
-    loft(m, [lip]+[f(t) for t in T[1:]], lambda i, n: U if i < n/2-.5 else D); loft(m, [lip, inn], D); loft(m, [inn, back], 'hole', [back])
+    loft(m, [lip]+[f(t) for t in T[1:]], lambda i, n: U if i < n/2-.5 else D); m.poly(f(T[-1]), D); loft(m, [lip, inn], D); loft(m, [inn, back], 'hole', [back])
     for x in x or (): t = [float(np.interp(-x, [-q[0] for q in T], [q[i] for q in T])) for i in range(1, 5)]; loft(m, [f((x+.03, *t), .013), f((x-.03, *t), .013)], 'seam')
 def nozzle(m, y, z, st, bare='petal'):
     """A jet pipe from stations (x, radius), dark inside."""
-    c = lambda x, r: oval(x, y, z, r, r, r, 16, 2); loft(m, [c(*st[0]), c(*st[1])], 'soot'); loft(m, [c(*s) for s in st[1:]], lambda i, n: bare if i % 2 else 'soot'); x, r = st[-1]; loft(m, [c(x, r), c(x+.8, r*.8)], 'hole', [c(x+.8, r*.8)])
+    c = lambda x, r: oval(x, y, z, r, r, r, 16, 2); loft(m, [c(*st[0]), c(*st[1])], 'soot', [c(*st[0])]); loft(m, [c(*s) for s in st[1:]], lambda i, n: bare if i % 2 else 'soot'); x, r = st[-1]; loft(m, [c(x, r), c(x+.8, r*.8)], 'hole', [c(x+.8, r*.8)])
 def plate(m, k, E, U, D, z=.3, y0=.5, dz=.12):
     """A flat strake or shoulder along points (x, y)."""
     for (a, y), (b, w) in zip(E, E[1:]): m.poly([(a, k*y0, z+dz), (a, k*y, z), (b, k*w, z), (b, k*y0, z+dz)], U); m.poly([(a, k*y0, z-dz), (a, k*y, z-.05), (b, k*w, z-.05), (b, k*y0, z-dz)], D); m.poly([(a, k*y, z), (b, k*w, z), (b, k*w, z-.05), (a, k*y, z-.05)], D)
+    for a, y in (E[0], E[-1]): m.poly([(a, k*y0, z+dz), (a, k*y, z), (a, k*y, z-.05), (a, k*y0, z-dz)], D)
 def lines(m, ring, xs):
     for x in xs: loft(m, [ring(x+.025, .012), ring(x-.025, .012)], 'seam')
 def nose(m, tip, ring, x, mat, z=0, n=20):

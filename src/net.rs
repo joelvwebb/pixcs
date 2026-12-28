@@ -29,7 +29,7 @@ pub struct Pilot { pub name: String, pub place: Option<Place>, pub row: usize }
 pub struct Work { pub task: Task, pub jets: Range<usize>, pub targets: Range<usize>, pub leaked: u32, pub closed: bool }
 /// From the server to a pilot. `No` closes the line and says why, `Out` only ends the flight.
 #[derive(Clone, Debug, Serialize, Deserialize)]
-pub enum Down { No(String), Out(String), Air { t: f32, n: usize, jets: Vec<Row>, missiles: Vec<Flying>, bombs: Vec<Flying>, booms: Vec<[f32; 3]> }, Ground(Vec<Mark>), War { server: String, scenario: String, war: War, crew: Vec<Pilot>, work: Vec<Work> }, Seat { row: usize, place: Place, order: usize }, Order(usize), News(News) }
+pub enum Down { No(String), Out(String), Air { t: f32, #[serde(default)] sea: f64, n: usize, jets: Vec<Row>, missiles: Vec<Flying>, bombs: Vec<Flying>, booms: Vec<[f32; 3]> }, Ground(Vec<Mark>), War { server: String, scenario: String, war: War, crew: Vec<Pilot>, work: Vec<Work> }, Seat { row: usize, place: Place, order: usize }, Order(usize), News(News) }
 
 fn cut(v: f32, k: f32) -> f32 { (v * k).round() / k }
 fn three(v: Vec3, k: f32) -> [f32; 3] { [cut(v.x, k), cut(v.y, k), cut(v.z, k)] }
@@ -41,19 +41,19 @@ pub fn clean(s: &str, most: usize) -> String { s.chars().filter(|c| c.is_ascii_g
 pub fn secret() -> String { use std::hash::{BuildHasher, Hasher}; (0..2).map(|_| format!("{:016x}", std::collections::hash_map::RandomState::new().build_hasher().finish())).collect() }
 pub fn row(i: usize, j: &Jet) -> Row {
     let (p, v, f, u) = (three(j.pos, 100.), three(j.vel, 100.), three(j.f, 1000.), three(j.u, 1000.)); let mut a = [0.; 12]; for (k, x) in [p, v, f, u].concat().into_iter().enumerate() { a[k] = x }
-    let flags = [j.enemy, j.probe, j.raid, j.ground, j.gear, j.gun, j.jam, j.guest].iter().enumerate().map(|(k, on)| (*on as u16) << k).sum::<u16>() | (j.big.map_or(0, |k| k as u16 + 1) << 8) | (((j.bay > 0.) as u16) << 15); (i, a, cut(j.spool, 100.), cut(j.hp, 10.), flags, j.boss, j.lead.unwrap_or(0), j.kind | (j.paint as usize) << 8)
+    let flags = [j.enemy, j.probe, j.raid, j.ground, j.gear, j.gun, j.jam, j.guest].iter().enumerate().map(|(k, on)| (*on as u16) << k).sum::<u16>() | (j.big.map_or(0, |k| k as u16 + 1) << 8) | (((j.bay > 0.) as u16) << 15); (i, a, cut(j.spool, 100.), cut(j.hp, 10.), flags, j.boss, j.lead.unwrap_or(0), j.kind | (j.paint as usize) << 8 | (j.harm.code() as usize) << 24)
 }
 /// Numbers from the other side that make a real aircraft somewhere near the map.
 pub fn sound(r: &Row) -> bool { r.7 & 255 < AIR.len() && (r.4 >> 8 & 127) as usize <= crate::haul::BIGS.len() && r.1.iter().all(|v| v.is_finite()) && vec(&r.1, 0).length() < 1e6 && vec(&r.1, 1).length() < 1500. && (vec(&r.1, 2).length() - 1.).abs() < 0.1 && (vec(&r.1, 3).length() - 1.).abs() < 0.1 && vec(&r.1, 2).dot(vec(&r.1, 3)).abs() < 0.1 && (0. ..=2.).contains(&r.2) && r.3.abs() <= 1000. }
 /// Take over what a report says. An aircraft that was already there slides to its new place.
 pub fn heed(j: &mut Jet, r: &Row) {
-    j.paint = (r.7 >> 8) as u16; let (p, f, u) = (vec(&r.1, 0), vec(&r.1, 2), vec(&r.1, 3)); let on = |k: u16| r.4 >> k & 1 == 1; if j.dead || j.pos.distance(p) > 400. { (j.pos, j.slip, j.f, j.u) = (p, Vec3::ZERO, f, u); j.r = f.cross(u) } else { j.slip = p - j.pos }
+    j.paint = (r.7 >> 8) as u16; j.harm = crate::harm::Harm::from((r.7 >> 24) as u32 & 0x1ffffff); let (p, f, u) = (vec(&r.1, 0), vec(&r.1, 2), vec(&r.1, 3)); let on = |k: u16| r.4 >> k & 1 == 1; if j.dead || j.pos.distance(p) > 400. { (j.pos, j.slip, j.f, j.u) = (p, Vec3::ZERO, f, u); j.r = f.cross(u) } else { j.slip = p - j.pos }
     (j.vel, j.to, j.spool, j.power, j.hp, j.dead) = (vec(&r.1, 1), [f, u], r.2, r.2, r.3, false); (j.ground, j.gear, j.gun, j.jam) = (on(3), on(4), on(5), on(6)); j.bay = if on(15) { f32::INFINITY } else { 0. }; if j.gear != (j.gear_at > 0.5) { j.gear_at = j.gear as u8 as f32 }
 }
 /// Everything that flies, in a server's fight. Wingmen still waiting on the ground are left out.
 pub fn air(f: &mut Fight) -> Down {
     let fly = |m: &Missile| (m.arm, six(m.pos, m.vel), m.target, m.mark, cut(m.t, 100.), m.enemy, m.radar, m.by); let drop = |b: &Bomb| (b.arm, six(b.pos, b.vel), None, b.mark, 0., false, false, None);
-    Down::Air { t: f.t, n: f.jets.len(), jets: f.jets.iter().enumerate().filter(|(_, j)| !j.dead && !(j.ground && j.lead.is_some())).map(|(i, j)| row(i, j)).collect(), missiles: f.missiles.iter().filter(|m| m.pos.is_finite() && m.vel.is_finite()).map(fly).collect(), bombs: f.bombs.iter().filter(|b| b.pos.is_finite() && b.vel.is_finite()).map(drop).collect(), booms: std::mem::take(&mut f.flashes).into_iter().map(|p| three(p, 1.)).collect() }
+    Down::Air { t: f.t, sea: f.decks.first().map_or(0., |d| d.begun()), n: f.jets.len(), jets: f.jets.iter().enumerate().filter(|(_, j)| !j.dead && !(j.ground && j.lead.is_some())).map(|(i, j)| row(i, j)).collect(), missiles: f.missiles.iter().filter(|m| m.pos.is_finite() && m.vel.is_finite()).map(fly).collect(), bombs: f.bombs.iter().filter(|b| b.pos.is_finite() && b.vel.is_finite()).map(drop).collect(), booms: std::mem::take(&mut f.flashes).into_iter().map(|p| three(p, 1.)).collect() }
 }
 pub fn ground(f: &Fight) -> Down { Down::Ground(f.targets.iter().map(|q| (q.kind, three(q.pos, 10.), cut(q.hp, 10.), q.must, cut(q.drive, 100.), cut(q.heading, 10.), q.eye, cut(q.track, 10.), q.cool > 0.)).collect()) }
 
@@ -112,19 +112,19 @@ impl Client {
             Down::Seat { row, place, order } => { if row == 0 || row > CREW || place.0 >= places() || place.1 >= AIR.len() { return None } (self.row, self.order, self.lost) = (row, order, false); return Some(Event::Seat(place)) }
             Down::Order(k) => { self.order = k; if let Some(f) = f { self.fill_work(f); f.reopen() } return Some(Event::Order) }
             Down::News(n) => if let Some(f) = f { match n {
-                News::Say(s) => f.say(&s), News::Hurt { by, why, .. } => f.hurt(0, by.clamp(0., 1000.), if why == "Shot down" { "Shot down" } else { "Hit by a missile" }, 1),
+                News::Say(s) => f.say(&s), News::Hurt { by, why, at, .. } => { let at = Vec3::from(at); f.hurt_at(0, by.clamp(0., 1000.), if why == "Shot down" { "Shot down" } else { "Hit by a missile" }, 1, if at.is_finite() { at.clamp_length_max(20.) } else { Vec3::ZERO }) },
                 News::Jet(k) => if k > 0 && k != self.row { if let Some(j) = f.jets.get_mut(k) { (j.dead, j.gone) = (true, false); f.kills += 1; f.sounds.push(Snd::Good) } }, News::Ground(k) => if let Some(q) = f.targets.get_mut(k) { (q.hp, q.gone) = (0., false) } } }
         } None
     }
     /// The flight this pilot has been given a place for, in the world as last heard.
     pub fn seat(&self, (start, kind, n): Place, load: Load) -> Fight {
-        let mut f = Fight::visit(self.war.as_ref().unwrap(), start, load, self.row as u32 * 77 + 1).flying(kind); if let Some(Down::Air { t, .. }) = &self.sky { f.t = *t; for d in &mut f.decks { d.sail(*t); d.sail(*t) } } f.park(start, n); f.under(self.war.as_ref().unwrap()); self.fill(&mut f); f
+        let mut f = Fight::visit(self.war.as_ref().unwrap(), start, load, self.row as u32 * 77 + 1).flying(kind); if let Some(Down::Air { t, sea, .. }) = &self.sky { f.t = *t; for d in &mut f.decks { d.begin(*sea); d.sail(*t); d.sail(*t) } } f.park(start, n); f.under(self.war.as_ref().unwrap()); self.fill(&mut f); f
     }
     /// Put the world as last heard into a fight that was just set up.
     pub fn fill(&self, f: &mut Fight) { self.fill_ground(f); if let Some(m) = &self.sky { self.fill_air(f, m) } self.fill_work(f) }
     fn fill_air(&self, f: &mut Fight, m: &Down) {
-        let Down::Air { t, n, jets, missiles, bombs, .. } = m else { return }; let n = (*n).clamp(CREW + 1, 5000); if f.jets.len() > n { f.jets.truncate(n); (f.lock, f.orders) = (None, vec![]) } while f.jets.len() < n { let mut j = Jet::new(Vec3::ZERO, 0., 200., false); (j.dead, j.gone) = (true, true); f.jets.push(j) }
-        let off = t - f.t; if off.abs() > 0.5 { f.t = *t; for d in &mut f.decks { d.sail(*t); d.sail(*t) } } else { f.t += off * 0.1 }       // a clock that is only a little off is eased along, so that decks do not jerk
+        let Down::Air { t, sea, n, jets, missiles, bombs, .. } = m else { return }; let n = (*n).clamp(CREW + 1, 5000); if f.jets.len() > n { f.jets.truncate(n); (f.lock, f.orders) = (None, vec![]) } while f.jets.len() < n { let mut j = Jet::new(Vec3::ZERO, 0., 200., false); (j.dead, j.gone) = (true, true); f.jets.push(j) }
+        for d in &mut f.decks { d.begin(*sea) } let off = t - f.t; if off.abs() > 0.5 { f.t = *t; for d in &mut f.decks { d.sail(*t); d.sail(*t) } } else { f.t += off * 0.1 }       // a clock that is only a little off is eased along, so that decks do not jerk
         let mut seen = vec![false; n]; seen[0] = true; for r in jets { if r.0 == self.row || r.0 == 0 || r.0 >= n || !sound(r) { continue } let k = r.0; seen[k] = true; let j = &mut f.jets[k]; let on = |b: u16| r.4 >> b & 1 == 1; heed(j, r); j.big = ((r.4 >> 8 & 127) as usize).checked_sub(1); (j.enemy, j.kind, j.probe, j.raid, j.guest, j.gone, j.rounds) = (on(0), r.7 & 255, on(1), on(2), on(7), false, 500.); (j.boss, j.lead) = (0, (self.row > 0 && r.5 == self.row && r.6 > 0).then_some(r.6)) }
         for (k, j) in f.jets.iter_mut().enumerate() { if !seen[k] && !j.dead { (j.dead, j.gone) = (true, true) } }
         let real = |a: &[f32; 6]| a.iter().all(|v| v.is_finite()); let jet = |t: &Option<usize>| t.map(|t| self.swap(t)).filter(|t| *t < n); let spot = |m: &Option<usize>| m.filter(|m| *m < f.targets.len());

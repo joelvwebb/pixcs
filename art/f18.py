@@ -28,7 +28,7 @@ class Surf:
         fs = (0, .12, .4, .72, 1)
         for side, mat in ((1, top), (-1, low)):
             for f, g in zip(fs, fs[1:]): m.poly([s.at(0, f, side), s.at(1, f, side), s.at(1, g, side), s.at(0, g, side)], mat)
-        for a in (0, 1): m.poly([s.at(a, f, 1) for f in fs]+[s.at(a, f, -1) for f in fs[-2:0:-1]], top)
+        for a in (0, 1): m.poly([s.at(a, f, 1) for f in fs]+[s.at(a, f, -1) for f in fs[:0:-1]], top)
         m.poly([s.at(0, 1, 1), s.at(1, 1, 1), s.at(1, 1, -1), s.at(0, 1, -1)], 'seam')
     def patch(s, m, a, b, f, g, mat, sides=(1, -1), lift=.015):
         cut = [f]+[c for c in (.12, .4) if f < c < g]+[g]
@@ -49,7 +49,7 @@ def f18():
     B = [(9.25, -.2, .03, .03, .03), (8.9, -.19, .15, .15, .15), (8.4, -.17, .27, .27, .27), (7.8, -.14, .39, .39, .39), (7.2, -.1, .48, .5, .47), (6.5, -.05, .55, .6, .54), (5.6, 0, .61, .62, .62), (4.4, 0, .66, .6, .68), (2.6, 0, .7, .62, .7), (.6, 0, .72, .66, .7), (-1.5, 0, .72, .62, .66), (-3.6, 0, .7, .5, .56), (-5.6, 0, .55, .36, .4), (-6.9, 0, .2, .2, .2)]
     size = lambda x: [float(np.interp(-x, [-b[0] for b in B], [b[i] for b in B])) for i in range(1, 5)]
     ring = lambda x, g=0: (lambda z, w, u, d: oval(x, 0, z, w+g, u+g, d+g, 20, 2.3))(*size(x))
-    loft(m, [ring(b[0]) for b in B[:4]]+[ring(7.55)], 'radome', [ring(9.25)]); loft(m, [ring(7.55)]+[ring(b[0]) for b in B[4:]], skin)
+    loft(m, [ring(b[0]) for b in B[:4]]+[ring(7.55)], 'radome', [ring(9.25)]); loft(m, [ring(7.55)]+[ring(b[0]) for b in B[4:]], skin, [ring(-6.9)])
     for x in (7.55, 6.62, 4.9, 3.3): loft(m, [ring(x+.025, .012), ring(x-.025, .012)], 'seam')
     m.poly([(8.15, -.05, .2), (7.72, -.05, .285), (7.72, .05, .285), (8.15, .05, .2)], 'hole')                                      # gun port
     # canopy, its frame and the spine behind it
@@ -59,6 +59,7 @@ def f18():
     def shell(rs, mat):
         for a, b in zip(rs, rs[1:]):
             for i in range(9): m.poly([a[i], b[i], b[i+1], a[i+1]], mat)
+        for r in (rs[0], rs[-1]): m.poly(r, mat)
     shell([arc(*c) for c in C], 'canopy')
     for a, b in ((5.72, 5.6), (3.12, 3.0)): shell([arc(a, *cw(a), .018), arc(b, *cw(b), .018)], 'seam')
     for s in (1, -1):

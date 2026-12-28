@@ -52,12 +52,12 @@ def pipes(m, k, x0, n, y, z, step=.2, slope=0, mat='soot'): [leg(m, (x0-i*step, 
 def paint(m, mats, patch=None): b = mats[0]; return fleet.speckle(m, b, (patch or PATCH.get(b, b), b), .8)
 def glassnose(m, S, U, frames=()):
     """Glass from stations (x, z, half-width, half-height) with hoops at `frames`."""
-    c = lambda x, z, w, h, g=0: oval(x, 0, z, w+g, h+g, h+g, 16, 2.1); loft(m, [c(*s) for s in S], 'canopy'); at = lambda x: [float(np.interp(-x, [-s[0] for s in S], [s[i] for s in S])) for i in (1, 2, 3)]
+    c = lambda x, z, w, h, g=0: oval(x, 0, z, w+g, h+g, h+g, 16, 2.1); loft(m, [c(*s) for s in S], 'canopy', [c(*S[-1])]); at = lambda x: [float(np.interp(-x, [-s[0] for s in S], [s[i] for s in S])) for i in (1, 2, 3)]
     for x in frames: loft(m, [c(x, *at(x), .015), c(x-.05, *at(x-.05), .015)], U)
     for a in (0, 4, 8, 12): [m.poly([np.array(c(*p, .012)[a])+d for d in ((0, 0, 0),)]+[np.array(c(*q, .012)[a]), np.array(c(*q, .012)[(a+1) % 16])*.12+np.array(c(*q, .012)[a])*.88, np.array(c(*p, .012)[(a+1) % 16])*.12+np.array(c(*p, .012)[a])*.88], U) for p, q in zip(S, S[1:]) if min(p[2], q[2]) > .1]
 def nose_engine(m, x, y, z, r, l, U, D, spin='cowlblack', sq=2.1):
     """An inline engine under a wing: a long narrow cowling, closing behind, with its spinner."""
-    s = Model(); c = lambda a, w, h, dz=0: oval(a, 0, z+dz, w, h, h, 16, sq); loft(s, [c(x, r*.7, r*.72), c(x-.5, r*.92, r), c(x-l*.45, r, r*1.12, -.03), c(x-l*.78, r*.7, r*.7, .02), c(x-l, r*.08, r*.1, .06)], lambda i, k: U if i < k/2 else D); spinner(s, x, r*.68, r*1.3, spin, z); m.p += shift(s, y=y).p
+    s = Model(); c = lambda a, w, h, dz=0: oval(a, 0, z+dz, w, h, h, 16, sq); loft(s, [c(x, r*.7, r*.72), c(x-.5, r*.92, r), c(x-l*.45, r, r*1.12, -.03), c(x-l*.78, r*.7, r*.7, .02), c(x-l, r*.08, r*.1, .06)], lambda i, k: U if i < k/2 else D, [c(x-l, r*.08, r*.1, .06), c(x, r*.7, r*.72)]); spinner(s, x, r*.68, r*1.3, spin, z); m.p += shift(s, y=y).p
 def legs2(x, y, r, up, tail, tz, door, w=.24):
     """The gear of a twin with a tail wheel: long legs under the engines."""
     m = Model()

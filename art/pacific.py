@@ -17,7 +17,7 @@ stand = lambda x: -2.006-.1923*x                # the ground under an aircraft t
 def fuse(m, B, mats, n=20, sq=2.05):
     """A fuselage from stations (x, z, half-width, height above, height below) in three colours: back, sides, belly. Gives back a ring at any x."""
     size = lambda x: [float(np.interp(-x, [-b[0] for b in B], [b[i] for b in B])) for i in range(1, 5)]; ring = lambda x, g=0: (lambda z, w, u, d: oval(x, 0, z, w+g, u+g, d+g, n, sq))(*size(x))
-    loft(m, [ring(b[0]) for b in B], lambda i, k: (lambda s: mats[0] if s > .5 else mats[2] if s < -.42 else mats[1])(math.sin((i+1)*math.tau/k))); return ring
+    loft(m, [ring(b[0]) for b in B], lambda i, k: (lambda s: mats[0] if s > .5 else mats[2] if s < -.42 else mats[1])(math.sin((i+1)*math.tau/k))); [m.poly(ring(B[i][0]), mats[1]) for i in (0, -1)]; return ring
 def radial(m, ring, x, r, mat, hub, spin=0, z=0, rows=18):
     """The open front of a cowling with an engine in it, and the hub of the propeller, or a spinner of radius `spin`."""
     c = lambda a, q: oval(a, 0, z, q, q, q, 20, 2); loft(m, [ring(x), c(x+.09, r*.84)], mat); loft(m, [c(x+.09, r*.84), c(x-.35, r*.8)], 'hole', [c(x-.35, r*.8)])
@@ -140,7 +140,7 @@ def p38():
     for k in (1, -1):
         s = Model(); r = fuse(s, [(2.55, 0, .24, .24, .26), (2.2, 0, .34, .34, .42), (1.2, 0, .42, .46, .56), (-.2, 0, .42, .48, .5), (-1.8, .04, .36, .4, .4), (-3.2, .06, .3, .34, .34), (-5.2, .1, .2, .24, .24), (-7.5, .16, .07, .1, .1)], ARMY, 16); c = lambda a, q: oval(a, 0, 0, q, q, q, 16, 2); loft(s, [c(2.5, .23), c(2.68, .21), c(2.88, .12), c(3.0, .02)], U); s.box((2.1, -.2, -.52), (2.45, .2, -.3), 'hole')
         cyl(s, (-1.15, 0, .38), (-1.15, 0, .52), .3, 'bare', n=12); cyl(s, (-1.15, 0, .52), (-1.15, 0, .55), .17, 'hole', n=10); leg(s, (-.5, 0, .5), (-1.0, 0, .5), .1, 'bare')         # the turbocharger glows on top of each boom
-        for y in (1, -1): loft(s, [oval(x, y*.36, .02, w, w*1.35, w*1.35, 10, 2.4) for x, w in ((-2.9, .06), (-3.4, .2), (-4.5, .2), (-5.0, .08))], U); s.box((-3.05, min(y*.3, y*.52), -.2), (-2.98, max(y*.3, y*.52), .22), 'hole')
+        for y in (1, -1): loft(s, [oval(x, y*.36, .02, w, w*1.35, w*1.35, 10, 2.4) for x, w in ((-2.9, .06), (-3.4, .2), (-4.5, .2), (-5.0, .02))], U); s.box((-3.05, min(y*.3, y*.52), -.2), (-2.98, max(y*.3, y*.52), .22), 'hole')
         q = [((-6.25, .1), (-6.55, .85), (-7.0, 1.22), (-7.45, 1.2), (-7.9, .7), (-8.05, .1), (-7.8, -.4), (-7.3, -.62), (-6.8, -.5))][0]
         for h in (.045, -.045): s.poly([(a, h, b) for a, b in q], U)
         for a, b in zip(q, q[1:]+q[:1]): s.poly([(a[0], .045, a[1]), (b[0], .045, b[1]), (b[0], -.045, b[1]), (a[0], -.045, a[1])], U)
@@ -323,7 +323,7 @@ MODELS['gearf4f'] = gearf4f
 SEA = ('deckblue', 'deckblue', 'navywhite')
 def nacelle(m, x, y, z, l, r, mat, low):
     """A radial engine in its cowling, closing to a point behind."""
-    s = Model(); c = lambda a, q, dz=0: oval(a, 0, z+dz, q, q, q, 20, 2); loft(s, [c(x, r), c(x-.5, r*1.06), c(x-1.2, r), c(x-l*.6, r*.8), c(x-l, r*.12)], lambda i, k: mat if i < k/2 else low); radial(s, lambda a: c(a, r), x, r, mat, x+.5, z=z); m.p += shift(s, y=y).p
+    s = Model(); c = lambda a, q, dz=0: oval(a, 0, z+dz, q, q, q, 20, 2); loft(s, [c(x, r), c(x-.5, r*1.06), c(x-1.2, r), c(x-l*.6, r*.8), c(x-l, r*.12)], lambda i, k: mat if i < k/2 else low, [c(x-l, r*.12)]); radial(s, lambda a: c(a, r), x, r, mat, x+.5, z=z); m.p += shift(s, y=y).p
 def pby(down=False):
     """The PBY-5 Catalina: a boat hull with a step, one long wing on a pillar with both engines on it, and glass blisters at the waist. The floats fold up to be the wing tips; `down` is how it sits on the water."""
     U, S, D = SEA; m = Model(); ring = fuse(m, [(7.3, .15, .12, .2, .3), (6.9, .1, .62, .62, .85), (5.6, .05, 1.05, .95, 1.35), (3.6, 0, 1.5, 1.1, 1.55), (0, 0, 1.55, 1.15, 1.6), (-2.0, 0, 1.5, 1.15, 1.6), (-2.1, 0, 1.48, 1.15, 1.3), (-5.2, .15, 1.15, 1.05, 1.0), (-8.4, .55, .62, .72, .7), (-10.6, .95, .3, .42, .4), (-12.1, 1.15, .1, .2, .2)], SEA, sq=2.3); fleet.lines(m, ring, (4.6, 1.6, -3.4, -6.6))
@@ -342,7 +342,7 @@ def pby(down=False):
 def b25(strafer=False):
     """The B-25D Mitchell: a deep square body, a gull wing, two fins and a glass nose, with its gun turret towards the tail."""
     U, S, D = ARMY; m = Model(); ring = fuse(m, [(5.2, -.1, .6, .62, .72), (4.4, -.02, .68, .8, .86), (2.6, 0, .72, .95, .98), (-1.6, 0, .72, .95, 1.0), (-4.6, .08, .66, .82, .86), (-7.4, .3, .5, .58, .55), (-9.2, .45, .34, .42, .36), (-9.6, .47, .22, .3, .26)], ARMY, sq=2.7); fleet.lines(m, ring, (4.3, 1.4, -2.6, -5.6)); m.poly([(1.2, -.02, -1.0), (-1.6, -.02, -1.02), (-1.6, .02, -1.02), (1.2, .02, -1.0)], 'seam')
-    c = lambda x, z, w, h: oval(x, 0, z, w, h, h*1.05, 20, 2.3); g = [c(5.2, -.12, .61, .64), c(5.8, -.16, .53, .55), c(6.25, -.2, .36, .38), c(6.45, -.22, .12, .14)]; loft(m, g, (lambda i, k: U if i < k/2 else D) if strafer else 'canopy')
+    c = lambda x, z, w, h: oval(x, 0, z, w, h, h*1.05, 20, 2.3); g = [c(5.2, -.12, .61, .64), c(5.8, -.16, .53, .55), c(6.25, -.2, .36, .38), c(6.45, -.22, .12, .14)]; loft(m, g, (lambda i, k: U if i < k/2 else D) if strafer else 'canopy', g[-1:])
     if strafer: [leg(m, (5.9, y, z), (6.75, y, z), .035, 'cowlblack') for y in (.16, -.16) for z in (-.05, -.38)]; [(loft(m, [oval(x, s*.86, -.32, w, h, h, 10, 2.4) for x, w, h in ((3.3, .05, .1), (3.0, .16, .3), (1.6, .16, .3), (1.1, .04, .08))], U), [leg(m, (3.1, s*.92, z), (3.9, s*.92, z), .035, 'cowlblack') for z in (-.18, -.46)]) for s in (1, -1)]      # guns in the nose and in blisters on the cheeks
     else: [loft(m, [c(x, z, w, h), c(x-.05, z, w, h)], U) for x, z, w, h in ((5.24, -.12, .63, .66), (5.82, -.16, .55, .57))]; [leg(m, (5.9, 0, z), (6.95, 0, z-.05), .035, 'cowlblack') for z in (-.2, -.42)]
     cockpit(m, [(4.55, .3, .74), (4.05, .55, 1.28), (3.3, .58, 1.36), (2.5, .5, 1.12), (2.2, .4, .96)], .7, [], (4.05, 3.35), U)

@@ -1,7 +1,7 @@
 //COARSE
 out vec4 Out; in vec2 uv; uniform sampler2D Texture; uniform sampler2D Relief; uniform sampler2D Cover; uniform sampler2D Fine; uniform vec4 Field; uniform vec4 Ship;
 #ifndef COARSE
-uniform sampler2D Coarse;
+uniform sampler2D Coarse; uniform sampler2D Mist;
 #endif
 vec2 cell(vec2 p) { return ((p - MID) / CELL + 512.5) / 1024.0; }
 float along(vec2 p, vec2 a, vec2 b) { vec2 d = b - a; return distance(p, a + d * clamp(dot(p - a, d) / dot(d, d), 0.0, 1.0)); }
@@ -18,13 +18,16 @@ vec4 close(vec2 p) {
 float chalkcap(float shore) { return 1.5 + max(shore - 8.0, 0.0) * 6.0; }
 // the heights are blended here for the same reason: in the two bytes of one a rounding step is sixteen metres
 vec4 sharp(vec2 p) { vec2 q = cell(p) * 1024.0 - 0.5; ivec2 i = ivec2(floor(q)), n = ivec2(1023); q = fract(q); ivec2 a = clamp(i, ivec2(0), n), b = clamp(i + 1, ivec2(0), n); return mix(mix(texelFetch(Texture, a, 0), texelFetch(Texture, ivec2(b.x, a.y), 0), q.x), mix(texelFetch(Texture, ivec2(a.x, b.y), 0), texelFetch(Texture, b, 0), q.x), q.y); }
+bool exact = false;      // for the slope of the ground in the 2.0 graphics: a chip blends the two bytes of a height too roughly, which leaves stripes
+vec4 relief(vec2 p) { vec2 q = (p / 40.0 + 0.5); if (!exact) return texture(Relief, q / 512.0); q -= 0.5; ivec2 i = ivec2(floor(q)), n = ivec2(511); q = fract(q); return mix(mix(texelFetch(Relief, i & n, 0), texelFetch(Relief, (i + ivec2(1, 0)) & n, 0), q.x), mix(texelFetch(Relief, (i + ivec2(0, 1)) & n, 0), texelFetch(Relief, (i + ivec2(1, 1)) & n, 0), q.x), q.y); }
 vec3 raw(vec2 p) {
-    vec4 m = sharp(p), r = texture(Relief, (p / 40.0 + 0.5) / 512.0), f = close(p); float shore = (m.b - 0.5) * 2000.0, bump = (r.r * 65280.0 + r.g * 255.0) / 65535.0 - 0.5, h = (m.r * 65280.0 + m.g * 255.0) / 16.0 + bump * m.a * 480.0 + (ARC ? (0.15 - abs(bump)) * m.a * m.a * 2400.0 : 0.0);      // where the relief changes sign the ice has left a sharp ridge
+    vec4 m = sharp(p), r = relief(p), f = close(p); float shore = (m.b - 0.5) * 2000.0, bump = (r.r * 65280.0 + r.g * 255.0) / 65535.0 - 0.5, h = (m.r * 65280.0 + m.g * 255.0) / 16.0 + bump * m.a * 480.0 + (ARC ? (0.15 - abs(bump)) * m.a * m.a * 2400.0 : 0.0);      // where the relief changes sign the ice has left a sharp ridge
    
     if (f.z > 0.0) { float s = abs(f.y) > 245.0 ? sign(f.y) * max(abs(f.y), abs(shore)) : f.y; shore = mix(shore, s, f.z) + (r.a - 0.5) * mix(260.0, f.w > 0.5 ? 40.0 : 8.0, f.z); h = mix(h, f.x + bump * 2.0, f.z); } else shore += (r.a - 0.5) * 260.0;
     if (shore <= 0.0) return vec3(0.0, shore, 0.0); bool chalk = f.w > 0.5 && f.z > 0.5; float cap = chalk ? chalkcap(shore) : f.z > 0.5 ? 2.0 + shore * 0.5 : 2.0 + shore * cliff(p, shore);
     return vec3(min(max(h, 1.0), cap + smoothstep(700.0, 950.0, shore) * 5000.0), shore, m.a > 0.01 && !(chalk && shore < 300.0) ? r.b + m.a * 0.5 - 0.05 + (PAC ? 0.14 : 0.0) : 0.0);
 }
+float tall(vec3 l) { return l.z > 0.40 ? 22.0 : 3.0; }      // how high to keep a ray that feels its way: over the trees, or just over bare ground
 bool park(vec2 p, vec4 g) { vec2 q = (p - g.xy) / g.zw; q *= q; return dot(q, q) < 1.0; }
 vec3 land(vec2 p) { vec3 l = raw(p); if (l.z > 0.56 && (l.x > timber(p.y) || ARC && l.y < 70.0 || texture(Cover, cell(p)).r > 0.4)) l.z = 0.0; return l; }
 // tree crowns: how far the leaves here stay below the top of the wood, 0 to 1, and a number for the tree
@@ -111,16 +114,31 @@ vec3 ice(vec2 p, float thick, float lum, float grain, vec3 open) {
 vec3 fell(vec2 p, vec3 l, float lum, float broad, float grain, float steep) {
     float drift = (vn(vec2(p.x * 0.8 + p.y * 0.6, p.y * 0.8 - p.x * 0.6) / vec2(46.0, 9.0)) - 0.5) * 1.0 * vis(9.0) + (vn(p / 150.0) - 0.5) * 1.1 * vis(150.0); vec3 c = snow(lum + 0.7 + drift + grain * 0.5 + broad * 0.7);
     float bare = steep + (vn(p / 75.0) - 0.5) * 0.16 + (vn(p / 19.0) - 0.5) * 0.09 * vis(19.0); if (bare > 0.25) c = mix(road(lum - 0.9 + grain * 1.3 + sin(l.x * 0.22 + broad * 24.0) * 0.9 * vis(12.0)), soil(lum - 0.4 + grain), 0.35); else if (bare > 0.20) c = mix(c, road(lum - 0.3 + grain), 0.45);
-    if (l.x < timber(p.y) + 90.0 && steep < 0.2) { float scrub = vn(p / 230.0 + 9.0) * 0.6 + vn(p / 37.0) * 0.4; float k = smoothstep(0.52, 0.72, scrub + broad * 0.2); if (px < 7.0) { if (h2(floor(p / max(0.9, px * 1.2))) < k * 0.30) c = mix(c, mix(soil(lum - 0.6 + grain), wood(lum), 0.4), 0.7); } else c = mix(c, soil(lum - 0.2), k * 0.24); }
+    if (l.x < timber(p.y) + 90.0 && steep < 0.2) { float scrub = vn(p / 230.0 + 9.0) * 0.6 + vn(p / 37.0) * 0.4; float k = smoothstep(0.52, 0.72, scrub + broad * 0.2); if (px < 7.0) { if ((RICH ? vn(p / 1.7) * 0.55 + vn(p / 0.6 + 7.0) * 0.45 + 0.12 : h2(floor(p / max(0.9, px * 1.2)))) < k * 0.30 + (RICH ? 0.13 : 0.0)) c = mix(c, mix(soil(lum - 0.6 + grain), wood(lum), 0.4), 0.7); } else c = mix(c, soil(lum - 0.2), k * 0.24); }
     return c;
 }
+/// The sea of 2.0: waves with a slope, which mirror the sky and glitter under the sun.
+vec3 ocean(vec2 p, float shore, float broad, float D, vec3 ray, float open) {
+    float time = Fwd.w, deepness = smoothstep(-20.0, 900.0, -shore), rough = 0.0; vec2 w = turn(p, vec2(0.5, 0.866)), g = vec2(0.0);
+    for (int i = 0; i < 4; i++) { vec2 size = i == 0 ? vec2(150.0, 46.0) : i == 1 ? vec2(37.0, 13.0) : i == 2 ? vec2(9.0, 3.6) : vec2(2.6, 1.1); float tall = i == 0 ? 0.20 : i == 1 ? 0.24 : i == 2 ? 0.26 : 0.22, see = vis(size.y); if (see > 0.02) { vec2 q = w / size + vec2(time * 0.05 * float(i + 1), time * (0.10 + 0.17 * float(i))); float a = vn(q); g += (vec2(vn(q + vec2(0.35, 0.0)), vn(q + vec2(0.0, 0.35))) - a) * tall * see; } rough += tall * (1.0 - see) * 0.16; }
+    g *= 0.8 + 0.9 * Air.z; vec2 tilt = turn(g, vec2(-0.5, 0.866)); vec3 n = normalize(vec3(-tilt, 1.0)), back = reflect(ray, n); back.z = abs(back.z) + rough * 0.6; back = normalize(back); float look = clamp(-dot(ray, n), 0.0, 1.0), mirror = 0.02 + 0.98 * pow(1.0 - max(look, rough * 1.3), 5.0);
+    vec3 deepc = ARC ? vec3(0.035, 0.125, 0.165) : vec3(0.030, 0.150, 0.235), pale = ARC ? vec3(0.13, 0.31, 0.33) : CHAN ? vec3(0.17, 0.33, 0.33) : vec3(0.14, 0.42, 0.44), body = lit(mix(pale, deepc, clamp(floor(deepness * 7.0 + 0.5 + D) / 7.0, 0.0, 1.0)) * (0.92 + broad * 0.5 + g.y * 2.2)) * mix(0.72, 1.0, open);
+    vec3 c = mix(body, heaven(back) * mix(0.80, 1.0, open), clamp(mirror, 0.0, 0.92)); vec3 l = Sun.w > 0.12 ? normalize(vec3(Sun.xy, max(Sun.z, 0.05))) : lamp(); float hot = pow(max(dot(back, l), 0.0), mix(420.0, 26.0, clamp(rough * 7.0, 0.0, 1.0))) * (1.0 - Air.z) * open * (Sun.w > 0.12 ? 1.0 : 0.25); c += sunny() * floor(hot * 5.0 + 0.5 + D * 1.3) / 5.0 * mix(0.95, 0.42, clamp(rough * 7.0, 0.0, 1.0));
+    float foam = 0.0; if (px < 4.5) foam = smoothstep(0.80 - Air.z * 0.16, 0.90 - Air.z * 0.16, vn(w / vec2(13.0, 3.0) + vec2(time * 0.1, time * 0.3)) * (0.35 + 0.9 * vn(w / 140.0 + 7.0)) + g.y * 0.5) * vis(3.0) * smoothstep(0.30, 0.62, vn(w / vec2(2.6, 0.9) + time * 0.2) * 0.6 + vn(w / vec2(0.8, 0.35)) * 0.4 + 0.12 * (1.0 - vis(0.9))); if (shore > -95.0) { float wave = vn(p / 34.0), roll = -shore + wave * 9.0, beach = smoothstep(0.45, 0.85, length(vec2(raw(p + vec2(25.0, 0.0)).y - shore, raw(p + vec2(0.0, 25.0)).y - shore)) / 25.0) * smoothstep(0.22, 0.60, vn(w / vec2(2.6, 0.9) + time * 0.2) * 0.6 + vn(w / vec2(0.8, 0.35)) * 0.4 + 0.2 * (1.0 - vis(0.9)));      // no surf in the middle of a river, where the way to the shore hardly changes
+        foam = max(foam, max(1.0 - smoothstep(3.0, 8.0, roll + 2.5 * sin(time * 0.6 + wave * 6.0)), (1.0 - smoothstep(0.10, 0.20, fract(roll / 21.0 + time * 0.09))) * vis(9.0) * beach * smoothstep(0.32, 0.60, vn(p / 11.0 + 5.0)) * (1.0 - smoothstep(50.0, 90.0, roll)))); }
+    if (CHAN && shore > -95.0) foam *= 0.45; return fewer(mix(c, lit(vec3(0.90, 0.95, 0.96)) * mix(0.75, 1.0, open), clamp(foam + D * 0.25, 0.0, 1.0) * 0.9), 40.0, D);
+}
+/// Hills between here and a low sun.
+float hidden(vec2 p, float z, float t, float D) { vec3 l = lamp(); if (l.z > 0.72 || t > 26000.0) return 1.0; float k = 1.0, s = 60.0 * (1.0 + D * 0.5) + px * 4.0; for (int i = 0; i < 6; i++) { float over = z + 3.0 + s * l.z / length(l.xy) - raw(p + normalize(l.xy) * s).x; k = min(k, 0.5 + over / (s * 0.07 + 6.0)); if (k < 0.0) break; s *= 2.15; } return clamp(k, 0.0, 1.0); }
 vec3 ground(vec2 p, float t, float D, vec3 ray) {
     px = t / FOCAL * clamp(sqrt(0.35 / max(abs(ray.z), 0.02)), 1.0, 2.6);
-    vec3 l = land(p), n = vec3(0.0, 0.0, 1.0), cover = vec3(0.0); if (l.y > 0.0) { cover = texture(Cover, cell(p)).rgb; float s = max(30.0, px * 2.0); n = normalize(vec3(l.x - raw(p + vec2(s, 0.0)).x, l.x - raw(p + vec2(0.0, s)).x, s)); }
-    float grain = grains(p), broad = fbm(p / 700.0) - 0.5, lum = 3.7 + (dot(n, vec3(-0.387, 0.560, 0.733)) - 0.733) * 9.0 + D * 0.8, glow = 0.0; vec3 c; vec2 a0 = p - Field.xy, r = turn(a0, Field.zw);
+    exact = RICH; vec3 l = land(p), n = vec3(0.0, 0.0, 1.0), cover = vec3(0.0); if (RICH && l.y <= 0.0 && Eye.z + ray.z * t > 1.0 + t * 0.0005) l.y = 0.1;      // the foot of a steep bank is not water
+    if (l.y > 0.0) { cover = texture(Cover, cell(p)).rgb; float s = max(30.0, px * 2.0); n = normalize(vec3(l.x - raw(p + vec2(s, 0.0)).x, l.x - raw(p + vec2(0.0, s)).x, s)); }
+    float grain = grains(p), broad = fbm(p / 700.0) - 0.5, lum = 3.7 + (dot(n, vec3(-0.387, 0.560, 0.733)) - 0.733) * 9.0 + D * 0.8, sun = 1.0, glow = 0.0; vec3 c; vec2 a0 = p - Field.xy, r = turn(a0, Field.zw);
+    if (RICH) { vec3 b = lamp(); sun = open(vec3(p, l.x)); float bare = max(dot(n, b), 0.0); if (l.y > 0.0) sun = min(sun, hidden(p, l.x, t, D)) * smoothstep(-0.02, 0.16, bare); lum = 3.75 + (bare - b.z) * 8.5 + D * 0.8 + (sun - 1.0) * 0.9; if (px < 7.0 && l.y > 0.0) lum += (vn(p / 5.0) - vn((p + b.xy * 2.2) / 5.0)) * 2.4 * vis(5.0) + (vn(p / 19.0) - vn((p + b.xy * 7.0) / 19.0)) * 2.0 * vis(19.0); }
     if (l.y <= 0.0) {
-        c = sea(p, l.y, lum, broad, D, ray); if (ARC) { float thick = texture(Cover, cell(p)).b + broad * 0.25; if (thick > 0.25) c = ice(p, clamp(thick, 0.0, 1.0), lum, grain, c); }
-        vec2 s = Ship.xy + turn(p - Eye.xy, Ship.zw); float wide = 22.0 + max(-s.y - 150.0, 0.0) * 0.06, foam = vn(p / 7.0) * 0.6 + vn(p / 2.5) * 0.4 - 0.5; if (s.y < 175.0 && s.y > -2600.0 && abs(s.x) < wide * (0.8 + foam * 0.7) && (s.y < -140.0 || abs(s.x) > 13.0) && foam > clamp((-s.y - 900.0) / 1700.0, 0.0, 1.0) - 0.55) c = water(6.6 + foam * 3.5 - clamp((-s.y - 150.0) / 700.0, 0.0, 3.4) - (abs(s.x) < wide * 0.6 ? 0.0 : 1.2 * vis(8.0)));
+        c = RICH ? ocean(p, l.y, broad, D, ray, sun) : sea(p, l.y, lum, broad, D, ray); if (ARC) { float thick = texture(Cover, cell(p)).b + broad * 0.25; if (thick > 0.25) c = ice(p, clamp(thick, 0.0, 1.0), lum, grain, c); }
+        vec2 s = Ship.xy + turn(p - Eye.xy, Ship.zw); float wide = 22.0 + max(-s.y - 150.0, 0.0) * 0.06, foam = vn(p / 7.0) * 0.6 + vn(p / 2.5) * 0.4 - 0.5; if (s.y < 175.0 && s.y > -2600.0 && abs(s.x) < wide * (0.8 + foam * 0.7) && (s.y < -140.0 || abs(s.x) > 13.0) && foam > clamp((-s.y - 900.0) / 1700.0, 0.0, 1.0) - 0.55) { float v = 6.6 + foam * 3.5 - clamp((-s.y - 150.0) / 700.0, 0.0, 3.4) - (abs(s.x) < wide * 0.6 ? 0.0 : 1.2 * vis(8.0)); c = RICH ? lit(vec3(0.86, 0.93, 0.96)) * clamp(v / 7.0 + 0.15, 0.3, 1.0) * mix(0.75, 1.0, sun) : water(v); }
     } else if (abs(r.x) < 400.0 && abs(r.y) < 1700.0) {                 // the airfield
         p = r; float x = abs(p.x), y = abs(p.y); vec2 slab = fract(p / 6.0); float joint = (min(slab.x, slab.y) < max(0.02, px / 9.0) ? 1.0 : 0.0) * vis(3.0), stain = (vn(p / vec2(9.0, 26.0)) - 0.5) * 1.8; vec3 paint = vec3(0.90, 0.89, 0.83), yellow = vec3(0.90, 0.70, 0.24);
         c = ARC ? snow(lum + 0.9 + broad + grain * 0.6) : grass(lum + broad * 1.2 + grain * 1.3 + (fract(p.x / 24.0) < 0.5 ? 0.5 : 0.0) * vis(12.0)); bool apron = p.x > 70.0 && p.x < 330.0 && y < 420.0, taxi = p.x > 20.0 && p.x < 80.0 && (abs(y - 390.0) < 14.0 || y < 14.0);
@@ -166,9 +184,13 @@ vec3 ground(vec2 p, float t, float D, vec3 ray) {
         else if (l.y < 60.0 && l.x < 16.0) c = l.y < 13.0 + 5.0 * sin(Fwd.w * 0.6 + vn(p / 34.0) * 6.0) ? soil(lum + 2.2 + grain * 0.6) : wheat(lum + 2.2 + grain * 1.1 + (vn(p / 5.0) - 0.5) * 1.2 * vis(5.0));
         float ring = length(p - vec2(3900.0, 900.0)); if (RANGE && ring < 460.0) { c = ring < 300.0 ? soil(lum + 1.6 + grain * 1.6 + broad) : grass(lum + grain * 1.3); float wide = max(2.0, px * 0.7); if (abs(ring - 40.0) < wide || abs(ring - 120.0) < wide || abs(ring - 220.0) < wide) c = vec3(0.88, 0.86, 0.78); vec2 pit = floor(p / 23.0), o = p / 23.0 - pit - 0.5; if (ring < 280.0 && h2(pit) > 0.8 && length(o) < 0.24) c = soil(lum + (o.x - o.y) * 11.0); }
     }
-    if (fbm(p / 1900.0 + 5.0) > 0.62) c *= vec3(0.66, 0.69, 0.82);
-    c = lit(c); if (NIGHT && glow > 0.5) c = vec3(1.0, 0.84, 0.48);
+    if (RICH) { if (l.y <= 0.0 && !(ARC && texture(Cover, cell(p)).b + broad * 0.25 > 0.25)) return c; c = mix(vec3(dot(c, vec3(0.30, 0.59, 0.11))), c, ARC ? 1.0 : 0.70) * (ARC ? 1.0 : 1.04); c = min(lit(c * mix(shady() * 0.74, sunny(), floor(sun * 6.0 + 0.5 + D * 0.8) / 6.0)), vec3(0.92)); }
+    else { if (fbm(p / 1900.0 + 5.0) > 0.62) c *= vec3(0.66, 0.69, 0.82); c = lit(c); } if (NIGHT && glow > 0.5) c = vec3(1.0, 0.84, 0.48);
     return c;
+}
+vec3 aurora(vec3 ray, float el, float D) {
+    if (ray.z <= 0.05) return vec3(0.0); vec2 q = ray.xy / (ray.z + 0.16); float w = 0.0; for (int k = 0; k < 2; k++) { float line = q.y - 2.1 - float(k) * 1.0 + 0.55 * sin(q.x * 0.9 + Fwd.w * 0.03 + float(k) * 2.0) + (vn(vec2(q.x * 1.7 + Fwd.w * 0.05, float(k) * 7.0)) - 0.5) * 0.9; w += (line > 0.0 ? exp(-line * 1.5) : exp(line * 9.0)) * (0.35 + 0.65 * vn(vec2(q.x * 9.0 + Fwd.w * 0.2, float(k)))) * smoothstep(0.35, 0.7, vn(vec2(q.x * 0.5 - Fwd.w * 0.01, 3.0 + float(k)))); }
+                w = floor(clamp(w * (1.0 - Sun.w * 2.5), 0.0, 1.0) * 9.0 + D) / 9.0; return mix(vec3(0.10, 0.50, 0.30), vec3(0.34, 0.20, 0.46), smoothstep(18.0, 46.0, el)) * w * (1.0 - Air.z);
 }
 void main() {
     vec2 s = floor(uv * Grid.xy) + 0.5; float D = dither(s), per = Grid.x / 640.0; bool night = NIGHT;
@@ -176,11 +198,11 @@ void main() {
     float t = 3.0, back = 0.0, under = 0.0, FAR = reach(); bool hit = false, none = false;
 #ifdef COARSE
     // one ray for sixteen pixels: how far all of them are clear of the ground, written as a colour
-    for (int i = 0; i < 90; i++) { vec3 p = Eye.xyz + ray * t; none = t > FAR || (ray.z > 0.0 && p.z > 4100.0 + t * 0.01); if (none) break; float over = p.z - t * 0.012 - raw(p.xy).x - 22.0; if (over < 2.0) break; back = t; t += max(1.5 + t * 0.03, over * 0.6); }
+    for (int i = 0; i < 90; i++) { vec3 p = Eye.xyz + ray * t; none = t > FAR || (ray.z > 0.0 && p.z > 4100.0 + t * 0.01); if (none) break; vec3 l = raw(p.xy); float over = p.z - t * 0.012 - l.x - tall(l); if (over < 2.0) break; back = t; t += max(1.5 + t * 0.03, over * 0.6); }
     float v = none ? 1.0 : clamp(log2(back + 1.0) / 18.0, 0.0, 0.99) ; vec3 k = fract(v * vec3(1.0, 255.0, 65025.0)); Out = vec4(k.x - k.y / 255.0, k.y - k.z / 255.0, k.z, 1.0); if (none) Out = vec4(1.0); return;
 #else
     vec4 k = texture(Coarse, vec2(uv.x, 1.0 - uv.y)); none = k.x > 0.995; if (!none) { back = max(exp2(dot(k.xyz, vec3(1.0, 1.0 / 255.0, 1.0 / 65025.0)) * 18.0) * 0.985 - 1.0, 0.0); t = max(back, 3.0); }
-    if (!none) for (int i = 0; i < 260; i++) { vec3 p = Eye.xyz + ray * t; if (t > FAR || (ray.z > 0.0 && p.z > 4100.0)) break; vec3 l = raw(p.xy); under = l.x; float over = p.z - l.x - 22.0; bool leaves = l.z > 0.40 && over < 0.0 && t < 1200.0; if (over < 6.0 && p.z < top(p.xy, t)) { hit = true; break; } back = t; t += max((leaves ? 0.7 : 1.5) + t * (leaves ? 0.012 : 0.03), over * (t < 4000.0 ? 0.6 : 1.0)); }
+    if (!none) for (int i = 0; i < 260; i++) { vec3 p = Eye.xyz + ray * t; if (t > FAR || (ray.z > 0.0 && p.z > 4100.0)) break; vec3 l = raw(p.xy); under = l.x; float over = p.z - l.x - tall(l); bool leaves = l.z > 0.40 && over < 0.0 && t < 1200.0; if (over < 6.0 && p.z < top(p.xy, t)) { hit = true; break; } back = t; t += max((leaves ? 0.7 : 1.5) + t * (leaves ? 0.012 : 0.03), over * (t < 4000.0 ? 0.6 : 1.0)); }
     if (hit) { for (int i = 0; i < 7; i++) { float k = (back + t) * 0.5; vec3 p = Eye.xyz + ray * k; if (p.z < top(p.xy, k)) t = k; else back = k; } }
     if (!hit && ray.z < -0.002) { hit = true; t = min(FAR, max(t, (Eye.z - under) / -ray.z)); }      // out of steps: go on level from the last ground seen, not down to the sea
 #endif
@@ -190,18 +212,20 @@ void main() {
     if (Grid.w < 0.5 && dot(Ship.xy, Ship.xy) < 9.0e8 && in0 < out0) { float dk = (out0 - in0) / 40.0, a = in0; for (int i = 0; i < 41; i++) { float k = in0 + dk * float(i); if (hull(so + sd * (k + 0.01))) { aboard = true; dt = k; break; } a = k; } if (aboard) { for (int i = 0; i < 6; i++) { float k = (a + dt) * 0.5; if (hull(so + sd * (k + 0.01))) dt = k; else a = k; } if (hit && t < dt) aboard = false; } }
     float el = degrees(asin(clamp(ray.z, -1.0, 1.0)));
     if (aboard) { hit = true; t = dt; }
-    if (hit) c = hazed(aboard ? deck(so + sd * t, t, D) : ground(Eye.xy + ray.xy * t, t, D, ray), t, D);
+    if (RICH) {
+        vec4 m = texture(Mist, vec2(uv.x, 1.0 - uv.y)); if (hit) c = far(aboard ? min(deck(so + sd * t, t, D) * (GOGGLES ? vec3(1.0) : sunny()), vec3(0.92)) : ground(Eye.xy + ray.xy * t, t, D, ray), t, D, ray, m);
+        else { c = heaven(ray); if (night) { vec3 g = floor(ray * 300.0); float star = h2(g.xy + g.z * 31.0); if (el > 2.0 && star > 0.9975) c += vec3(0.75, 0.80, 0.95) * (star - 0.9975) * 400.0 * (0.8 + 0.2 * sin(Fwd.w * 3.0 + star * 9e4)) * (1.0 - Air.z); vec3 b = -Sun.xyz; float k = max(dot(ray, b), 0.0); c += vec3(0.62, 0.70, 0.86) * (1.0 - Air.z) * (smoothstep(0.99990, 0.99994, k) * (0.7 + 0.3 * vn(ray.xz * 900.0)) + pow(k, 220.0) * 0.16); } if (ARC && night) c += aurora(ray, el, D); c = far(fewer(c, 48.0, D), 1e7 * 0.0, D, ray, vec4(0.0)); c = c * (1.0 - m.a) + m.rgb; }
+    } else if (hit) c = hazed(aboard ? deck(so + sd * t, t, D) : ground(Eye.xy + ray.xy * t, t, D, ray), t, D);
     else {
         c = sky(7.0 - pow(clamp(el, 0.0, 60.0), 0.72) * 0.62 + D * 0.8); if (!GOGGLES) c = lit(c); if (night) { vec3 g = floor(ray * 300.0); if (el > 4.0 && h2(g.xy + g.z * 31.0) > 0.9985) c = mix(c, vec3(0.8, 0.84, 0.92), 1.0 - Air.z);
             // northern lights: curtains that hang along an arch in the north and wave slowly
-            if (ARC && ray.z > 0.05) { vec2 q = ray.xy / (ray.z + 0.16); float w = 0.0; for (int k = 0; k < 2; k++) { float line = q.y - 2.1 - float(k) * 1.0 + 0.55 * sin(q.x * 0.9 + Fwd.w * 0.03 + float(k) * 2.0) + (vn(vec2(q.x * 1.7 + Fwd.w * 0.05, float(k) * 7.0)) - 0.5) * 0.9; w += (line > 0.0 ? exp(-line * 1.5) : exp(line * 9.0)) * (0.35 + 0.65 * vn(vec2(q.x * 9.0 + Fwd.w * 0.2, float(k)))) * smoothstep(0.35, 0.7, vn(vec2(q.x * 0.5 - Fwd.w * 0.01, 3.0 + float(k)))); }
-                w = floor(clamp(w * (1.0 - Sun.w * 2.5), 0.0, 1.0) * 9.0 + D) / 9.0; c += mix(vec3(0.10, 0.50, 0.30), vec3(0.34, 0.20, 0.46), smoothstep(18.0, 46.0, el)) * w * (1.0 - Air.z); } }
+            if (ARC) c += aurora(ray, el, D); }
         else if (GOGGLES) { c = vec3(mix(0.30, 0.12, clamp(el / 25.0, 0.0, 1.0))); vec3 g = floor(ray * 170.0); if (el > 1.0 && h2(g.xy + g.z * 31.0) > 0.982) c = vec3(0.95); }
         else { float k = clamp(dot(ray, Sun.xyz), 0.0, 1.0); float side = clamp(dot(normalize(ray.xy + 1e-5), normalize(Sun.xy + 1e-5)) * 0.5 + 0.5, 0.0, 1.0); c = mix(c, vec3(0.98, 0.56, 0.30), clamp(floor((WARM * side * side * exp(-max(el, 0.0) / 11.0) + D * 0.12) * 10.0 + 0.5) / 10.0, 0.0, 0.9)); c = mix(c, mix(vec3(1.0, 0.965, 0.84), vec3(1.0, 0.70, 0.36), WARM), (1.0 - Air.z) * clamp(floor((pow(k, 260.0) * 0.9 + D * 0.08) * 8.0 + 0.5) / 8.0, 0.0, 1.0)); }
         c = mix(c, haze(), clamp(floor(((1.0 - smoothstep(0.35, 1.0, Air.y)) * exp(-max(el, 0.0) / 14.0) + D * 0.09) * 11.0 + 0.5) / 11.0, 0.0, 1.0));
     }
     float tc = (Air.w - Eye.z) / ray.z;                         // a broken deck of cloud, seen from below or above
-    if (tc > 0.0 && tc < 30000.0 && (!hit || tc < t)) {
+    if (!RICH && tc > 0.0 && tc < 30000.0 && (!hit || tc < t)) {
         vec2 p = (Eye.xy + ray.xy * tc) / 1700.0, wind = vec2(Fwd.w * 0.004, 0.0); p += wind; float q = 1.0 - smoothstep(9000.0, 26000.0, tc), fine = 1.0 - smoothstep(3000.0, 12000.0, tc); vec2 lit2 = vec2(-0.1, 0.14);
         float puff = (fbm(p * 4.3) - 0.5) * 0.2 + (fbm(p * 17.0 + 3.0) - 0.5) * 0.07 * fine, d = fbm(p) + puff, e = fbm(p + lit2) + (fbm((p + lit2 * 0.6) * 4.3) - 0.5) * 0.2 + (fbm(p * 17.0 + 3.6) - 0.5) * 0.07 * fine;
         if (d > Air.x) { vec3 k = lit(cloud(4.6 - 3.0 * Air.z + (d - e) * 22.0 + min(d - Air.x, 0.2) * 9.0 + D * 0.8)); k = mix(haze(), k, clamp(Air.y * 1.6, 0.0, 1.0)); if (GOGGLES) k *= 0.45; float a = clamp(floor((q * 1.3 * smoothstep(0.0, 0.03, d - Air.x + 0.012) + D * 0.2) * 6.0 + 0.5) / 6.0, 0.0, 1.0); c = mix(c, k, a); }

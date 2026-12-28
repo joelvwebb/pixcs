@@ -6,6 +6,7 @@ try:
     time.sleep(1.5); X=C.CDLL('libX11.so.6'); T=C.CDLL('libXtst.so.6'); X.XOpenDisplay.restype=C.c_void_p; d=C.c_void_p(X.XOpenDisplay(D)); assert d.value
     X.XStringToKeysym.restype=C.c_ulong; X.XKeysymToKeycode.argtypes=[C.c_void_p,C.c_ulong]
     env=dict(os.environ,DISPLAY=':7',XDG_DATA_HOME=data); env.pop('WAYLAND_DISPLAY',None)
+    [os.remove(os.path.join(r,q)) for r,_,f in os.walk(data) for q in f if q in ('crash.txt','last-run.txt')]      # a run that was stopped looks like a crash, and Enter would then open the browser with a report
     g=S.Popen(['target/debug/pixcs'],env=env,stdout=S.PIPE,stderr=S.STDOUT); time.sleep(5)
     X.XDefaultRootWindow.restype=C.c_ulong; root=X.XDefaultRootWindow(d); a,b=C.c_ulong(),C.c_ulong(); kids=C.POINTER(C.c_ulong)(); n=C.c_uint(); X.XQueryTree(d,C.c_ulong(root),C.byref(a),C.byref(b),C.byref(kids),C.byref(n))
     for i in range(n.value): X.XSetInputFocus(d,C.c_ulong(kids[i]),1,0)

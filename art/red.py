@@ -25,12 +25,14 @@ def nvaf(m, p, u, v, r):
 def body(m, B, n, sq, top, low):
     """A round fuselage from stations (x, z, half-width, height above, height below); gives back a ring at any x."""
     size = lambda x: [float(np.interp(-x, [-b[0] for b in B], [b[i] for b in B])) for i in range(1, 5)]; ring = lambda x, g=0: (lambda z, w, u, d: oval(x, 0, z, w+g, u+g, d+g, n, sq))(*size(x))
-    loft(m, [ring(b[0]) for b in B], lambda i, k: top if i < k/2-.5 else low); return ring
+    loft(m, [ring(b[0]) for b in B], lambda i, k: top if i < k/2-.5 else low); m.poly(ring(B[-1][0]), low); return ring
 def cockpit(m, C, base, spine, bars, mat):
     arc = lambda x, w, t, g=0: [(x, -math.cos(a)*(w+g), base+math.sin(a)**.8*(t+g-base)) for a in (math.pi*i/9 for i in range(10))]; cw = lambda x: [float(np.interp(-x, [-c[0] for c in C], [c[i] for c in C])) for i in (1, 2)]
     def shell(rs, mat):
         for a, b in zip(rs, rs[1:]):
             for i in range(9): m.poly([a[i], b[i], b[i+1], a[i+1]], mat)
+            for i in (0, 9): m.poly([a[i], b[i], (*b[i][:2], base-.14), (*a[i][:2], base-.14)], mat)                 # a sill down into the back
+        for r in rs[:1]+rs[-1:]: m.poly(r, mat)
     shell([arc(*c) for c in C], 'canopy'); shell([arc(*c) for c in spine], mat)
     for a in bars: shell([arc(a, *cw(a), .02), arc(a-.12, *cw(a-.12), .02)], 'seam')
 def j11():
@@ -42,14 +44,15 @@ def j11():
     for k in (1, -1):
         # engines hang under the blended wing, a wide tunnel between them
         T = [(2.9, 1.24, -.86, .46, .5), (1.4, 1.25, -.8, .54, .58), (-1.2, 1.27, -.56, .68, .66), (-4.2, 1.27, -.26, .7, .67), (-7.1, 1.25, -.1, .62, .62)]; tr = lambda t, g=0: oval(t[0], k*t[1], t[2], t[3]+g, t[4]+g, t[4]+g, 16, 2.7)
-        lip = oval(3.4, k*1.24, -.86, .46, .5, .5, 16, 3.4, .7); loft(m, [lip]+[tr(t) for t in T[1:]], lambda i, n: U if i < n/2-.5 else D); inn = oval(3.35, k*1.24, -.86, .4, .44, .44, 16, 3.4, .7); loft(m, [lip, inn], D); back = oval(2.2, k*1.24, -.8, .34, .38, .38, 16, 3); loft(m, [inn, back], 'hole', [back])
+        lip = oval(3.4, k*1.24, -.86, .46, .5, .5, 16, 3.4, .7); loft(m, [lip]+[tr(t) for t in T[1:]], lambda i, n: U if i < n/2-.5 else D, [tr(T[-1])]); inn = oval(3.35, k*1.24, -.86, .4, .44, .44, 16, 3.4, .7); loft(m, [lip, inn], D); back = oval(2.2, k*1.24, -.8, .34, .38, .38, 16, 3); loft(m, [inn, back], 'hole', [back])
         for x in (.2, -2.6, -5.4): t = [float(np.interp(-x, [-q[0] for q in T], [q[i] for q in T])) for i in range(1, 5)]; loft(m, [tr((x+.03, *t), .014), tr((x-.03, *t), .014)], 'seam')
-        c = lambda x, r: oval(x, k*1.25, -.1, r, r, r, 16, 2); loft(m, [c(-7.1, .62), c(-7.7, .6)], 'soot'); loft(m, [c(-7.7, .6), c(-8.7, .45)], lambda i, n: 'petal' if i % 2 else 'soot'); loft(m, [c(-8.7, .45), c(-7.9, .36)], 'hole', [c(-7.9, .36)])
+        c = lambda x, r: oval(x, k*1.25, -.1, r, r, r, 16, 2); loft(m, [c(-7.1, .62), c(-7.7, .6)], 'soot', [c(-7.1, .62)]); loft(m, [c(-7.7, .6), c(-8.7, .45)], lambda i, n: 'petal' if i % 2 else 'soot'); loft(m, [c(-8.7, .45), c(-7.9, .36)], 'hole', [c(-7.9, .36)])
         # leading edge extension and the blended shoulder
         E = [(6.4, .72), (5.4, .98), (4.3, 1.22), (3.2, 1.5), (2.3, 1.82), (1.5, 2.2)]
         for (a, y), (b, w) in zip(E, E[1:]): m.poly([(a, k*.55, .42), (a, k*y, .24), (b, k*w, .24), (b, k*.55, .48)], U); m.poly([(a, k*.5, .02), (a, k*y, .2), (b, k*w, .2), (b, k*.5, .02)], D); m.poly([(a, k*y, .25), (b, k*w, .25), (b, k*w, .19), (a, k*y, .19)], D)
         H = [(1.5, 2.25, .5), (-1, 2.2, .48), (-3.2, 2.15, .42), (-5.6, 2.0, .32), (-7.2, 1.85, .22)]
-        for (a, y, z), (b, w, v) in zip(H, H[1:]): m.poly([(a, k*.3, z+.16), (a, k*y, .24), (b, k*w, .24), (b, k*.3, v+.16)], U); m.poly([(a, k*.6, -.1), (a, k*y, .16), (b, k*w, .16), (b, k*.6, -.1)], D)
+        for (a, y, z), (b, w, v) in zip(H, H[1:]): m.poly([(a, 0, z+.16), (a, k*y, .24), (b, k*w, .24), (b, 0, v+.16)], U); m.poly([(a, 0, -.1), (a, k*y, .16), (b, k*w, .16), (b, 0, -.1)], D)
+        a, y, z = H[-1]; m.poly([(a, 0, z+.16), (a, k*y, .24), (a, k*y, .16), (a, 0, -.1)], D)
         # wing, tailplane on its boom, tall fin, small fin below
         w = Surf((1.45, k*2.1, .2), (-4.1, k*2.1, .2), (-2.75, k*7.15, .08), (-4.35, k*7.15, .08), (0, 0, 1), (.3, .1)); w.skin(m, U, D); w.patch(m, .02, .98, .1, .115, 'seam'); w.patch(m, .03, .62, .74, .985, D, (1,)); w.patch(m, .02, .64, .73, .745, 'seam', lift=.02); w.patch(m, .62, .632, .73, .99, 'seam', lift=.02); w.patch(m, .5, .82, .12, .7, 'flankdk', (1,)); pla(m, w.at(.42, .45, 1, .03), (0, k, -.02), (1, 0, 0), .5); pla(m, w.at(.42, .45, -1, .03), (0, k, -.02), (1, 0, 0), .5)
         loft(m, [oval(x, k*7.2, .08, r, r, r, 8, 2) for x, r in ((-1.6, .03), (-1.9, .07), (-4.4, .07))], D); m.box((-8.9, k*1.95-.16, -.22), (-4.4, k*1.95+.16, .16), D)

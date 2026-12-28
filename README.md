@@ -6,12 +6,14 @@ A combat flight simulator in pixels, for Windows, Linux and Android tablets. Sta
 
 **[Download the game](https://pixcs.joelvwebb.com/download.html)** | **[Website and video](https://pixcs.joelvwebb.com)** | **[Flight manual](https://pixcs.joelvwebb.com/manual.html)** | **[Changes](https://pixcs.joelvwebb.com/changes.html)**
 
-This is version 1.6.2. PixCS is free, plays offline, and is written in Rust.
+This is version 2.0.0. PixCS is free, plays offline, and is written in Rust.
 
 - **117 aircraft**, from the Spitfire and the Bf 109 to the F-35 and the J-20, each with its own cockpit and its own way of flying
 - **11 campaigns** in real time: Battle of Britain 1940, Solomons 1943, Normandy 1944, Korea 1951, Vietnam 1966 and 1972, Arctic 1975, Taiwan 1998, and Taiwan, the Arctic and Korea in 2030, from either side
 - **Your own pilot and paint**, for every air force and time, with the markings of real squadrons
-- **Full-size maps** with airfields, carriers, weather, and day and night
+- **Full-size maps** with airfields, carrier groups that sail, weather, and day and night
+- **A new look, still in pixels**: deep clouds that throw shadows, sun and shade on everything that flies, floats or drives, vapour trails and wakes. One switch goes back to the classic look
+- **Damage by section**: a wing can lose its end, one of two engines can stop, a tank can leak, and the aircraft flies on as well as it can
 - **Multiplayer** on your home network without any server, or on your own server with up to 24 pilots in one lasting war
 - **A companion app** that puts the switches, the map and the manual on your phone or tablet
 
@@ -43,7 +45,7 @@ Every cockpit is drawn after the real one, and the instruments are right for the
 
 <table><tr>
 <td width="50%"><img src="website/shots/pit-a1.png" alt="A-1H Skyraider"><br><sub>A-1H Skyraider</sub></td>
-<td width="50%"><img src="website/shots/nam-pit.png" alt="F-4 Phantom on the way north in 1972"><br><sub>F-4 Phantom on the way north in 1972</sub></td>
+<td width="50%"><img src="website/shots/nam-pit.png" alt="A-7E Corsair II on the way north in 1972"><br><sub>A-7E Corsair II on the way north in 1972</sub></td>
 </tr></table>
 
 <table><tr>
@@ -144,11 +146,13 @@ Choose what hangs under each wing, for yourself and for each wingman: heat and r
 
 The other side shoots back with fighters, flak and missiles. A warning set shows who is looking at you. Chaff, flares, jammers, a hard turn at the right moment and the hills between you and the radar keep you alive.
 
+A hit does not have to be the end. Damage has a place: the end of a wing, one engine, a fuel tank, the tail, the controls, the radar. Each changes how the aircraft flies, everyone can see it from outside, and the same holds for whoever you shoot at. A fire can often be put out, and a tired aircraft can be nursed home.
+
 ## Carriers, airfields and tankers
 
 Bombs leave craters in a runway, on both sides. A wheel in one at speed ends the flight, enough of them close the field, and gangs fill them one by one. In a campaign you take off from where you last landed.
 
-You begin parked. Call the tower, taxi out, and take off. On a carrier, the deck crew brings you to the catapult. Afterwards come back to the wire, or to your own parking place, and let the ground crew refuel and rearm the aircraft without leaving the war. In between, there is a tanker to find.
+You begin parked. Call the tower, taxi out, and take off. On a carrier, the deck crew brings you to the catapult. The ship keeps sailing while you are away, so look for it on the chart. Afterwards come back to the wire, or to your own parking place, and let the ground crew refuel and rearm the aircraft without leaving the war. In between, there is a tanker to find.
 
 <table><tr>
 <td width="50%"><img src="website/shots/25.png" alt="Parked on the carrier, waiting for a catapult"><br><sub>Parked on the carrier, waiting for a catapult</sub></td>
@@ -453,7 +457,7 @@ The Gulf War comes next. Nothing here has a date.
 
 Found a bug, or something that does not work in the game, the app or the server? If the game stops by itself, it offers to open a filled-in report in your browser. For anything else choose Report a problem in its Settings, or [open an issue](https://github.com/joelvwebb/pixcs/issues) here. Say which version you have (it is at the bottom left of the first screen), Windows, Linux or Android, the aircraft and mission, what you did, and what happened. A picture helps.
 
-If the game cannot start, start it once more: it then tries other graphics settings by itself, in a window and without controllers. If that does not help, install the newest graphics driver from Intel, AMD or NVIDIA. PixCS needs OpenGL 3.0 or newer.
+If the game cannot start, start it once more: it then tries other graphics settings by itself, in a window and without controllers. If that does not help, install the newest graphics driver from Intel, AMD or NVIDIA. PixCS needs OpenGL 3.0 or newer. If it runs but not smoothly, set Graphics to Classic or World detail to Fast in the Settings.
 
 ## Licence
 
