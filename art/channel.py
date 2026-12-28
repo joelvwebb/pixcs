@@ -35,8 +35,8 @@ def emblem(m, nat, w, at, body, r, late=False):
     else: rings(m, w.at(*at, 1, .03), X, Y, r, B0); rings(m, w.at(*at, -1, .03), X, Y, r*.8, C0 if late else A0); rings(m, body, X, Z, q, C1 if late else A1)
 def bands(m, ring, x, w=.26):
     """The black and white stripes of June 1944 round the fuselage."""
-    for i in range(5): loft(m, [ring(x-i*w, .012), ring(x-(i+1)*w, .012)], 'rafwhite' if i % 2 == 0 else 'kreuz')
-def wingbands(m, w, a, b): [w.patch(m, a+(b-a)*i/5, a+(b-a)*(i+1)/5, .0, .99, 'rafwhite' if i % 2 == 0 else 'kreuz', lift=.012) for i in range(5)]
+    for i in range(5): loft(m, [ring(x-i*w, .012), ring(x-(i+1)*w, .012)], 'navywhite' if i % 2 == 0 else 'kreuz')
+def wingbands(m, w, a, b): [w.patch(m, a+(b-a)*i/5, a+(b-a)*(i+1)/5, .0, .99, 'navywhite' if i % 2 == 0 else 'kreuz', lift=.012) for i in range(5)]
 
 # ---- pieces
 def plan(m, k, S, U, D, cut=(.74, 1)):
@@ -67,18 +67,19 @@ def legs2(x, y, r, up, tail, tz, door, w=.24):
 # ---- the Royal Air Force
 SPITWING = [(.45, 1.12, -1.42, -.55, .36), (1.6, 1.1, -1.4, -.44, .33), (3.0, .96, -1.22, -.3, .27), (4.1, .74, -.92, -.18, .2), (4.95, .42, -.52, -.09, .13), (5.45, .1, -.18, -.04, .07), (5.6, -.02, -.08, -.03, .04)]
 def spitfire(mats, late=False):
-    m = Model(); U, S, D = mats; n = .32 if late else 0
+    """late=2 is the Mark XIV: a Griffon in a longer nose with two bulges on it, a broad fin, and no stripes any more."""
+    m = Model(); U, S, D = mats; n = .75 if late == 2 else .32 if late else 0; g = late == 2
     ring = fuse(m, [(2.55+n, -.06, .3, .31, .33), (2.0+n, -.05, .36, .37, .46), (.9, -.02, .40, .47, .56), (0, 0, .42, .54, .58), (-1.2, .02, .38, .54, .52), (-2.6, .06, .29, .42, .38), (-4.4, .14, .16, .25, .22), (-6.0, .2, .03, .06, .06)], mats); fleet.lines(m, ring, (2.2+n, .55, -2.0)); spinner(m, 2.55+n, .3, .55, 'cowlblack' if not late else 'skyduck', -.06)
     cockpit(m, [(.12, .1, .5), (-.28, .29, .8), (-.6, .33, .93), (-1.15, .33, .94), (-1.55, .28, .8)], .46, [(-1.4, .28, .82), (-2.3, .22, .64), (-3.6, .13, .44)], (-.32, -1.2), U); leg(m, (-1.75, 0, .7), (-1.82, 0, 1.3), .025, 'store')
     for k in (1, -1):
-        w = plan(m, k, SPITWING, U, D, (.75, 4)); emblem(m, 'raf', w[2], (.65, .45), (-3.0, k*.3, .08), .62, late); pipes(m, k, 2.1+n, 6 if late else 3, .33, .16, .19 if late else .3)
-        if late: guns(m, k, (2.05,), 1.15, -.4, 0, .5); w[1].patch(m, .28, .36, .3, .6, U, (1,), .05); wingbands(m, w[1], .1, .8); duct(m, .1, -1.1, k*1.55, -.72, .36, .15, D)
+        w = plan(m, k, SPITWING, U, D, (.75, 4)); emblem(m, 'raf', w[2], (.65, .45), (-3.0, k*.3, .08), .62, late); pipes(m, k, 2.1+n, 6 if late else 3, .33, .06 if g else .16, .19 if late else .3)
+        if late: guns(m, k, (2.05,), 1.15, -.4, 0, .5); w[1].patch(m, .28, .36, .3, .6, U, (1,), .05); g or wingbands(m, w[1], .1, .8); duct(m, .1, -1.1, k*1.55, -.72, .36, .2 if g else .15, D); g and loft(m, [oval(x, k*.2, .34, r, r*1.1, r, 10, 2) for x, r in ((2.75, .03), (2.4, .13), (1.7, .16), (1.0, .11), (.6, .03))], U)
         elif k > 0: duct(m, .1, -1.05, 1.55, -.7, .3, .16, D)              # one square radiator to the right, a thin oil cooler to the left
         else: duct(m, .05, -.8, -1.55, -.66, .13, .12, D)
         [w[i].patch(m, a, a+.03, .0, .06, 'rafred', lift=.03) for i, a in ((1, .5), (1, .8), (2, .2), (3, .3))] if not late else None          # canvas over the muzzles
-    if late: bands(m, ring, -2.95, .2)
+    if late and not g: bands(m, ring, -2.95, .2)
     else: loft(m, [ring(-4.05, .012), ring(-4.45, .012)], 'skyduck')
-    plan_tail(m, [(.08, -4.35, -5.75, .24, .13), (1.0, -4.5, -5.7, .26, .1), (1.5, -4.75, -5.6, .27, .06), (1.62, -5.0, -5.4, .27, .03)], U, D); upright(m, (-4.0, 0, .3), (-6.05, 0, .1), (-5.1, 0, 1.42), (-5.95, 0, 1.36), (.13, .05), U, .6); finflash(m, -5.0, .72, late); return paint(m, mats)
+    plan_tail(m, [(.08, -4.35, -5.75, .24, .13), (1.0, -4.5, -5.7, .26, .1), (1.5, -4.75, -5.6, .27, .06), (1.62, -5.0, -5.4, .27, .03)], U, D); upright(m, (-4.0, 0, .3), (-6.05, 0, .1), (-5.1, 0, 1.42), (-6.05 if g else -5.95, 0, 1.36), (.13, .05), U, .5 if g else .6); finflash(m, -5.0, .72, late); return paint(m, mats)
 def plan_tail(m, S, U, D): [plan(m, k, S, U, D, (.58, 1)) for k in (1, -1)]
 def finflash(m, x, z, late=False): [m.poly([(x-i*.17, s*.085, z-.22), (x-(i+1)*.17, s*.085, z-.22), (x-(i+1)*.17, s*.075, z+.22), (x-i*.17, s*.075, z+.22)], c) for s in (1, -1) for i, c in enumerate(('rafred', 'rafwhite', 'rafblue'))]
 def hurricane():
@@ -117,13 +118,13 @@ def mosquito():
 
 # ---- the Luftwaffe
 def bf109(mats, late=False):
-    """A narrow box of a fighter: square wings and struts under the tail in 1940, bulges and round wing tips in 1944."""
+    """late=2 is the K-4: the clear Erla hood, a smoother nose. A narrow box of a fighter: square wings and struts under the tail in 1940, bulges and round wing tips in 1944."""
     m = Model(); U, S, D = mats; n = 'yellownose' if not late else U
     ring = fuse(m, [(2.5, -.02, .32, .33, .36), (2.0, -.02, .38, .42, .52), (.9, 0, .40, .50, .54), (-.2, .02, .38, .54, .52), (-1.4, .05, .33, .50, .46), (-3.2, .12, .22, .32, .32), (-5.0, .2, .10, .16, .16), (-5.9, .24, .03, .05, .05)], mats, sq=2.3); fleet.lines(m, ring, (2.1, .5)); spinner(m, 2.5, .32, .52, 'yellownose' if not late else 'rlm70', -.02); duct(m, 2.2, 1.2, 0, -.6, .2, .12, n)
     if not late: loft(m, [ring(2.49, .012), ring(1.9, .012), ring(.62, .012)], n)
-    else: loft(m, [ring(.62, .012), ring(.5, .012)], 'seam'); [loft(m, [oval(x, k*.27, .4, r, r, r, 10, 2) for x, r in ((1.35, .04), (1.15, .13), (.85, .14), (.55, .04))], U) for k in (1, -1)]
+    else: loft(m, [ring(.62, .012), ring(.5, .012)], 'seam'); [loft(m, [oval(x, k*.27, .4, r, r, r, 10, 2) for x, r in (((1.55, .03), (1.2, .08), (.85, .09), (.45, .03)) if late == 2 else ((1.35, .04), (1.15, .13), (.85, .14), (.55, .04)))], U) for k in (1, -1)]
     [leg(m, (.6, y, .53), (1.7, y, .47), .03, 'cowlblack') for y in (.09, -.09)]; duct(m, 1.75, .95, .5 if late else -.5, .08, .14, .14, n)
-    cockpit(m, [(.2, .27, .5), (-.1, .31, .86), (-.35, .33, .92), (-1.05, .33, .92), (-1.55, .28, .7)], .48, [(-1.35, .29, .8), (-2.4, .22, .56), (-3.4, .15, .44)], (-.08, -.5, -1.02), U)
+    cockpit(m, [(.2, .27, .5), (-.1, .31, .86), (-.35, .33, .92), (-1.05, .33, .92), (-1.55, .28, .7)], .48, [(-1.35, .29, .8), (-2.4, .22, .56), (-3.4, .15, .44)], (-.08,) if late == 2 else (-.08, -.5, -1.02), U)
     for k in (1, -1):
         tip = [(4.75, .28, -.72, .02, .12), (4.95, -.02, -.5, .04, .05)] if late else [(4.72, .32, -.8, .02, .13), (4.93, .24, -.74, .03, .05)]; w = plan(m, k, [(.45, .95, -1.2, -.46, .34), (2.2, .78, -1.05, -.24, .28)]+tip, U, D, (.76, 1)); emblem(m, 'lw', w[1], (.5, .45), (-2.7, k*.27, .1), .62); w[1].patch(m, .3, .95, .0, .1, 'seam', (1,), .025)               # slats that open by themselves
         duct(m, -.1, -1.0, k*1.5, -.5, .42, .1, D); pipes(m, k, 1.95, 6, .37, .0, .19)

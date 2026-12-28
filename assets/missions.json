@@ -1,0 +1,332 @@
+[
+ {
+  "name": "Alarm at Hsinchu",
+  "text": "Six fighter-bombers with an escort come over the strait for the fuel at Hsinchu. You are on patrol to the south. Stop them before they drop.",
+  "war": "taiwan",
+  "make": "F-16C",
+  "start": 0,
+  "air": [
+   -2032,
+   20603
+  ],
+  "load": 0,
+  "time": 1,
+  "weather": 1,
+  "things": [
+   {
+    "what": "Fuel",
+    "red": false,
+    "n": 3,
+    "x": 33533,
+    "y": 59373,
+    "goal": true
+   },
+   {
+    "what": "Strike",
+    "red": true,
+    "n": 3,
+    "x": -57921,
+    "y": 103681,
+    "to": [
+     33533,
+     59373
+    ]
+   },
+   {
+    "what": "Strike",
+    "red": true,
+    "n": 3,
+    "x": -68083,
+    "y": 75988,
+    "to": [
+     33533,
+     59373
+    ]
+   },
+   {
+    "what": "Fighters",
+    "red": true,
+    "n": 2,
+    "x": -52840,
+    "y": 92604,
+    "to": [
+     13210,
+     70450
+    ]
+   },
+   {
+    "what": "Battery",
+    "red": false,
+    "n": 1,
+    "x": 36582,
+    "y": 54942
+   }
+  ]
+ },
+ {
+  "name": "The Dragon's Jaw",
+  "text": "The bridge at Thanh Hoa has stood for seven years. Laser bombs can do it. Guns and missiles stand all round it, and MiGs may come from the north.",
+  "war": "vietnam72",
+  "make": "F-4J",
+  "start": 0,
+  "air": [
+   -194964,
+   376874
+  ],
+  "load": 2,
+  "time": 1,
+  "weather": 1,
+  "things": [
+   {
+    "what": "Bridge",
+    "red": true,
+    "n": 1,
+    "x": -253295,
+    "y": 420702,
+    "goal": true
+   },
+   {
+    "what": "Flak",
+    "red": true,
+    "n": 4,
+    "x": -254012,
+    "y": 418921
+   },
+   {
+    "what": "Flak",
+    "red": true,
+    "n": 3,
+    "x": -250849,
+    "y": 422240
+   },
+   {
+    "what": "Battery",
+    "red": true,
+    "n": 1,
+    "x": -259284,
+    "y": 426666
+   },
+   {
+    "what": "Fighters",
+    "red": true,
+    "n": 2,
+    "x": -242413,
+    "y": 481991,
+    "to": [
+     -247686,
+     432199
+    ],
+    "make": "MiG-21PF"
+   }
+  ]
+ },
+ {
+  "name": "Barges off Buka",
+  "text": "Barges and two transports run supplies through the Buka Passage at first light. Zeros keep watch over them. Sink the transports.",
+  "war": "pacific43",
+  "make": "F4U-1A",
+  "start": 0,
+  "air": [
+   -183289,
+   239649
+  ],
+  "load": 2,
+  "time": 0,
+  "weather": 1,
+  "things": [
+   {
+    "what": "Transports",
+    "red": true,
+    "n": 2,
+    "x": -216474,
+    "y": 300473,
+    "to": [
+     -249658,
+     294944
+    ],
+    "goal": true
+   },
+   {
+    "what": "Boats",
+    "red": true,
+    "n": 5,
+    "x": -210943,
+    "y": 291626,
+    "to": [
+     -244127,
+     289414
+    ]
+   },
+   {
+    "what": "Fighters",
+    "red": true,
+    "n": 3,
+    "x": -233066,
+    "y": 294944,
+    "to": [
+     -233066,
+     294944
+    ]
+   }
+  ]
+ },
+ {
+  "name": "Eagle over Kent",
+  "text": "Six bombers cross the coast at Dungeness for your own airfield, with Messerschmitts above them. Take off from Biggin Hill and break them up.",
+  "war": "britain40",
+  "make": "Spitfire Mk IA",
+  "start": 0,
+  "load": 0,
+  "time": 1,
+  "weather": 1,
+  "things": [
+   {
+    "what": "Bombers",
+    "red": true,
+    "n": 6,
+    "x": 79465,
+    "y": -67962,
+    "to": [
+     0,
+     0
+    ],
+    "goal": true,
+    "make": "Ju 88A-4"
+   },
+   {
+    "what": "Fighters",
+    "red": true,
+    "n": 4,
+    "x": 75910,
+    "y": -61288,
+    "to": [
+     15466,
+     -14571
+    ],
+    "make": "Bf 109E-4"
+   },
+   {
+    "what": "Fighters",
+    "red": false,
+    "n": 3,
+    "x": 4800,
+    "y": -9010,
+    "to": [
+     29688,
+     -25694
+    ],
+    "make": "Hurricane Mk I"
+   },
+   {
+    "what": "Hangars",
+    "red": false,
+    "n": 3,
+    "x": 889,
+    "y": 445
+   }
+  ]
+ },
+ {
+  "name": "The road to Falaise",
+  "text": "A panzer company rolls towards the front with its lorries behind. Flak rides along. Stop the tanks before they reach Falaise.",
+  "war": "normandy44",
+  "make": "Typhoon Mk IB",
+  "start": 0,
+  "air": [
+   -27200,
+   -248154
+  ],
+  "load": 3,
+  "time": 1,
+  "weather": 1,
+  "things": [
+   {
+    "what": "Tanks",
+    "red": true,
+    "n": 6,
+    "x": 6222,
+    "y": -281523,
+    "to": [
+     -14400,
+     -271512
+    ],
+    "goal": true
+   },
+   {
+    "what": "Trucks",
+    "red": true,
+    "n": 6,
+    "x": 9067,
+    "y": -282635,
+    "to": [
+     -10844,
+     -272625
+    ]
+   },
+   {
+    "what": "Flak",
+    "red": true,
+    "n": 2,
+    "x": -5867,
+    "y": -275962
+   },
+   {
+    "what": "Fighters",
+    "red": true,
+    "n": 2,
+    "x": 22577,
+    "y": -287085,
+    "to": [
+     -2311,
+     -278186
+    ]
+   }
+  ]
+ },
+ {
+  "name": "Bombers from Kola",
+  "text": "Bombers come round the North Cape for Bardufoss, fast and high, with two fighters. Shoot them all down before they drop and turn away.",
+  "war": "arctic75",
+  "make": "F-14A",
+  "start": 0,
+  "air": [
+   82173,
+   77430
+  ],
+  "load": 0,
+  "time": 1,
+  "weather": 1,
+  "things": [
+   {
+    "what": "Bombers",
+    "red": true,
+    "n": 4,
+    "x": 237744,
+    "y": 211314,
+    "to": [
+     -1596,
+     -669
+    ],
+    "goal": true
+   },
+   {
+    "what": "Fighters",
+    "red": true,
+    "n": 2,
+    "x": 217799,
+    "y": 200157,
+    "to": [
+     58239,
+     60694
+    ]
+   },
+   {
+    "what": "Radar",
+    "red": false,
+    "n": 1,
+    "x": 2393,
+    "y": 4909
+   }
+  ]
+ }
+]

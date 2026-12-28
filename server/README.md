@@ -22,7 +22,11 @@ At home, players can also type the number of the computer, such as `192.168.1.20
 
 ## Scenarios
 
-Choose the scenario on the admin page, save, and press "Restart the server". Each scenario keeps its own war (`war-<name>.json`), so you can go back later. The scenarios are Taiwan 1998, Vietnam 1966, Vietnam 1972, Solomons 1943, Battle of Britain 1940 and Normandy 1944. Whoever joins plays the one that is running. A war goes on while nobody is there, unless you switch that off on the admin page. The game and the server must have the same version.
+Choose the scenario on the admin page, save, and press "Restart the server". Each scenario keeps its own war (`war-<name>.json`), so you can go back later. The scenarios are Taiwan 1998, Vietnam 1966, Vietnam 1972, Solomons 1943, Battle of Britain 1940, Normandy 1944, Germany 1945, Korea 1951, Arctic 1975, and Taiwan, the Arctic and Korea in 2030. Whoever joins plays the one that is running. A war goes on while nobody is there, unless you switch that off on the admin page. The game and the server must have the same version.
+
+## Into the Merge
+
+Set Mode to Into the Merge beside the scenario and press "Restart the server". Players then arrive in a lobby instead of the ready room: six duels and three fights of two against two, guns only, on the map you have chosen. Nevada is there for this mode only. The admin page lists who fights whom. The war of the scenario waits until you switch back.
 
 ## Update
 

@@ -17,7 +17,7 @@ layout(depth_greater) out float gl_FragDepth;
 #endif
 out vec4 Out; in vec3 local; in vec3 dir; in vec3 to; in float z; flat in vec4 mark; flat in vec2 paint; uniform sampler2D Ramps; uniform sampler2D Mist; uniform vec4 Size;
 float px; float vis(float s) { return clamp(s / px * 0.5 - 0.5, 0.0, 1.0); }
-vec3 tone(float row, float v) { if (RICH) { float k = floor(clamp(v, 0.0, 7.0) * 2.0 + 0.5) * 0.5, i = floor(k); return mix(texture(Ramps, vec2((i + 0.5) / 8.0, (row + 0.5) / 256.0)).rgb, texture(Ramps, vec2((min(i + 1.0, 7.0) + 0.5) / 8.0, (row + 0.5) / 256.0)).rgb, k - i); } return texture(Ramps, vec2((clamp(floor(v + 0.5), 0.0, 7.0) + 0.5) / 8.0, (row + 0.5) / 256.0)).rgb; }
+vec3 tone(float row, float v) { if (RICH) { float k = floor(clamp(v, 0.0, 7.0) * 2.0 + 0.5) * 0.5, i = floor(k); return mix(texture(Ramps, vec2((i + 0.5) / 8.0, (row + 0.5) / 512.0)).rgb, texture(Ramps, vec2((min(i + 1.0, 7.0) + 0.5) / 8.0, (row + 0.5) / 512.0)).rgb, k - i); } return texture(Ramps, vec2((clamp(floor(v + 0.5), 0.0, 7.0) + 0.5) / 8.0, (row + 0.5) / 512.0)).rgb; }
 vec3 pane(float v) { return rp(vec3(18, 26, 44), vec3(42, 66, 88), vec3(85, 121, 138), vec3(169, 207, 208), v); }
 float gap(float v, float size, float wide) { return step(fract(v / size) * size, max(wide, px * 0.8)) * vis(size * 0.5); }      // the line between two boards, plates or bricks
 float part(float k) { return mod(floor(abs(mark.w) / exp2(k * 3.0) + 0.001), 8.0); }      // damage of one section, 0 to 7: see harm.rs

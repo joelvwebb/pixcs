@@ -1,6 +1,6 @@
 //! Wingmen: they wait on the next parking places, take off after you, hold formation, fight for you and take orders by radio.
-use crate::{land::{Base, RUNWAY}, ramp::spot, sim::{Arm, Bomb, Ctl, Deed, Fight, Jet, Load, Missile, Role, WHEELS}};
-use macroquad::math::{vec2, vec3, Vec3};
+use crate::{land::{Base, RUNWAY}, ramp::{spot, turned, way_out}, sim::{Arm, Bomb, Ctl, Deed, Fight, Jet, Load, Missile, Role, WHEELS}};
+use macroquad::math::{vec2, vec3, Vec2, Vec3};
 
 /// The most wingmen one pilot can take: a flight of four.
 pub const WING: usize = 3;
@@ -8,6 +8,9 @@ pub const NAMES: [&str; 4] = ["One", "Two", "Three", "Four"];
 /// What a wingman is told to do. Left alone they stay close and take whoever comes near.
 #[derive(Clone, Copy, PartialEq, Debug, serde::Serialize, serde::Deserialize)]
 pub enum Job { Cover, Jet(usize), Bomb(usize) }
+/// A wingman on its way from the parking place into the air: the piece of the line it is on, its speed, where it is and which way it points as seen from the runway or the ship, and how high it is.
+#[derive(Clone, Copy, Default)]
+pub struct Roll { pub leg: usize, v: f32, at: Vec2, h: f32, up: f32, ship: Option<usize> }
 impl Fight {
     /// Wingmen loaded like the player.
     #[cfg_attr(not(test), allow(dead_code))]
@@ -24,14 +27,38 @@ impl Fight {
         if !self.jets[i].ground { return } if self.role == Role::Host { let b = &self.jets[self.jets[i].boss]; if b.ground { self.jets[i].pos = b.pos } return } let (p, kind) = (self.jets[i].pos, self.jets[i].kind); let n = self.spot + k; let (at, h, v) = if let Some(d) = self.decks.iter().find(|d| d.over(p)) { let q = spot(Some(d.red), kind, n); (d.world(q.0), d.heading + q.1, d.vel()) } else { let b = Base::near(p); let q = spot(None, kind, n); (b.world(q.0.x, q.0.y), b.heading + q.1, Vec3::ZERO) };
         let a = h.to_radians(); let j = &mut self.jets[i]; (j.pos, j.vel, j.f, j.u) = (at + Vec3::Z * WHEELS, v, vec3(a.sin(), a.cos(), 0.), Vec3::Z); j.r = j.f.cross(j.u)
     }
-    /// What wingman `i` does now. None while they wait on the ground.
+    /// Wheels off the ground, from here on it flies.
+    pub(crate) fn airborne(&mut self, i: usize) { let j = &mut self.jets[i]; (j.ground, j.gear, j.power, j.spool, j.roll) = (false, false, 1., 1., Roll::default()); let (k, boss) = (j.lead.unwrap_or(0), j.boss); self.tell(boss, &format!("{}: airborne, joining on you.", NAMES[k.min(WING)])) }
+    /// Out along the yellow line behind the leader, one after another: hold short, line up, and go when the one before is on its way.
+    fn taxi_out(&mut self, i: usize, k: usize, dt: f32) {
+        let (kind, boss) = (self.jets[i].kind, self.jets[i].boss); let mut w = self.jets[i].roll; if w.leg == 0 { w.ship = self.decks.iter().position(|d| d.over(self.jets[i].pos)) } let ship = w.ship.map(|n| &self.decks[n]); let base = Base::near(self.jets[i].pos); let local = |p: Vec3| ship.map_or_else(|| base.local(p), |d| d.local(p)); let red = ship.map(|d| d.red);
+        let lead = &self.jets[boss]; let (q, turn) = spot(red, kind, self.spot + k); let before = self.jets.iter().find(|j| j.lead == Some(k - 1) && j.boss == boss && !j.dead);
+        if w.leg == 0 {
+            let gone = if k == 1 { !lead.ground || local(lead.pos).distance(spot(red, kind, self.spot).0) > 12. } else { before.is_none_or(|j| !j.ground || j.roll.leg > 0 && j.roll.at.distance(spot(red, kind, self.spot + k - 1).0) > 12.) };
+            if !gone { return self.hold_place(i, k) } w = Roll { leg: 1, at: q, h: turn, ..w }; self.jets[i].roll = w; if k == 1 { self.tell(boss, "Two: rolling, right behind you.") } return
+        }
+        let away = |j: &Jet| !j.ground || local(j.pos).x.abs() < 20. && j.speed() > 14.; let c = ship.map_or(Vec2::ZERO, |d| d.cats()[k % 2]); let path = way_out(ship, q, c); let ahead = |h: f32| Vec2::from_angle((90. - h).to_radians()); let mut climb = 0.; let mut spool = 0.3f32;
+        if w.leg < path.len() {
+            let d = path[w.leg] - w.at; let last = w.leg == path.len() - 1; let err = turned(d.x.atan2(d.y).to_degrees() - w.h); let room = if ship.is_some() { 20. } else { 34. };
+            let behind = self.jets.iter().enumerate().any(|(n, j)| n != i && !j.dead && j.ground && j.big.is_none() && (n == boss || j.roll.leg > 0) && { let e = local(j.pos) - w.at; e.length() < room && e.dot(ahead(w.h)) > 0.3 * e.length() });
+            let hold = if ship.is_some() { last && d.length() < 34. && self.jets.iter().enumerate().any(|(n, j)| n != i && !j.dead && j.ground && !(j.boss == boss && j.lead > Some(k)) && local(j.pos).distance(c) < 24.) } else { w.leg == path.len() - 2 && (40. ..64.).contains(&w.at.x) && !(away(lead) && before.is_none_or(away)) };
+            let want = if behind || hold { 0. } else { (if err.abs() > 25. { 5f32 } else if last { (d.y * 0.3).clamp(3., 11.) } else { 11. }).min(if ship.is_some() { 5. } else { 11. }) }; w.v += (want - w.v).clamp(-5. * dt, 2.5 * dt); w.h = turned(w.h + err.clamp(-1., 1.) * (w.v * 6.5).min(28.) * dt); w.at += ahead(w.h) * w.v * dt;
+            if if last { d.y < 2. } else { d.length() < if ship.is_some() { 7. } else { 13. } } { w.leg += 1 }
+        } else {
+            spool = 1.; w.at.x += (path[path.len() - 1].x - w.at.x) * (1.5 * dt).min(1.); w.h -= w.h * (2. * dt).min(1.); let prop = self.jets[i].air().prop; let deck = ship.is_some_and(|d| d.over(self.jets[i].pos)); let off = self.jets[i].air().go as f32 / crate::sim::KT;
+            w.v = if self.jets[i].spool < 0.95 { (w.v - 4. * dt).max(0.) } else { w.v + dt * if deck { if crate::deck::old() { 9. } else { 28. } } else if prop { 3.2 } else { 5.5 } }; w.at.y += w.v * dt; climb = if ship.is_some() { if deck { 0. } else { 6. } } else { ((w.v - off) * 0.4).clamp(0., 9.) }; w.up += climb * dt;
+        }
+        let (at, h, v) = ship.map_or_else(|| (base.world(w.at.x, w.at.y), base.heading, Vec3::ZERO), |d| { let p = d.world(w.at); (if d.over(p) { p + Vec3::Z * (d.high(p).0 - p.z) } else { p }, d.heading, d.vel()) }); let tilt = if climb > 0. { 0.14 } else { ship.map_or(0., |d| if d.over(at) { d.high(at).1 } else { 0.14 }) }; let a = (h + w.h).to_radians(); let flat = vec3(a.sin(), a.cos(), 0.);
+        let j = &mut self.jets[i]; j.roll = w; j.spool += (spool - j.spool).clamp(-0.6 * dt, 0.6 * dt); let nose = j.f.z + (tilt - j.f.z).clamp(-0.2 * dt, 0.2 * dt); (j.gear, j.gear_at, j.vel) = (true, 1., flat * w.v + v + Vec3::Z * climb); j.pos = at + Vec3::Z * (WHEELS + w.up); j.f = (flat * (1. - nose * nose).sqrt() + Vec3::Z * nose).normalize(); j.r = flat.cross(Vec3::Z); j.u = j.r.cross(j.f); if w.up > 45. { self.airborne(i) }
+    }
+    /// What wingman `i` does now. None while they are on the ground.
     pub(crate) fn wing_way(&mut self, i: usize, dt: f32) -> Option<Ctl> {
         let k = self.jets[i].lead.unwrap(); let name = NAMES[k.min(WING)]; let boss = self.jets[i].boss;
         if self.jets[i].ground {
-            if self.jets[boss].aloft < 6. * k as f32 { self.hold_place(i, k); return None }
-            // shortcut: a wingman is lifted from the parking place to the end of the runway or the bow; let them taxi if someone sits and watches
-            let p = self.jets[i].pos; let (at, h) = if let Some(d) = self.decks.iter().find(|d| d.over(p)) { (d.world(d.cats()[k % 2] + vec2(0., 160.)), d.heading) } else { let b = Base::near(p); let q = b.local(self.jets[boss].pos).y.signum(); (b.world(0., q * RUNWAY.1), b.heading + if q < 0. { 180. } else { 0. }) };
-            let (kind, stores, kit) = (self.jets[i].kind, self.jets[i].stores, self.jets[i].kit); let mut j = Jet::new(at + Vec3::Z * 45., h.to_radians(), 115., self.jets[i].enemy); (j.kind, j.stores, j.kit, j.lead, j.job, j.boss) = (kind, stores, kit, Some(k), Job::Cover, boss); j.rounds = j.air().rounds; j.power = 1.; j.spool = 1.; self.jets[i] = j; self.tell(boss, &format!("{name}: airborne, joining on you.")); return Some(Ctl { power: 1., pitch: 0.2, ..Default::default() })
+            // shortcut: on a server the parking places belong to the players, so a wingman there is lifted to the end of the runway; let them taxi once every place has its own row
+            if self.role != Role::Host { self.taxi_out(i, k, dt); return None } if self.jets[boss].aloft < 6. * k as f32 { self.hold_place(i, k); return None }
+            let p = self.jets[i].pos; let (at, h) = if let Some(d) = self.decks.iter().find(|d| d.over(p)) { (d.world(d.cats()[k % 2] + vec2(0., 160.)), d.heading) } else { let b = Base::near(p); let q = b.local(self.jets[boss].pos).y.signum(); (b.world(0., q * RUNWAY.1), b.heading + if q < 0. { 180. } else { 0. }) }; let a = h.to_radians();
+            let j = &mut self.jets[i]; (j.pos, j.vel, j.f, j.u) = (at + Vec3::Z * 45., vec3(a.sin(), a.cos(), 0.) * 115., vec3(a.sin(), a.cos(), 0.), Vec3::Z); j.r = j.f.cross(j.u); self.airborne(i); return Some(Ctl { power: 1., pitch: 0.2, ..Default::default() })
         }
         let full = self.jets[i].full(); self.jets[i].fuel = full * 0.7; let lead = &self.jets[boss]; let up = !lead.ground && !lead.dead && self.seat.is_none(); let red = lead.enemy; let (at, dir, speed) = (lead.pos, lead.vel.normalize_or(Vec3::Y), lead.speed()); let goal = at + slot(lead, k);
         let job = match self.jets[i].job { Job::Jet(t) if self.jets[t].dead => Job::Cover, Job::Bomb(t) if self.targets[t].hp <= 0. || self.fits(i, t).is_none() => Job::Cover, j => j }; self.jets[i].job = job;
@@ -75,17 +102,20 @@ fn slot(lead: &Jet, k: usize) -> Vec3 { let d = vec3(lead.vel.x, lead.vel.y, 0.)
 mod tests { use crate::{land::here, sim::liaoning};
     #[test] fn wingmen_help_an_intercept() { let mut f = super::Fight::plan(crate::sim::Mission::Intercept, false, 1, 0, crate::sim::LOADS[1].1, 1).with_wingmen(2); assert_eq!(f.goal(), (0, 3)); for j in f.jets.iter_mut().skip(1).filter(|j| j.enemy) { j.dead = true } assert_eq!(f.goal(), (3, 3)); }
     use super::*; use crate::sim::{Mission, Mode, LOADS, shore};
-    fn cruise(f: &mut Fight, p: Vec3, secs: f32, bank: f32) { let mut j = Jet::new(p, 0.4, 210., f.red()); j.power = 0.7; j.hp = 1e6; f.jets[0] = j; let end = f.t + secs; while f.t < end && f.over.is_none() { let j = &f.jets[0]; let c = Ctl { power: (0.65 + (210. - j.speed()) * 0.05).clamp(0., 0.9), pitch: ((3000. - j.pos.z) / 2000. - j.vel.z / 200.).clamp(-0.3, 0.3), roll: ((bank + j.r.z) * 2.).clamp(-1., 1.), ..Default::default() }; f.step(c, 1. / 60.) } }
+    fn cruise(f: &mut Fight, p: Vec3, secs: f32, bank: f32) { let kind = f.jets[0].kind; let v = if f.jets[0].air().prop { 110. } else { 210. }; let h = if p == f.jets[0].pos && !f.jets[0].ground { f.jets[0].f.x.atan2(f.jets[0].f.y) } else { 0.4 }; let mut j = Jet::new(p, h, v, f.red()); j.kind = kind; j.power = 0.7; j.hp = 1e6; f.jets[0] = j; let end = f.t + secs; while f.t < end && f.over.is_none() { let j = &f.jets[0]; let c = Ctl { power: (0.65 + (v - j.speed()) * 0.05).clamp(0., 0.9), pitch: ((3000. - j.pos.z) / 2000. - j.vel.z / 200.).clamp(-0.3, 0.3), roll: ((bank + j.r.z) * 2.).clamp(-1., 1.), ..Default::default() }; f.step(c, 1. / 60.) } }
     #[test] fn wingmen_take_off_and_keep_formation() {
-        { for (start, kind) in [(0, 0), (0, 1), (here().homes, 5), (shore(), 2), (shore(), 3), (liaoning(), 9)] { let f = Fight::plan(Mission::Free, false, 3, start, LOADS[0].1, 1); let mut f = f.flying(kind).with_wingmen(3); let v: Vec<usize> = f.wingmen().collect(); assert_eq!(v.len(), 3);
-            for _ in 0..600 { f.step(Ctl::default(), 1. / 60.) } assert!(v.iter().all(|i| f.jets[*i].ground && f.jets[*i].pos.distance(f.jets[0].pos) > 14.)); let p = f.jets[0].pos + vec3(0., 0., 3000.); cruise(&mut f, p, 150., 0.);
-            for i in &v { let d = f.jets[*i].pos.distance(f.jets[0].pos + slot(&f.jets[0], f.jets[*i].lead.unwrap())); assert!(!f.jets[*i].dead && d < 160., "start {start} kind {kind}: {d} m off station, {:?}", f.radio.last()) } cruise(&mut f, vec3(0., 0., 3000.), 0.1, 0.); } }
+        let one = |war: &str, start: usize, kind: usize| { crate::land::go(war); let f = Fight::plan(Mission::Free, false, 3, start, LOADS[0].1, 1); let mut f = f.flying(kind).with_wingmen(3); let v: Vec<usize> = f.wingmen().collect(); assert_eq!(v.len(), 3);
+            for _ in 0..600 { f.step(Ctl::default(), 1. / 60.) } assert!(v.iter().all(|i| f.jets[*i].ground && f.jets[*i].pos.distance(f.jets[0].pos) > 14.)); f = f.lined_up(); let sea = f.decks.iter().any(|d| d.over(f.jets[0].pos)); let mut near = f32::MAX;
+            for _ in 0..80 * 30 { f.step(Ctl::default(), 1. / 30.); for (n, i) in v.iter().enumerate() { assert!(f.jets[*i].ground); for o in v[n + 1..].iter().chain([&0]) { near = near.min(f.jets[*i].pos.distance(f.jets[*o].pos)) } } } assert!(near > if sea { 12. } else { 20. }, "start {start} kind {kind}: {near} m apart"); let w = f.jets[v[0]].roll; assert!(w.leg > 0 && w.v < 20., "start {start} kind {kind}: leg {} at {} speed {} turned {}", w.leg, w.at, w.v, w.h);
+            let p = f.jets[0].pos + vec3(0., 0., 1500.); let t = f.t; let mut at = vec![0.; 3]; for n in 0..180 { let q = if n == 0 { p } else { f.jets[0].pos }; cruise(&mut f, q, 1., 0.35); for (m, i) in v.iter().enumerate() { if at[m] == 0. && !f.jets[*i].ground { at[m] = f.t - t } } } println!("start {start} kind {kind}: nearest {near:.0} m, up after {at:.0?}"); assert!(at.iter().all(|a| (1. ..100.).contains(a))); let p = f.jets[0].pos; cruise(&mut f, p, 120., 0.35); let p = f.jets[0].pos; cruise(&mut f, p, 200., 0.);
+            for i in &v { let d = f.jets[*i].pos.distance(f.jets[0].pos + slot(&f.jets[0], f.jets[*i].lead.unwrap())); assert!(!f.jets[*i].dead && d < 160., "{war} start {start} kind {kind}: {d} m off station, {:?} {:?} at {} fuel {}", f.over, f.radio.last(), f.jets[0].pos, f.jets[0].fuel) } };
+        let (homes, shore, red) = (here().homes, shore(), liaoning()); std::thread::scope(|z| for (war, start, kind) in [("taiwan", homes, 5), ("taiwan", 0, 0), ("taiwan", 0, 1), ("taiwan", shore, 2), ("taiwan", shore, 3), ("taiwan", red, 9), ("pacific43", crate::pacific::SOLOMONS.homes, crate::pacific::F6F)] { let one = &one; z.spawn(move || one(war, start, kind)); });
     }
     #[test] fn wingmen_do_as_they_are_told() {
         // a bomb on a marked target
-        let mut f = Fight::plan(Mission::Strike, false, 3, 0, LOADS[2].1, 1).with_wingmen(1); let i = f.wingmen().next().unwrap(); f.jets[1..i].iter_mut().for_each(|j| j.dead = true); f.jets[0].aloft = 30.; let q = f.targets[0].pos; let p = q + vec3(-3000., -9000., 3000.); f.jets[0].ground = false; f.jets[0].pos = p; f.step(Ctl::default(), 0.02); f.jets[i].pos = p + vec3(60., -80., 0.); f.mark = Some(0); f.mode = Mode::Ground; assert!(f.wing_attack().contains("engaging")); cruise(&mut f, p, 90., 0.3); assert!(f.targets[0].hp <= 0. && f.jets[i].stores[4] == LOADS[2].1[4] - 1, "{:?}", f.radio);
+        let mut f = Fight::plan(Mission::Strike, false, 3, 0, LOADS[2].1, 1).with_wingmen(1); let i = f.wingmen().next().unwrap(); f.jets[1..i].iter_mut().for_each(|j| j.dead = true); let q = f.targets[0].pos; let p = q + vec3(-3000., -9000., 3000.); f.jets[0].ground = false; f.jets[0].pos = p; f.step(Ctl::default(), 0.02); f.jets[i].vel = Vec3::Y * 115.; f.airborne(i); f.jets[i].pos = p + vec3(60., -80., 0.); f.mark = Some(0); f.mode = Mode::Ground; { let s = f.wing_attack(); assert!(s.contains("engaging"), "{s} {} {}", f.jets[i].ground, f.jets[i].dead); } cruise(&mut f, p, 90., 0.3); assert!(f.targets[0].hp <= 0. && f.jets[i].stores[4] == LOADS[2].1[4] - 1, "{:?}", f.radio);
         // each weapon a wingman can carry is used on what it is for, and only then
-        for (arm, k) in [(Arm::Maverick, 0), (Arm::Gbu12, 0), (Arm::Harm, 5), (Arm::Rockeye, 0), (Arm::Rocket, 0)] { let mut l = [0; 15]; l[arm as usize] = 14; let mut f = Fight::plan(Mission::Strike, false, 3, 0, LOADS[0].1, 1).with_mates(&[l]); let i = f.wingmen().next().unwrap(); f.jets[1..i].iter_mut().for_each(|j| j.dead = true); f.jets[0].aloft = 30.; let q = f.targets[k].pos; let p = q + vec3(-3000., -9000., 3000.); f.jets[0].ground = false; f.jets[0].pos = p; f.step(Ctl::default(), 0.02); f.jets[i].pos = p + vec3(60., -80., 0.); f.mark = Some(k); f.mode = Mode::Ground; assert!(f.wing_attack().contains("engaging"), "{arm:?}"); cruise(&mut f, p, 100., 0.3); assert!(f.jets[i].stores[arm as usize] < 14, "{arm:?} was never used"); assert!(f.targets[k].hp <= 0., "{arm:?} left {} of target {k}", f.targets[k].hp) }
+        for (arm, k) in [(Arm::Maverick, 0), (Arm::Gbu12, 0), (Arm::Harm, 5), (Arm::Rockeye, 0), (Arm::Rocket, 0)] { let mut l = [0; 15]; l[arm as usize] = 14; let mut f = Fight::plan(Mission::Strike, false, 3, 0, LOADS[0].1, 1).with_mates(&[l]); let i = f.wingmen().next().unwrap(); f.jets[1..i].iter_mut().for_each(|j| j.dead = true); let q = f.targets[k].pos; let p = q + vec3(-3000., -9000., 3000.); f.jets[0].ground = false; f.jets[0].pos = p; f.step(Ctl::default(), 0.02); f.jets[i].vel = Vec3::Y * 115.; f.airborne(i); f.jets[i].pos = p + vec3(60., -80., 0.); f.mark = Some(k); f.mode = Mode::Ground; assert!(f.wing_attack().contains("engaging"), "{arm:?}"); cruise(&mut f, p, 100., 0.3); assert!(f.jets[i].stores[arm as usize] < 14, "{arm:?} was never used"); assert!(f.targets[k].hp <= 0., "{arm:?} left {} of target {k}", f.targets[k].hp) }
         let mut f = Fight::plan(Mission::Strike, false, 3, 0, LOADS[2].1, 1).with_mates(&[[0; 15]]); let i = f.wingmen().next().unwrap(); f.jets[i].ground = false; f.mark = Some(0); f.mode = Mode::Ground; assert!(f.wing_attack().contains("nothing for that"));
         // and a jet that comes near, without being told
         let mut won = 0; for s in 0..8 { let mut f = Fight::plan(Mission::Duel, false, s * 77 + 3, 0, LOADS[1].1, 1).with_wingmen(1); f.jets[0].hp = 1e6; let p = f.jets[0].pos; cruise(&mut f, p, 150., 0.2); won += f.jets[1..].iter().any(|j| j.enemy && j.dead) as u32; } println!("wingmen win {won} of 8 fights on their own"); assert!(won >= 4);

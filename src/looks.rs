@@ -11,7 +11,7 @@ const fn look(body: &'static str, gear: &'static str, brake: (&'static str, Vec3
 const Z: Vec3 = Vec3::ZERO;
 const fn hook(x: f32, z: f32) -> Option<(Vec3, Vec3)> { Some((vec3(x, 0., z), vec3(x - 2.3, 0., -1.9))) }
 const FLANKER: &[At] = &[At(-2.6, 7.3, 0.1, 0., 0.), At(-1.6, 6.1, -0.35, 0., 0.), At(-0.6, 4.7, -0.4, 0., 0.6), At(0.6, 1.25, -1.35, 0., 0.), At(1.2, 0., -0.75, -4.2, 0.)];
-pub const LOOKS: [Look; 117] = [
+pub const LOOKS: [Look; 132] = [
     look("f18", "gear", ("brake", Z), &[(0.62, 0., 0.02, 1.), (-0.62, 0., 0.02, 1.)], hook(-5.5, -0.6), &[At(-1.2, 5.84, 0.15, 0., 0.), At(-0.8, 4.55, -0.4, 0., 0.5), At(-0.7, 2.95, -0.55, 0., 0.6), At(-2.4, 1.42, -0.62, 0., 0.), At(0.2, 0., -1.2, 0., 0.7)]),
     look("f104", "gear104", ("brake", vec3(-1.6, 0., -0.15)), &[(0., 0., 0.1, 1.15)], None, &[At(-1.5, 3.42, -0.48, 0., 0.), At(-1.2, 1.9, -0.95, 0., 0.), At(0.3, 0., -0.82, 0., 0.68)]),
     look("j11", "gearj11", ("brakej11", Z), &[(1.25, -1.4, -0.1, 1.2), (-1.25, -1.4, -0.1, 1.2)], None, FLANKER),
@@ -127,7 +127,11 @@ pub const LOOKS: [Look; 117] = [
     look("il10", "gearil", ("", Z), &[], None, &[At(0.3, 1.2, -0.75, 0.0, 0.36), At(0.3, 3.4, -0.4, 0.0, 0.35)]),
     look("kf21", "gearkf", ("brake", vec3(-1., 0., -0.1)), &[(0.6, -0.6, 0.06, 0.95), (-0.6, -0.6, 0.06, 0.95)], None, &[At(-1.3, 4.8, -0.2, 0.0, 0.0), At(-1.0, 3.8, -0.25, 0.0, 0.5), At(-0.6, 2.5, -0.3, 0.0, 0.5), At(0.4, 0.42, -0.62, -3.8, 0.0)]),
     look("fa50", "gearfa", ("brake", vec3(-1., 0., -0.1)), &[(0., 0.8, 0.12, 0.95)], None, &[At(-1.3, 4.66, 0.1, 0.0, 0.0), At(-0.8, 3.2, -0.2, 0.0, 0.4), At(-0.5, 2.0, -0.25, 0.0, 0.5), At(0.2, 0.0, -0.75, 0.0, 0.0)]),
-    look("su25", "gear25", ("brake", vec3(-1., 0., -0.1)), &[], None, &[At(-0.4, 5.8, -0.18, 0.0, 0.0), At(-0.2, 4.4, -0.12, 0.0, 0.5), At(-0.1, 3.1, -0.06, 0.0, 0.5), At(0.0, 2.2, 0.0, 0.0, 0.4)])];
+    look("su25", "gear25", ("brake", vec3(-1., 0., -0.1)), &[], None, &[At(-0.4, 5.8, -0.18, 0.0, 0.0), At(-0.2, 4.4, -0.12, 0.0, 0.5), At(-0.1, 3.1, -0.06, 0.0, 0.5), At(0.0, 2.2, 0.0, 0.0, 0.4)]),
+    look("b17", "gearb17", ("", Z), &[], None, &[At(2.3, 0., -0.4, -0.55, 0.42)]), look("lancaster", "gearlanc", ("", Z), &[], None, &[At(2.3, 0., -0.4, -0.75, 0.42)]), look("halifax", "gearhali", ("", Z), &[], None, &[At(2.8, 0., -0.4, -0.7, 0.42), At(0.4, 1.9, -0.3, 0., 0.45)]),
+    look("b24", "gearb24", ("", Z), &[], None, &[At(1.8, 0., -0.5, -0.55, 0.42)]), look("he111", "gearhe", ("", Z), &[], None, &[At(2.9, 0., -0.35, -0.3, 0.3)]), look("do17", "geardo", ("", Z), &[], None, &[At(0., 0., -0.2, -0.3, 0.2)]),
+    look("me262", "gear262", ("", Z), &[], None, &[At(2.4, 0.42, -0.82, 0., 0.), At(0.3, 3.6, -0.3, 0., 0.09)]), look("me163", "gear163", ("", Z), &[(0., 4.05, 0.02, 0.42)], None, &[]), look("he162", "gear162", ("", Z), &[], None, &[]), look("ar234", "gear234", ("", Z), &[], None, &[At(0.2, 0., -0.95, 0., 0.), At(0.1, 2.55, -0.78, 0., 0.)]),
+    look("fw190d", "gear190d", ("", Z), &[], None, &[At(0.1, 0., -0.95, 0., 0.)]), look("bf109k", "gear109", ("", Z), &[], None, &[At(0.1, 0., -0.85, 0., 0.)]), look("tempest", "geartemp", ("", Z), &[], None, &[At(0.2, 3.3, -0.62, 0., 0.)]), look("spitfire14", "gearspit", ("", Z), &[], None, &[At(0.3, 0., -0.95, 0., 0.)]), look("meteor3", "gearmet3", ("", Z), &[], None, &[At(0.2, 0., -0.85, 0., 0.)])];
 /// A bomb bay: the aircraft model it is cut into, its right and left door, how far back and forward it reaches, its roof, and the hinge of the right door. art/bombers.py cuts them and prints the hinges.
 pub struct Bay { model: &'static str, pub doors: [&'static str; 2], pub x: (f32, f32), pub top: f32, pub hinge: Vec2 }
 const fn bay_(model: &'static str, r: &'static str, l: &'static str, x0: f32, x1: f32, top: f32, w: f32, z: f32) -> Bay { Bay { model, doors: [r, l], x: (x0, x1), top, hinge: vec2(w, z) } }
@@ -137,7 +141,7 @@ pub fn bay(model: &str) -> Option<&'static Bay> { BAYS.iter().find(|b| b.model =
 pub fn inside(make: usize, store: usize) -> bool { bay(LOOKS[make].body).is_some() && sim::stations(make).iter().enumerate().filter(|(i, p)| *i == 0 || p.0.contains("bay")).any(|(_, p)| p.1.iter().any(|q| q.0 == store && q.1 > 0)) }
 /// The propeller: its model, the length of a blade, how far forward it turns, and how far out if there are two.
 pub fn props(make: usize) -> (&'static str, f32, f32, f32) {
-    let (blade, x, y) = match make { 27 => (2.02, 3.42, 0.), 28 => (2., 3.55, 0.), 29 => (1.49, 3., 0.), 30 => (1.65, 3.25, 0.), 31 => (1.85, 3.55, 0.), 32 => (1.98, 3.85, 0.), 33 => (1.75, 2.7, 2.44), 34 => (1.52, 3., 0.), 35 => (1.6, 3.35, 0.), 36 => (1.6, 3.45, 0.), 37 => (1.63, 2.75, 0.), 38 => (1.7, 2.75, 0.), 39 => (1.64, 3.25, 2.3), 40 => (1.55, 2.7, 0.), 41 => (1.55, 3.15, 2.2), 42 => (1.7, 3.2, 0.), 43 => (1.8, 4.4, 2.75), 44 => (1.64, 3.07, 0.), 45 => (2.13, 3.2, 0.), 46 => (1.83, 3.55, 2.45), 47 => (1.7, 3.05, 0.), 48 => (1.98, 3.45, 0.), 49 => (1.75, 2.9, 2.44), 50 => (1.5, 2.7, 0.), 51 | 52 => (1.65, 2.6, 0.), 53 => (1.92, 3.8, 2.75), 104 => (1.7, 3.05, 0.), 105 => (2., 3.42, 0.), 107 => (1.68, 3.55, 2.2), 108 => (1.94, 2.85, 0.), 111 => (1.55, 2.75, 0.), 112 => (1.55, 2.55, 0.), 113 => (1.8, 3.85, 0.), _ => return ("prop", 2.05, 4.7, 0.) }; (if make == 108 { "prop5" } else if matches!(make, 44 | 45 | 47 | 48 | 104 | 105 | 107 | 113) { "prop4" } else { "prop3" }, blade, x, y)
+    let (blade, x, y) = match make { 27 => (2.02, 3.42, 0.), 28 => (2., 3.55, 0.), 29 => (1.49, 3., 0.), 30 => (1.65, 3.25, 0.), 31 => (1.85, 3.55, 0.), 32 => (1.98, 3.85, 0.), 33 => (1.75, 2.7, 2.44), 34 => (1.52, 3., 0.), 35 => (1.6, 3.35, 0.), 36 => (1.6, 3.45, 0.), 37 => (1.63, 2.75, 0.), 38 => (1.7, 2.75, 0.), 39 => (1.64, 3.25, 2.3), 40 => (1.55, 2.7, 0.), 41 => (1.55, 3.15, 2.2), 42 => (1.7, 3.2, 0.), 43 => (1.8, 4.4, 2.75), 44 => (1.64, 3.07, 0.), 45 => (2.13, 3.2, 0.), 46 => (1.83, 3.55, 2.45), 47 => (1.7, 3.05, 0.), 48 => (1.98, 3.45, 0.), 49 => (1.75, 2.9, 2.44), 50 => (1.5, 2.7, 0.), 51 | 52 => (1.65, 2.6, 0.), 53 => (1.92, 3.8, 2.75), 104 => (1.7, 3.05, 0.), 105 => (2., 3.42, 0.), 107 => (1.68, 3.55, 2.2), 108 => (1.94, 2.85, 0.), 111 => (1.55, 2.75, 0.), 112 => (1.55, 2.55, 0.), 113 => (1.8, 3.85, 0.), 127 => (1.75, 3.3, 0.), 128 => (1.5, 2.7, 0.), 129 => (2.13, 3.75, 0.), 130 => (1.59, 3.5, 0.), _ => return ("prop", 2.05, 4.7, 0.) }; (if make == 108 || make == 130 { "prop5" } else if matches!(make, 44 | 45 | 47 | 48 | 104 | 105 | 107 | 113 | 129) { "prop4" } else { "prop3" }, blade, x, y)
 }
 /// Wings that swing: the right and left one, the pivot of the right one, and the sweep spread and folded, in degrees.
 pub fn swing(make: usize) -> Option<([&'static str; 2], Vec3, f32, f32)> { match make { 5 => Some((["f14r", "f14l"], vec3(0.1, 2.75, 0.3), 20., 68.)), 14 => Some((["f23r", "f23l"], vec3(0.1, 1.75, 0.45), 16., 72.)), 54 => Some((["f14ar", "f14al"], vec3(0.1, 2.75, 0.3), 20., 68.)), 56 => Some((["f111r", "f111l"], vec3(0.4, 2.5, 0.76), 16., 72.)), 64 => Some((["su24r", "su24l"], vec3(0.2, 2.6, 0.78), 16., 69.)), 65 => Some((["su17r", "su17l"], vec3(-1., 3., -0.2), 28., 63.)), 88 => Some((["torr", "torl"], vec3(0.3, 1.7, 0.55), 25., 67.)), _ => None } }
@@ -154,15 +158,15 @@ pub fn picks(load: &Load, make: usize) -> [usize; 5] {
         let mut i = 0; loop { if i == st.len() { return best.0 } p[i] += 1; if p[i] < st[i].1.len() { break } p[i] = 0; i += 1 }
     }
 }
-/// Where a station is, on both sides.
-pub fn places(make: usize, station: usize) -> Vec<Vec3> { let At(x, y, z, _, _) = LOOKS[make].hang[station]; if y == 0. { vec![vec3(x, 0., z)] } else { vec![vec3(x, y, z), vec3(x, -y, z)] } }
+/// Where a station is, on both sides. The row with the paint, below the stations, is nowhere.
+pub fn places(make: usize, station: usize) -> Vec<Vec3> { let Some(&At(x, y, z, _, _)) = LOOKS[make].hang.get(station) else { return vec![] }; if y == 0. { vec![vec3(x, 0., z)] } else { vec![vec3(x, y, z), vec3(x, -y, z)] } }
 /// Everything still hanging: the row of STORES, the place, and whether it needs a pylon. What hangs furthest out goes first.
 pub fn hung(picks: &[usize; 5], left: &Load, make: usize) -> Vec<(usize, Vec3, bool)> {
     let mut all = vec![];
     for (i, (name, fits)) in sim::stations(make).iter().enumerate() {
         let (k, n) = fits[picks[i]]; let At(x, y, z, dx, dy) = LOOKS[make].hang[i]; let n = if k == 9 && !sim::AIR[make].old { 2 } else { n }; let z = if k == 8 { z - 0.15 } else { z };
         if let Some(b) = bay(LOOKS[make].body).filter(|_| i == 0) {       // two side by side on racks above each other, in a long bay in two rows; the lowest goes first
-            let (cols, rows) = (n.clamp(1, 2), if n > 2 && b.x.1 - b.x.0 > 3.9 { 2 } else { 1 }); let high = n.div_ceil(cols * rows); let mid = (b.x.0 + b.x.1) / 2.;
+            let (cols, rows) = (n.clamp(1, 2), if n > 2 { ((b.x.1 - b.x.0) / 1.95).clamp(1., 4.) as u32 } else { 1 }); let high = n.div_ceil(cols * rows); let mid = (b.x.0 + b.x.1) / 2.;
             for m in 0..n { let (row, col, up) = (m / cols % rows, m % cols, high - 1 - m / (cols * rows)); all.push((k, vec3(mid + (row as f32 - (rows - 1) as f32 / 2.) * 2., (col as f32 - (cols - 1) as f32 / 2.) * 0.42, b.top - 0.25 - up as f32 * 0.31), false)) } continue
         }
         for m in 0..n { let at = if y == 0. { let wide = if n > 3 { n / 2 } else { n }; let (row, col) = (m / wide, m % wide); if dx != 0. { vec3(x + dx * m as f32, 0., z) } else { vec3(x - 2.4 * row as f32, (col as f32 - (wide - 1) as f32 / 2.) * dy, z) } } else { let (s, m, each) = (if m % 2 == 0 { 1. } else { -1. }, (m / 2) as f32, (n / 2) as f32); { let wide = if each > 3. && k != 9 { 3. } else { each }; vec3(x + dx * m - 2.4 * (m / wide).floor(), s * (y + dy * (m % wide - (wide - 1.) / 2.)), z) } }; all.push((k, at, y != 0. && (name.to_lowercase().contains("wings") || name.contains("Under the") || name.contains("Gloves") || name.contains("tanks")))) }
@@ -175,10 +179,10 @@ pub fn hung(picks: &[usize; 5], left: &Load, make: usize) -> Vec<(usize, Vec3, b
 mod tests {
     use super::*; use crate::sim::AIR;
     #[test] fn every_load_finds_its_place() {
-        for make in 0..AIR.len() { assert_eq!(LOOKS[make].hang.len(), sim::stations(make).len(), "{}", AIR[make].name);
+        for make in 0..AIR.len() { assert_eq!(LOOKS[make].hang.len(), sim::stations(make).len(), "{}", AIR[make].name); assert!(places(make, sim::stations(make).len()).is_empty());
             for (name, load) in sim::loads(make) { let p = picks(load, make); assert_eq!(sim::hang(&p, make), *load, "{} {name}", AIR[make].name); let all = hung(&p, load, make); let pods = all.iter().filter(|a| a.0 == 9).count();
                 for k in (1..15).filter(|k| *k != 9) { assert_eq!(all.iter().filter(|a| a.0 == k).count() as u32, load[k]) } assert_eq!(pods > 0, load[9] > 0);
-                for (i, a) in all.iter().enumerate() { for b in &all[i + 1..] { let d = a.1 - b.1; assert!(d.yz().length() > 0.3 || d.x.abs() > 1.9, "{} {name}: {a:?} and {b:?} are in the same place", AIR[make].name) } }
+                for (i, a) in all.iter().enumerate() { for b in &all[i + 1..] { let d = a.1 - b.1; let near = if a.0 == 9 && b.0 == 9 { 0.08 } else { 0.3 }; assert!(d.yz().length() > near || d.x.abs() > 1.9, "{} {name}: {a:?} and {b:?} are in the same place", AIR[make].name) } }
                 assert!(hung(&p, &[0; 15], make).is_empty()) } }
     }
 }

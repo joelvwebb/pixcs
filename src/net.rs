@@ -1,7 +1,7 @@
 //! What a game and a multiplayer server say to each other, one JSON message a line, and the game's end of that line.
 //! The server owns the war, the computer pilots, everything on the ground and every missile and bomb. Each game flies its own aircraft.
 use crate::sim::places;
-use crate::{land::{here, WORLDS}, sock, sim::{Arm, Deed, Fight, Jet, Kind, Load, Missile, Bomb, News, Order, Snd, Target, AIR, CREW}, war::{Task, War}, wing::Job};
+use crate::{land::{here, WORLDS}, sock, sim::{Arm, Deed, Fight, Jet, Kind, Load, Missile, Bomb, News, Order, Snd, Target, AIR, CREW}, war::{Task, War}, wing::Job, merge::{self, Bout}, sim::{Mode, Role}};
 use macroquad::math::{vec3, Vec3};
 use serde::{Deserialize, Serialize};
 use std::{io::ErrorKind, net::{Ipv4Addr, SocketAddr, TcpStream, UdpSocket}, ops::Range, sync::mpsc, time::{Duration, Instant}};
@@ -22,14 +22,17 @@ pub type Mark = (Kind, [f32; 3], f32, bool, f32, f32, usize, f32, bool);
 pub struct Hello { pub game: String, pub version: String, pub name: String, pub key: String, pub password: String }
 /// From a pilot to the server.
 #[derive(Clone, Debug, Serialize, Deserialize)]
-pub enum Up { Here, Join { start: usize, kind: usize, load: Load, mates: Vec<Load>, task: Task }, Me(Row, Option<usize>), Deed(Deed), Another, Lost(String), Leave }
+pub enum Up { Here, /// Take a place in a match of Into the Merge, or change the aircraft there; and put a computer pilot into a free place of the same match, or send it away.
+    Sit { row: usize, kind: usize }, Rival { row: usize, kind: Option<usize> }, Join { start: usize, kind: usize, load: Load, mates: Vec<Load>, task: Task }, Me(Row, Option<usize>), Deed(Deed), Another, Lost(String), Leave }
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Pilot { pub name: String, pub place: Option<Place>, pub row: usize }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Work { pub task: Task, pub jets: Range<usize>, pub targets: Range<usize>, pub leaked: u32, pub closed: bool }
 /// From the server to a pilot. `No` closes the line and says why, `Out` only ends the flight.
 #[derive(Clone, Debug, Serialize, Deserialize)]
-pub enum Down { No(String), Out(String), Air { t: f32, #[serde(default)] sea: f64, n: usize, jets: Vec<Row>, missiles: Vec<Flying>, bombs: Vec<Flying>, booms: Vec<[f32; 3]> }, Ground(Vec<Mark>), War { server: String, scenario: String, war: War, crew: Vec<Pilot>, work: Vec<Work> }, Seat { row: usize, place: Place, order: usize }, Order(usize), News(News) }
+pub enum Down { No(String), Out(String), Air { t: f32, #[serde(default)] sea: f64, n: usize, jets: Vec<Row>, missiles: Vec<Flying>, bombs: Vec<Flying>, booms: Vec<[f32; 3]> }, Ground(Vec<Mark>), War { server: String, scenario: String, war: War, crew: Vec<Pilot>, work: Vec<Work>, /// The matches, if the server plays Into the Merge.
+    #[serde(default)] bouts: Vec<Bout> }, /// Your place in the lobby, a new round for you in this aircraft, and how a round ended.
+    Sat(usize), Round { row: usize, kind: usize, say: String }, Over(bool, String), Seat { row: usize, place: Place, order: usize }, Order(usize), News(News) }
 
 fn cut(v: f32, k: f32) -> f32 { (v * k).round() / k }
 fn three(v: Vec3, k: f32) -> [f32; 3] { [cut(v.x, k), cut(v.y, k), cut(v.z, k)] }
@@ -59,7 +62,7 @@ pub fn ground(f: &Fight) -> Down { Down::Ground(f.targets.iter().map(|q| (q.kind
 
 /// A game that answered on this network. `at` is the port when it is sent, and the whole address after `read`.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-pub struct Found { pub version: String, pub name: String, pub scenario: String, pub pilots: usize, pub at: String }
+pub struct Found { pub version: String, pub name: String, pub scenario: String, #[serde(default)] pub merge: bool, pub pilots: usize, pub at: String }
 impl Found {
     pub fn read(s: &[u8], who: SocketAddr) -> Option<Found> { let f: Found = serde_json::from_slice(s).ok()?; let port: u16 = f.at.parse().ok()?; WORLDS.iter().find(|w| w.id == f.scenario)?; Some(Found { version: clean(&f.version, 12), name: clean(&f.name, 24), at: format!("{}:{port}", who.ip()), ..f }) }
 }
@@ -75,10 +78,12 @@ pub fn seek(home: &str) -> mpsc::Receiver<Option<Found>> {
 }
 
 /// A game's line to a server.
-pub struct Client { rx: mpsc::Receiver<Down>, tx: mpsc::Sender<String>, line: TcpStream, pub server: String, pub scenario: &'static str, pub war: Option<War>, pub crew: Vec<Pilot>, pub work: Vec<Work>, sky: Option<Down>, land: Vec<Mark>, pub row: usize, order: usize, lost: bool, sent: Instant }
+pub struct Client { rx: mpsc::Receiver<Down>, tx: mpsc::Sender<String>, line: TcpStream, pub server: String, pub scenario: &'static str, pub war: Option<War>, pub crew: Vec<Pilot>, pub work: Vec<Work>, pub bouts: Vec<Bout>, /// The place taken in the lobby, 0 for none.
+    pub mine: usize, /// Round, score and opponents, as the server called them.
+    call: String, sky: Option<Down>, land: Vec<Mark>, pub row: usize, order: usize, lost: bool, sent: Instant }
 impl Drop for Client { fn drop(&mut self) { let _ = self.line.shutdown(std::net::Shutdown::Both); } }
 /// What the main program must act on.
-pub enum Event { War, Seat(Place), Order, Out(String), Gone(String) }
+pub enum Event { War, Seat(Place), Round(usize), Order, Out(String), Gone(String) }
 /// Carry messages both ways until the line closes on either side. One thread does both, because an encrypted line cannot be shared.
 fn carry(mut line: Box<dyn sock::Pipe>, tx: mpsc::Sender<Down>, mail: mpsc::Receiver<String>) {
     let (mut lines, mut b, mut heard) = (sock::Lines::default(), vec![0; 1 << 16], Instant::now()); loop {
@@ -94,7 +99,7 @@ impl Client {
     }
     fn dial(at: &str, hello: &Hello) -> Result<Client, String> {
         let (pipe, line) = sock::dial(at)?; let (tx, rx) = mpsc::channel(); let (out, mail) = mpsc::channel(); let _ = out.send(serde_json::to_string(hello).unwrap() + "\n"); std::thread::spawn(move || carry(pipe, tx, mail));
-        let mut c = Client { rx, tx: out, line, server: String::new(), scenario: "", war: None, crew: vec![], work: vec![], sky: None, land: vec![], row: 0, order: 0, lost: false, sent: Instant::now() };
+        let mut c = Client { rx, tx: out, line, server: String::new(), scenario: "", war: None, crew: vec![], work: vec![], bouts: vec![], mine: 0, call: String::new(), sky: None, land: vec![], row: 0, order: 0, lost: false, sent: Instant::now() };
         // the first news is the war, or the reason why not
         loop { match c.rx.recv_timeout(Duration::from_secs(8)) { Ok(Down::No(s)) => return Err(s), Ok(m) => { if let Some(Event::Gone(s)) = c.take(m, None) { return Err(s) } if c.war.is_some() { return Ok(c) } } Err(_) => return Err(format!("{at} does not answer like a PixCS server.")) } }
     }
@@ -105,10 +110,11 @@ impl Client {
     pub fn hear(&mut self, f: &mut Fight) -> Vec<Event> { let mut v = vec![]; loop { match self.rx.try_recv() { Ok(m) => v.extend(self.take(m, Some(f))), Err(mpsc::TryRecvError::Empty) => return v, Err(_) => { v.push(Event::Gone("The line to the server is gone.".into())); return v } } } }
     fn take(&mut self, m: Down, f: Option<&mut Fight>) -> Option<Event> {
         match m {
-            Down::No(s) => return Some(Event::Gone(s)), Down::Out(s) => { self.row = 0; return Some(Event::Out(s)) }
+            Down::No(s) => return Some(Event::Gone(s)), Down::Out(s) => { (self.row, self.mine) = (0, 0); return Some(Event::Out(s)) }
             Down::Air { .. } => { if let Some(f) = f { self.fill_air(f, &m); if let Down::Air { booms, .. } = &m { for b in booms { let p = Vec3::from(*b); f.boom(p); if p.distance(f.jets[0].pos) > 9000. { f.sounds.pop(); } } } } self.sky = Some(m) }
             Down::Ground(v) => { self.land = v; if let Some(f) = f { self.fill_ground(f) } }
-            Down::War { server, scenario, war, crew, work } => { let Some(w) = WORLDS.iter().find(|w| w.id == scenario && war.fits(w)) else { return Some(Event::Gone("The server sent a war that makes no sense.".into())) }; if f.is_some() && w.id != here().id { return Some(Event::Gone("The server has changed to another war. Join again.".into())) } self.scenario = w.id; (self.server, self.crew, self.work) = (server, crew, work); if let Some(f) = f { f.under(&war); self.fill_work(f) } self.war = Some(war); return Some(Event::War) }
+            Down::Sat(row) => self.mine = row, Down::Over(won, s) => if let Some(f) = f { f.over = Some((won, clean(&s, 120))) }, Down::Round { row, kind, say } => { if !(1..=CREW).contains(&row) || !merge::flies(kind) { return None } (self.row, self.mine, self.lost, self.call) = (row, row, false, clean(&say, 160)); return Some(Event::Round(kind)) }
+            Down::War { server, scenario, war, crew, work, bouts } => { let Some(w) = WORLDS.iter().find(|w| w.id == scenario && war.fits(w)) else { return Some(Event::Gone("The server sent a war that makes no sense.".into())) }; if f.is_some() && w.id != here().id { return Some(Event::Gone("The server has changed to another war. Join again.".into())) } self.scenario = w.id; (self.server, self.crew, self.work, self.bouts) = (server, crew, work, bouts); if let Some(f) = f { f.under(&war); self.fill_work(f); if f.merge { f.hot = if self.row > 0 && self.bouts.get(merge::bout(self.row)).is_some_and(|b| b.hot) { 1 } else { 0 } } } self.war = Some(war); return Some(Event::War) }
             Down::Seat { row, place, order } => { if row == 0 || row > CREW || place.0 >= places() || place.1 >= AIR.len() { return None } (self.row, self.order, self.lost) = (row, order, false); return Some(Event::Seat(place)) }
             Down::Order(k) => { self.order = k; if let Some(f) = f { self.fill_work(f); f.reopen() } return Some(Event::Order) }
             Down::News(n) => if let Some(f) = f { match n {
@@ -120,12 +126,14 @@ impl Client {
     pub fn seat(&self, (start, kind, n): Place, load: Load) -> Fight {
         let mut f = Fight::visit(self.war.as_ref().unwrap(), start, load, self.row as u32 * 77 + 1).flying(kind); if let Some(Down::Air { t, sea, .. }) = &self.sky { f.t = *t; for d in &mut f.decks { d.begin(*sea); d.sail(*t); d.sail(*t) } } f.park(start, n); f.under(self.war.as_ref().unwrap()); self.fill(&mut f); f
     }
+    /// A round of Into the Merge, for this pilot in the aircraft `kind`.
+    pub fn round(&self, kind: usize) -> Fight { let mut f = Fight::arena(self.war.as_ref().unwrap(), Role::Guest); f.jets[0] = merge::jet(f.land, self.row, kind, AIR[kind].red); (f.flew, f.cleared, f.master, f.mode, f.arm) = (true, true, true, Mode::Air, Arm::Gun); f.say(&self.call); self.fill(&mut f); f }
     /// Put the world as last heard into a fight that was just set up.
     pub fn fill(&self, f: &mut Fight) { self.fill_ground(f); if let Some(m) = &self.sky { self.fill_air(f, m) } self.fill_work(f) }
     fn fill_air(&self, f: &mut Fight, m: &Down) {
         let Down::Air { t, sea, n, jets, missiles, bombs, .. } = m else { return }; let n = (*n).clamp(CREW + 1, 5000); if f.jets.len() > n { f.jets.truncate(n); (f.lock, f.orders) = (None, vec![]) } while f.jets.len() < n { let mut j = Jet::new(Vec3::ZERO, 0., 200., false); (j.dead, j.gone) = (true, true); f.jets.push(j) }
         for d in &mut f.decks { d.begin(*sea) } let off = t - f.t; if off.abs() > 0.5 { f.t = *t; for d in &mut f.decks { d.sail(*t); d.sail(*t) } } else { f.t += off * 0.1 }       // a clock that is only a little off is eased along, so that decks do not jerk
-        let mut seen = vec![false; n]; seen[0] = true; for r in jets { if r.0 == self.row || r.0 == 0 || r.0 >= n || !sound(r) { continue } let k = r.0; seen[k] = true; let j = &mut f.jets[k]; let on = |b: u16| r.4 >> b & 1 == 1; heed(j, r); j.big = ((r.4 >> 8 & 127) as usize).checked_sub(1); (j.enemy, j.kind, j.probe, j.raid, j.guest, j.gone, j.rounds) = (on(0), r.7 & 255, on(1), on(2), on(7), false, 500.); (j.boss, j.lead) = (0, (self.row > 0 && r.5 == self.row && r.6 > 0).then_some(r.6)) }
+        let mine = f.jets[0].enemy; let mut seen = vec![false; n]; seen[0] = true; for r in jets { if r.0 == self.row || r.0 == 0 || r.0 >= n || !sound(r) || f.merge && merge::bout(r.0) != merge::bout(self.row.max(1)) { continue } let k = r.0; seen[k] = true; let j = &mut f.jets[k]; let on = |b: u16| r.4 >> b & 1 == 1; heed(j, r); j.big = ((r.4 >> 8 & 127) as usize).checked_sub(1); (j.enemy, j.kind, j.probe, j.raid, j.guest, j.gone, j.rounds) = (on(0), r.7 & 255, on(1), on(2), on(7), false, 500.); if f.merge { j.enemy = (merge::side(k) == merge::side(self.row.max(1))) == mine } (j.boss, j.lead) = (0, (self.row > 0 && r.5 == self.row && r.6 > 0).then_some(r.6)) }
         for (k, j) in f.jets.iter_mut().enumerate() { if !seen[k] && !j.dead { (j.dead, j.gone) = (true, true) } }
         let real = |a: &[f32; 6]| a.iter().all(|v| v.is_finite()); let jet = |t: &Option<usize>| t.map(|t| self.swap(t)).filter(|t| *t < n); let spot = |m: &Option<usize>| m.filter(|m| *m < f.targets.len());
         let v: Vec<Missile> = missiles.iter().filter(|m| real(&m.1)).map(|m| Missile { arm: m.0, pos: vec(&m.1, 0), vel: vec(&m.1, 1), target: jet(&m.2), mark: spot(&m.3), t: m.4, enemy: m.5, radar: m.6, by: m.7.map(|b| self.swap(b)), from: 0 }).collect();

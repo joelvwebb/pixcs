@@ -15,7 +15,13 @@ pub enum Call { Taxi, Takeoff, Hook, Park, Service, Tower, Ship, Tanker, Task, A
 pub fn spot(ship: Option<bool>, kind: usize, n: usize) -> (Vec2, f32) { let n = n % SPOTS; if ship == Some(false) && crate::deck::old() { (vec2(7., [-10., -26., -42., -58.][n]), 0.) } else if ship == Some(true) { (vec2([26., 26., 25., 23.][n], [38., 60., -58., -82.][n]), -39.) } else if ship.is_some() { (vec2([26., 27., 27., 26.][n], [5., 22., 39., -75.][n]), -39.) } else { (vec2(120., if crate::sim::AIR[kind].easy { 40. } else { -150. } + n as f32 * 40.), -90.) } }
 /// Whether two types share the parking places there: all do on a ship, and on a field those that `spot` puts in the same row.
 pub fn shared(start: usize, a: usize, b: usize) -> bool { field(start).is_none() || crate::sim::AIR[a].easy == crate::sim::AIR[b].easy }
-fn turned(deg: f32) -> f32 { (deg + 540.).rem_euclid(360.) - 180. }
+/// The yellow line from `q` to the launch position `c` of a ship, or out to the runway.
+pub(crate) fn way_out(ship: Option<&Deck>, q: Vec2, c: Vec2) -> Vec<Vec2> {
+    let mut v = vec![q]; let Some(d) = ship else { return if q.x < 75. && (q.y + EXIT).abs() < 20. { vec![q, vec2(0., -EXIT), vec2(0., -EXIT + 80.)] } else if q.y < -EXIT + 25. { vec![q, vec2(LANE - 20., -EXIT), vec2(0., -EXIT), vec2(0., -EXIT + 80.)] } else { vec![q, vec2(LANE, q.y - 20.), vec2(LANE, -EXIT), vec2(0., -EXIT), vec2(0., -EXIT + 80.)] } };
+    if d.red { if q.y < -40. { v.push(vec2(6., -52.)) } if q.y < c.y - 30. { v.push(c - vec2(0., 24.)) } else if (q.x - c.x).abs() > 3. { v.push(vec2(16., 20.)); v.push(c - vec2(0., 14.)) } v.push(c); return v }
+    if !crate::deck::old() { if q.y < -52. { v.push(vec2(6., -45.)) } if q.y < 0. { v.push(vec2(6., 10.)) } } if q.y < c.y - 30. { v.push(c - vec2(0., 24.)) } else if q.y < c.y - 12. && (q.x - c.x).abs() > 3. { v.push(c - vec2(0., 10.)) } v.push(c); v
+}
+pub(crate) fn turned(deg: f32) -> f32 { (deg + 540.).rem_euclid(360.) - 180. }
 /// Where an aircraft stands: at one of our airfields or on a ship, in metres from its middle.
 enum Ground<'a> { Field(&'static Base, Vec2), Ship(&'a Deck, Vec2) }
 impl Ground<'_> {
@@ -60,10 +66,10 @@ impl Fight {
         let v = match (&g, self.inbound) {
             (Ground::Ship(..), true) if !self.jets[0].naval() => vec![],
             (Ground::Ship(d, _), true) => { let s = spot(Some(d.red), kind, self.spot).0; if d.red { if q.y < s.y - 45. { vec![q, vec2(8., s.y - 30.), s] } else { vec![q, s] } } else if crate::deck::old() { vec![q, s] } else if s.y < -30. && q.y > -50. { vec![q, vec2(6., -45.), s] } else { vec![q, s] } }
-            (Ground::Ship(d, _), false) if d.red => { let c = d.cats(); let c = if self.cat_taken(d, c[0]) && !self.cat_taken(d, c[1]) { c[1] } else { c[0] }; let mut v = vec![q]; if q.y < -40. { v.push(vec2(6., -52.)) } if q.y < c.y - 30. { v.push(c - vec2(0., 24.)) } else if (q.x - c.x).abs() > 3. { v.push(vec2(16., 20.)); v.push(c - vec2(0., 14.)) } v.push(c); v }
-            (Ground::Ship(d, _), false) => { let [a, b] = *d.cats(); let c = if self.cat_taken(d, a) && !self.cat_taken(d, b) || q.x < 2. && q.y > 20. { b } else { a }; let mut v = vec![q]; if crate::deck::old() { if q.y < c.y - 30. { v.push(c - vec2(0., 24.)) } else if q.y < c.y - 12. && (q.x - c.x).abs() > 3. { v.push(c - vec2(0., 10.)) } v.push(c); return v.into_iter().map(|q| g.world(q)).collect() } if q.y < -52. { v.push(vec2(6., -45.)) } if q.y < 0. { v.push(vec2(6., 10.)) } if q.y < c.y - 30. { v.push(c - vec2(0., 24.)) } else if q.y < c.y - 12. && (q.x - c.x).abs() > 3. { v.push(c - vec2(0., 10.)) } v.push(c); v }
+            (Ground::Ship(d, _), false) if d.red => { let c = d.cats(); way_out(Some(d), q, if self.cat_taken(d, c[0]) && !self.cat_taken(d, c[1]) { c[1] } else { c[0] }) }
+            (Ground::Ship(d, _), false) => { let [a, b] = *d.cats(); way_out(Some(d), q, if self.cat_taken(d, a) && !self.cat_taken(d, b) || q.x < 2. && q.y > 20. { b } else { a }) }
             (_, true) => { let s = spot(None, kind, self.spot).0; if q.x < 40. { let e = [-EXIT, 0., EXIT].into_iter().min_by(|a, b| (a - q.y).abs().total_cmp(&(b - q.y).abs())).unwrap(); let mut v = vec![q]; if (q.y - e).abs() > 40. { v.push(vec2(0., e)) } v.extend([vec2(LANE, e), vec2(LANE, s.y), s]); v } else if (q.y - s.y).abs() < 20. { vec![q, s] } else { vec![q, vec2(LANE, s.y), s] } }
-            (_, false) => if q.x < 14. { if self.ready_to_go() { vec![] } else { vec![q, vec2(0., q.y + 60.)] } } else if q.x < 75. && (q.y + EXIT).abs() < 20. { vec![q, vec2(0., -EXIT), vec2(0., -EXIT + 80.)] } else if q.y < -EXIT + 25. { vec![q, vec2(LANE - 20., -EXIT), vec2(0., -EXIT), vec2(0., -EXIT + 80.)] } else { vec![q, vec2(LANE, q.y - 20.), vec2(LANE, -EXIT), vec2(0., -EXIT), vec2(0., -EXIT + 80.)] },
+            (_, false) => if q.x < 14. { if self.ready_to_go() { vec![] } else { vec![q, vec2(0., q.y + 60.)] } } else { way_out(None, q, Vec2::ZERO) },
         }; v.into_iter().map(|q| g.world(q)).collect()
     }
     /// The ground crew works on an aircraft that has come back and stands on a parking place.
@@ -117,10 +123,10 @@ impl Fight {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*; use crate::land::here; use crate::sim::{liaoning, shore, Ctl, LOADS};
     /// Follow the yellow line the way a careful pilot would.
-    fn drive(f: &mut Fight, secs: f32) { let end = f.t + secs; while f.t < end { let v = f.taxi(); if v.len() < 2 { return } let j = &f.jets[0]; let base = f.decks.iter().find(|d| d.over(j.pos)).map_or(Vec3::ZERO, |d| d.vel()); let speed = (j.vel - base).length(); let last = v[v.len() - 1]; let left = (last - j.pos).truncate().length();
+    pub fn drive(f: &mut Fight, secs: f32) { let end = f.t + secs; while f.t < end { let v = f.taxi(); if v.len() < 2 { return } let j = &f.jets[0]; let base = f.decks.iter().find(|d| d.over(j.pos)).map_or(Vec3::ZERO, |d| d.vel()); let speed = (j.vel - base).length(); let last = v[v.len() - 1]; let left = (last - j.pos).truncate().length();
         let mut to = v[1]; for w in &v[1..] { to = *w; if (*w - j.pos).truncate().length() > if f.decks.iter().any(|d| d.over(j.pos)) { 6. } else { 12. } { break } } if !f.inbound && to == last { if let Some(d) = f.decks.iter().find(|d| d.over(j.pos)) { let a = d.heading.to_radians(); to += vec3(a.sin(), a.cos(), 0.) * 8.; let q = d.local(j.pos) - d.local(last); if q.y > -1. && q.length() < 9. { for _ in 0..240 { f.step(Ctl { brake: 1., ..Default::default() }, 1. / 60.) } return } } } let d = to - j.pos; let e = turned(d.x.atan2(d.y).to_degrees() - j.heading()); if left < 2.5 || left < 6. && e.abs() > 80. { let c = Ctl { brake: 1., ..Default::default() }; for _ in 0..240 { f.step(c, 1. / 60.) } return }
         let want = if left < 25. { 1.8 } else if e.abs() > 25. || d.truncate().length() < 25. { 3. } else if f.decks.iter().any(|d| d.over(j.pos)) { 3.5 } else { 11. }; let c = Ctl { yaw: (e * 0.06).clamp(-1., 1.), power: if speed < want { 0.42 } else { 0. }, brake: if speed > want + 0.6 { 0.5 } else { 0. }, ..Default::default() }; f.step(c, 1. / 60.) } }
     #[test] fn every_ship_place_leads_to_a_catapult_and_back() { places(here().homes..here().homes + 2, 5) }

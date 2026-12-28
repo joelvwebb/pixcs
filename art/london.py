@@ -1,5 +1,6 @@
 """London as it stood in 1940, and Windsor, Hampton Court and Dover Castle: landmarks at their true size, and the blocks, steeples and gasholders of the skyline. Metres. src/london.rs says where each stands; most look along +x, and floors start below the ground because the ground is not level."""
 import math
+import numpy as np
 from render import Model, ramp, add_ramps
 from ground import cyl, prism, rect, crown
 from f18 import loft
@@ -244,22 +245,25 @@ BRIDGES = [('towerbridge',-.0754,51.5055),('ironbridge',-.1219,51.5008),('ironbr
     ('railbridge',-.1200,51.5060),('railbridge',-.1455,51.4848),('archbridge',-.1165,51.5086),('ironbridge',-.1045,51.5098),('railbridge',-.1025,51.5096),('ironbridge',-.0945,51.5087),('railbridge',-.0918,51.5084),('archbridge',-.0877,51.5078)]
 TOWN = ['offices', 'chambers', 'mansions', 'squares', 'steeple', 'steeple2', 'works']
 CELL = 8.
+STEPS = {}
 def solid(m):
-    """What an aircraft can hit: for each square of 8 m the storeys of 4 m that have something in them, as bits."""
-    got = {}
+    """What an aircraft can hit: for each square of 8 m the storeys of 4 m that have something in them, as bits. What is taller than 128 m has higher storeys."""
+    got, every = {}, []; tall = max(4, math.ceil((max(p[2] for q in m.p if q[0] in 'pt' for p in q[1])+1)/32))
     for q in m.p:
         pts = q[1]
         if q[0] in 'pt':
             for b, c in zip(pts[1:], pts[2:]):
-                a = pts[0]; n = max(1, int(max(math.dist(a, b), math.dist(a, c), math.dist(b, c))/2))
-                for i in range(n+1):
-                    for j in range(n+1-i): p = [a[k]+(b[k]-a[k])*i/n+(c[k]-a[k])*j/n for k in range(3)]; p[2] >= 0 and got.setdefault((math.floor(p[0]/CELL), math.floor(p[1]/CELL)), set()).add(min(int(p[2]/4), 31))
+                a, b, c = (np.asarray(v, float) for v in (pts[0], b, c)); n = max(1, int(max(math.dist(a, b), math.dist(a, c), math.dist(b, c))/2))
+                if n not in STEPS: i, j = np.mgrid[:n+1, :n+1]; k = i+j <= n; STEPS[n] = i[k][:, None], j[k][:, None]
+                i, j = STEPS[n]; every.append(a+(b-a)*i/n+(c-a)*j/n)
+    p = np.concatenate(every); p = p[p[:, 2] >= 0]
+    for x, y, z in np.unique(np.column_stack((np.floor(p[:, :2]/CELL), np.minimum(p[:, 2]//tall, 31))).astype(int), axis=0).tolist(): got.setdefault((x, y), set()).add(z)
     x, y = [k[0] for k in got], [k[1] for k in got]; w, h = max(x)-min(x)+1, max(y)-min(y)+1; bits = [0]*(w*h)
     for (a, b), s in got.items(): bits[(b-min(y))*w+a-min(x)] = sum(1 << k for k in s)
-    return dict(x=min(x), y=min(y), w=w, bits=bits)
+    return dict(x=min(x), y=min(y), w=w, bits=bits, tall=tall)
 def table():
     from fine import THAMES, DOCKS, curve
-    from world import at
+    from world import at; import cities
     r = [(*at(a, b), w) for a, b, w in curve(THAMES)]; out = []
     def bank(x, y): i = min(range(1, len(r)-1), key=lambda k: math.dist(r[k][:2], (x, y))); a, b, c = r[i-1], r[i], r[i+1]; t = math.atan2(c[1]-a[1], c[0]-a[0]); d = (x-b[0])*math.cos(t)+(y-b[1])*math.sin(t); return b[0]+d*math.cos(t), b[1]+d*math.sin(t), t, b[2]
     put = lambda n, x, y, a, long=1., year=0: out.append(dict(map=3, name=n, at=[round(x, 1), round(y, 1)], turn=round(a, 3), long=round(long, 3), year=year))
@@ -277,7 +281,8 @@ def table():
         if a[0] < p[0] < b[0] and (last is None or math.dist(p[:2], last) > 108):
             last = p[:2]; t = math.atan2(q[1]-p[1], q[0]-p[0])
             for s in (1, -1): put('wharf', p[0]-math.sin(t)*s*(p[2]+42), p[1]+math.cos(t)*s*(p[2]+42), t+(math.pi if s > 0 else 0))
-    import cities, ground; loose = cities.table(); all_ = MODELS | cities.MODELS | dict(spire=ground.spire); town = TOWN+list(cities.TOWN); names = sorted({o['name'] for o in out+loose} | set(town)); far = {n: n+'_far' if n+'_far' in all_ else 'steeple_far' for n in town}
+    out += [dict(map=7, name=n, at=[x, y], turn=a, long=1., year=0) for n, x, y, a in cities.FIXED]
+    import ground; loose = cities.table(); all_ = MODELS | cities.MODELS | dict(spire=ground.spire); town = TOWN+list(cities.TOWN); names = sorted({o['name'] for o in out+loose} | set(town)); far = {n: n+'_far' if n+'_far' in all_ else 'steeple_far' for n in town}
     return dict(marks=out, loose=loose, far=far, solids={n: solid(all_[n]()) for n in names})
 if __name__ == '__main__':
     import json, os, sys, channel; t = table(); json.dump(t, open(os.path.dirname(os.path.abspath(__file__))+'/../assets/london.json', 'w'), separators=(',', ':')); print(len(t['marks'])+len(t['loose']), 'places')

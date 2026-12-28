@@ -9,7 +9,8 @@ fn sha1(data: &[u8]) -> [u8; 20] {
         for (h, x) in h.iter_mut().zip([a, b, c, d, e]) { *h = h.wrapping_add(x) }
     } let mut out = [0; 20]; for (i, x) in h.iter().enumerate() { out[i * 4..i * 4 + 4].copy_from_slice(&x.to_be_bytes()) } out
 }
-fn base64(v: &[u8]) -> String { const A: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"; v.chunks(3).flat_map(|c| { let n = (c[0] as u32) << 16 | (*c.get(1).unwrap_or(&0) as u32) << 8 | *c.get(2).unwrap_or(&0) as u32; (0..4).map(move |i| if i > c.len() { '=' } else { A[(n >> (18 - 6 * i) & 63) as usize] as char }) }).collect() }
+pub(crate) fn base64(v: &[u8]) -> String { const A: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"; v.chunks(3).flat_map(|c| { let n = (c[0] as u32) << 16 | (*c.get(1).unwrap_or(&0) as u32) << 8 | *c.get(2).unwrap_or(&0) as u32; (0..4).map(move |i| if i > c.len() { '=' } else { A[(n >> (18 - 6 * i) & 63) as usize] as char }) }).collect() }
+pub(crate) fn unbase64(s: &str) -> Option<Vec<u8>> { let s = s.trim_end_matches('='); let v: Vec<u32> = s.bytes().map(|b| Some(match b { b'A'..=b'Z' => b - b'A', b'a'..=b'z' => b - b'a' + 26, b'0'..=b'9' => b - b'0' + 52, b'+' => 62, b'/' => 63, _ => return None } as u32)).collect::<Option<_>>()?; Some(v.chunks(4).flat_map(|c| { let n = c.iter().enumerate().fold(0, |n, (i, x)| n | x << (18 - 6 * i)); (0..c.len() - 1).map(move |i| (n >> (16 - 8 * i)) as u8) }).collect()) }
 /// The answer that proves a server knows what a WebSocket is.
 pub fn accept(key: &str) -> String { base64(&sha1(format!("{key}258EAFA5-E914-47DA-95CA-C5AB0DC85B11").as_bytes())) }
 /// One message as it goes over the line. What a game sends has to be masked, by the rules of the protocol.

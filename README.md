@@ -6,14 +6,20 @@ A combat flight simulator in pixels, for Windows, Linux and Android tablets. Sta
 
 **[Download the game](https://pixcs.joelvwebb.com/download.html)** | **[Website and video](https://pixcs.joelvwebb.com)** | **[Flight manual](https://pixcs.joelvwebb.com/manual.html)** | **[Changes](https://pixcs.joelvwebb.com/changes.html)**
 
-This is version 2.0.2. PixCS is free, plays offline, and is written in Rust.
+This is version 2.1.0. PixCS is free, plays offline, and is written in Rust.
 
-- **117 aircraft**, from the Spitfire and the Bf 109 to the F-35 and the J-20, each with its own cockpit and its own way of flying
-- **11 campaigns** in real time: Battle of Britain 1940, Solomons 1943, Normandy 1944, Korea 1951, Vietnam 1966 and 1972, Arctic 1975, Taiwan 1998, and Taiwan, the Arctic and Korea in 2030, from either side
+- **132 aircraft**, from the Spitfire and the Bf 109 to the F-35 and the J-20, each with its own cockpit and its own way of flying
+- **12 campaigns** in real time: Battle of Britain 1940, Solomons 1943, Normandy 1944, Germany 1945, Korea 1951, Vietnam 1966 and 1972, Arctic 1975, Taiwan 1998, and Taiwan, the Arctic and Korea in 2030, from either side
 - **Your own pilot and paint**, for every air force and time, with the markings of real squadrons
 - **Full-size maps** with airfields, carrier groups that sail, weather, and day and night
 - **A new look, still in pixels**: deep clouds that throw shadows, sun and shade on everything that flies, floats or drives, vapour trails and wakes, and aircraft with plates, rivets, hatches and worn paint. One switch goes back to the classic look
+- **Heavy bombers**, with a bomb aimer's sight and gun positions you can sit in
+- **A pilot's logbook** with ranks, campaign medals, 35 feats in bronze, silver and gold, and accomplishments for each air force
+- **A flight school**, and an editor for missions of your own
 - **Damage by section**: a wing can lose its end, one of two engines can stop, a tank can leak, and the aircraft flies on as well as it can
+- **Into the Merge**, a dogfight mode: one against one or two against two, guns only, against friends or AI pilots, nine matches at once on any map
+- **Helmet displays and a data link** in the modern jets: look around with your figures before your eyes, and see and shoot at what your friends see
+- **Training grounds in Nevada**, with bombing ranges, drones, dogfight zones, Las Vegas, Hoover Dam and a run through the Grand Canyon
 - **Multiplayer** on your home network without any server, or on your own server with up to 24 pilots in one lasting war
 - **A companion app** that puts the switches, the map and the manual on your phone or tablet
 
@@ -34,7 +40,7 @@ This is version 2.0.2. PixCS is free, plays offline, and is written in Rust.
 
 ## In the cockpit
 
-Press M for the kneeboard: a chart with your route, the course, the distance and the time to go.
+Press M for the kneeboard: a chart with your route, the course, the distance and the time to go. Aircraft without screens have no other map in the cockpit, as it was.
 
 Every cockpit is drawn after the real one, and the instruments are right for their year. The switches work with the mouse or a key. Look round with the mouse, over your shoulder too. In two-seaters, a crew member watches the radar, warns you and answers your questions.
 
@@ -94,6 +100,16 @@ Pick a task from the board, or click on the map and set your own. Or take no ord
 <table><tr>
 <td width="50%"><img src="website/shots/chan-dday.png" alt="The Normandy map in the ready room"><br><sub>The Normandy map in the ready room</sub></td>
 <td width="50%"><img src="website/shots/chan-bocage.png" alt="A Spitfire IX over the hedgerows"><br><sub>A Spitfire IX over the hedgerows</sub></td>
+</tr></table>
+
+**Germany 1945.** February, from the fields of Norfolk to Berlin, Munich and Prague. A thousand bombers at a time go for the oil and the railways while the armies stand before the Rhine. Sit in a Fortress, Liberator, Lancaster or Halifax with nine others round you, or guard them in a Mustang, a Tempest or the first Meteors. Or fly the last fighters of the Luftwaffe, the Me 262, and the rocket that guards Leuna.
+
+<table><tr>
+<td width="50%"><img src="website/shots/ger-stream.png" alt="In a Fortress on the way to Berlin"><br><sub>In a Fortress on the way to Berlin</sub></td>
+<td width="50%"><img src="website/shots/ger-jet.png" alt="An Me 262 over Germany"><br><sub>An Me 262 over Germany</sub></td>
+</tr><tr>
+<td width="50%"><img src="website/shots/ger-gate.png" alt="The Brandenburg Gate"><br><sub>The Brandenburg Gate</sub></td>
+<td width="50%"><img src="website/shots/ger-map.png" alt="The map of the campaign"><br><sub>The map of the campaign</sub></td>
 </tr></table>
 
 **Solomons 1943.** The Marines hold a beach on Bougainville, and Rabaul lies two hundred miles beyond. Fly the Corsair or the Lightning from island strips, or Hellcats, Wildcats, dive bombers and torpedo bombers from the carriers. Or fly the Zero, the Val and the Kate for Japan. There are no missiles and no radar.
@@ -184,6 +200,8 @@ The first Spitfire against the first 109s. Guns, small bombs, and an engine that
 | <img src="website/shots/jet-bf110.png" width="150" alt="Bf 110C"> | **Bf 110C** | Germany | Two engines, long legs, and all its guns in the nose. Do not turn with a Spitfire. | Two cannons, four machine guns, bombs, drop tanks |
 | <img src="website/shots/jet-stuka.png" width="150" alt="Ju 87B Stuka"> | **Ju 87B Stuka** | Germany | Dive brakes, a siren, and a pull-out that works by itself. Fighters eat it alive. | 250 kg or 500 kg bomb, four 50 kg bombs, machine guns |
 | <img src="website/shots/jet-ju88.png" width="150" alt="Ju 88A"> | **Ju 88A** | Germany | A fast bomber with four men in one glass nose. It can dive too. It flies in 1944 as well. | Ten 50 kg bombs, four 250 kg or two 500 kg bombs |
+| <img src="website/shots/jet-he111.png" width="150" alt="He 111H"> | **He 111H** | Germany | The bomber of the Blitz, with a nose all of glass and wide round wings. Steady, slow, and glad of an escort. | Eight 250 kg bombs, six guns worked by the crew |
+| <img src="website/shots/jet-do17.png" width="150" alt="Do 17Z"> | **Do 17Z** | Germany | The thin bomber they called the flying pencil. Quicker than the Heinkel in a shallow dive, with half the load. | Twenty 50 kg or four 250 kg bombs, six guns worked by the crew |
 
 ### Normandy 1944
 
@@ -200,6 +218,26 @@ The same Channel four years later. Everything is faster and heavier, and most of
 | <img src="website/shots/jet-gustav.png" width="150" alt="Bf 109G"> | **Bf 109G** | Germany | Stronger and heavier than the Emil. It climbs with anyone, but the stick sets hard at speed. | One cannon, two heavy machine guns, bomb, drop tank |
 | <img src="website/shots/jet-fw190a.png" width="150" alt="Fw 190A"> | **Fw 190A** | Germany | Rolls faster than anything. Bank one way, then the other, and dive. | Four cannons, two heavy machine guns, bomb, drop tank |
 | <img src="website/shots/jet-fw190f.png" width="150" alt="Fw 190F"> | **Fw 190F** | Germany | The one for the front: more armour, and bombs under belly and wings. | Two cannons, two heavy machine guns, bombs up to 500 kg |
+
+### Germany 1945
+
+The heavy bombers, the fighters that guard them, and the first jets. The Mustang, Thunderbolt, Lightning, Typhoon, Mosquito, Bf 109G and Fw 190 of 1944 fly here too, and the four heavies also fly over Normandy.
+
+| | Aircraft | Flies for | What it is like | Weapons |
+|---|---|---|---|---|
+| <img src="website/shots/jet-b17.png" width="150" alt="B-17G Flying Fortress"> | **B-17G Flying Fortress** | US Army | The Fortress of the Eighth Air Force. High, steady and full of guns, and it comes home on two engines. | Up to 6,000 lb of bombs, ten guns worked by the crew |
+| <img src="website/shots/jet-b24.png" width="150" alt="B-24D Liberator"> | **B-24D Liberator** | US Army | Faster and farther than the Fortress, and harder work at the wheel. The wing is long and thin. | Up to 8,000 lb of bombs, guns worked by the crew |
+| <img src="website/shots/jet-lancaster.png" width="150" alt="Lancaster B.I"> | **Lancaster B.I** | Britain | One bay 33 feet long, and four Merlins. It carries what no other bomber can. | Up to 14,000 lb of bombs, three gun turrets |
+| <img src="website/shots/jet-halifax.png" width="150" alt="Halifax B.III"> | **Halifax B.III** | Britain | The other half of Bomber Command, with four Hercules engines and a square, roomy body. | Up to 9,000 lb of bombs, eight guns in two turrets |
+| <img src="website/shots/jet-tempest.png" width="150" alt="Tempest V"> | **Tempest V** | Britain | The Typhoon with a thin wing. Nothing with a propeller is faster low down. It waits for jets near their fields. | Four 20 mm cannons, two bombs up to 1,000 lb, drop tanks |
+| <img src="website/shots/jet-spitfire14.png" width="150" alt="Spitfire XIV"> | **Spitfire XIV** | Britain | A Griffon engine and five blades. It climbs like nothing else, and swings the other way at take-off. | Two cannons, two machine guns, 500 lb bomb, drop tank |
+| <img src="website/shots/jet-meteor3.png" width="150" alt="Meteor F.3"> | **Meteor F.3** | Britain | The first British jet squadron, painted white for the winter. Quiet, smooth, and kind to its pilot. | Four 20 mm cannons, belly tank |
+| <img src="website/shots/jet-me262.png" width="150" alt="Me 262A"> | **Me 262A** | Germany | The jet the escorts feared. One fast pass through the formation, and away. Move the throttle slowly. | Four 30 mm cannons, 24 R4M rockets, two 250 kg bombs |
+| <img src="website/shots/jet-me163.png" width="150" alt="Me 163B Komet"> | **Me 163B Komet** | Germany | A rocket for seven and a half minutes, then a glider on a skid. It guards the oil works at Leuna. | Two 30 mm cannons |
+| <img src="website/shots/jet-he162.png" width="150" alt="He 162A"> | **He 162A** | Germany | A small wooden jet with the engine on its back. It rolls faster than anything in this war, and has fuel for half an hour. | Two 20 mm cannons |
+| <img src="website/shots/jet-ar234.png" width="150" alt="Ar 234B Blitz"> | **Ar 234B Blitz** | Germany | A jet bomber with nothing in front of you but glass. A shallow dive, drop, and gone. | Three bombs up to 500 kg. No guns |
+| <img src="website/shots/jet-fw190d.png" width="150" alt="Fw 190D-9"> | **Fw 190D-9** | Germany | The long-nosed 190. As fast as a Mustang, and it guards the jets while they land. | Two cannons, two heavy machine guns, bomb or drop tank |
+| <img src="website/shots/jet-bf109k.png" width="150" alt="Bf 109K-4"> | **Bf 109K-4** | Germany | The last and fastest 109. It climbs away from trouble, but the stick is set in cement at speed. | One 30 mm cannon, two heavy machine guns, bomb or drop tank |
 
 ### Solomons 1943
 
@@ -379,6 +417,16 @@ For a war that goes on day and night, run the PixCS server at home. Then your fr
 <table><tr>
 <td width="50%"><img src="website/shots/mates.png" alt="Friends on a server, marked in green"><br><sub>Friends on a server, marked in green</sub></td>
 <td width="50%"><img src="website/shots/75.png" alt="Joining a server from the game"><br><sub>Joining a server from the game</sub></td>
+</tr></table>
+
+**Into the Merge** is for dogfights: one against one or two against two, with guns only. A lobby takes the place of the ready room. Pick one of nine matches and an aircraft, see what the others fly, or put an AI pilot in the empty place. Choose it as the LAN game mode, or on the server's admin page, on any map.
+
+<table><tr>
+<td width="50%"><img src="website/shots/merge-lobby.png" alt="The lobby of Into the Merge"><br><sub>The lobby of Into the Merge</sub></td>
+<td width="50%"><img src="website/shots/merge-fight.png" alt="A MiG-29 behind an F-16 over Nevada"><br><sub>A MiG-29 behind an F-16 over Nevada</sub></td>
+</tr><tr>
+<td width="50%"><img src="website/shots/nev-strip.png" alt="Las Vegas from the south"><br><sub>Las Vegas from the south</sub></td>
+<td width="50%"><img src="website/shots/nev-canyon.png" alt="The Colorado in the Grand Canyon"><br><sub>The Colorado in the Grand Canyon</sub></td>
 </tr></table>
 
 The server runs on any 64-bit Linux computer, with Docker, on CasaOS, or by itself. See [server/README.md](server/README.md) or the [set-up page](https://pixcs.joelvwebb.com/setup.html).

@@ -48,7 +48,7 @@ pub fn crew(red: bool, bombs: bool) -> &'static [usize] { if here().kor() { retu
 /// Who flies straight for a target: a strike seen from the North, MiGs seen from the South.
 pub fn raid(red: bool, ships: bool) -> usize { if here().kor() { return crate::korea::raid(red, ships) } if here().cold() { return crate::arctic::raid(red, ships) } if here().chan() { return crate::channel::raid(red, ships) } if here().pac() { return crate::pacific::raid(red, ships) } match (here().year < 1970, red) { (true, true) => F105, (_, true) => A7, (true, _) => MIG17, _ => MIG21MF } }
 /// Aircraft that carry bombs and leave the MiGs to others.
-pub fn mover(k: usize) -> bool { crate::pacific::mover(k) || crate::korea::mover(k) || k == crate::channel::BLEN || [A1, A4, A6A, A7].contains(&k) }
+pub fn mover(k: usize) -> bool { crate::pacific::mover(k) || crate::korea::mover(k) || k == crate::channel::BLEN || crate::reich::hauls(k) || [A1, A4, A6A, A7].contains(&k) }
 pub const CALLS: [[&str; 10]; 2] = [["Showtime", "Old Nick", "Garfish", "Buick", "Oyster", "Cadillac", "Chevy", "Walnut", "Pistol", "Detroit"], ["Hoa Sen", "Sao Vang", "Bach Long", "Ba Vi", "Tam Dao", "Song Hong", "Thang Long", "Dai Bang", "Song Lam", "Truong Son"]];
 /// What other people say on the radio.
 pub fn chatter(red: bool, a: f32, b: f32, news: Option<String>) -> String {

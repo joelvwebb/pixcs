@@ -4,7 +4,7 @@ import numpy as np
 from render import Model, ramp, add_ramps
 from f18 import oval, loft, leg
 from red import cockpit
-import fleet, early
+import fleet, early, channel
 from ground import cyl
 from pacific import fuse, upright, shift, nacelle, ARMY, b25
 from channel import plan, plan_tail, bomberwing, nose_engine, glassnose, paint, MODELS as CHANNEL
@@ -54,10 +54,11 @@ def openbay(m, x0, x1, w, top):
 BAYS = dict(blenheim=(-2.4, 1.7, .5, -.02), tbf=(-2.2, 2.75, .72, -.1), sb2c=(-1.3, 1.9, .5, -.1), ju88=(-2.7, 1.45, .56, -.05), mosquito=(-1.7, 1.3, .46, -.05), b25=(-2.5, 1.9, .68, -.05), b25s=(-2.5, 1.9, .68, -.05),
     b17=(-.9, 3.1, .6, -.1), he111=(1.3, 3.3, .6, -.1), do17=(-2.5, .4, .36, -.02), lancaster=(-5.0, 5.2, .72, -.1), halifax=(-3.4, 3.6, .74, -.1), b24=(-2.6, 2.6, .72, -.1), b52=(-4.4, 4.2, 1.2, -.3), b52h=(-4.4, 4.2, 1.2, -.3), badger=(-4, 2.6, .8, -.2),
     f22=(-1.3, 3.0, .95, -.2), f35a=(-1.7, 2.4, .9, -.3), f35b=(-1.7, 2.4, .9, -.3), f35c=(-1.7, 2.4, .9, -.3), j20=(-1.4, 3.2, 1.0, -.2), j35ch=(-1.6, 2.5, .9, -.25), su57=(-1.5, 2.6, .7, .05), b1b=(.6, 5.6, .9, -.2), h6k=(-4, 2.6, .8, -.2), tu22m=(-3.6, 2.6, .8, -.2))
-def fitted(models):
+def fitted(models, only=()):
     """The same models with their bays cut open, and the doors beside them."""
     out = dict(models)
     for n, b in BAYS.items():
+        if only and not {n, n+'_r', n+'_l'} & set(only): continue
         m = models[n](); r, l, h = openbay(m, *b); out[n], out[n+'_r'], out[n+'_l'] = (lambda q=q: q for q in (m, r, l)); print('bay', n, 'hinge %.2f %.2f' % h)
     return out
 
@@ -95,4 +96,15 @@ def b24():
     bomberwing(m, [(.9, 2.3, -2.0, 1.0, .85), (4.0, 2.2, -1.9, 1.08, .75), (14.8, .9, -.8, 1.5, .26), (16.4, .5, -.5, 1.56, .12), (16.8, .1, -.1, 1.58, .05)], U, D, 'usa', (.6, .45), (-6.4, .9, .35), 1.3)
     for k in (1, -1): [nacelle(m, x, k*y, z, 4.4, .72, U, D) for x, y, z in ((4.1, 3.7, .95), (3.7, 7.5, 1.1))]
     plan_tail(m, [(.1, -8.6, -11.0, 1.1, .36), (3.9, -8.9, -10.9, 1.1, .2)], U, D); twinfins(m, 3.92, [(-8.6, .9), (-8.9, 2.1), (-9.7, 2.8), (-10.6, 2.8), (-11.3, 2.1), (-11.4, .9), (-11.0, -.1), (-10.1, -.5), (-9.0, -.1)], U); return paint(m, ARMY, 'armygrey')
-MODELS = dict(lancaster=lancaster, halifax=halifax, b24=b24, b52h=lambda: early.b52('gulldk', 'gulldk', 7.6), gearb25=lambda: fleet.legs(4.3, -.55, 2.75, .55, -.3, 'armygrey', 0., nr=.42))
+def heavygear(h, x, y, up, r, tail, tz, door, bay=True, w=.42):
+    """One great wheel between two legs under each inner engine, and a small one far behind, which stands on the ground when the tail is down."""
+    m = Model(); low = -h+(x-tail)*.17
+    for s in (1, -1):
+        z = -h+r; [leg(m, (x-.25, s*y+d, up), (x, s*y+d, z), .1) for d in (w*.85, -w*.85)]; [leg(m, (x-1.7, s*y+d, up), (x-.05, s*y+d, z+.35), .05) for d in (w*.85, -w*.85)]; leg(m, (x-.12, s*y-w*.85, (up+z)/2+.2), (x-.12, s*y+w*.85, (up+z)/2+.2), .06); channel.wheel(m, x, s*y, z, r, w); bay and [m.box((x-1.9, min(s*y+d, s*y+d*1.06), up-.85), (x+.6, max(s*y+d, s*y+d*1.06), up+.05), door) for d in (.62, -.62)]
+    leg(m, (tail+.35, 0, tz), (tail, 0, low+.3), .07); channel.wheel(m, tail, 0, low+.3, .3, .2); return m
+def gearb24():
+    """The Liberator's nose wheel, and the main wheels that swing out into the wing."""
+    m = Model(); g = fleet.GROUND; leg(m, (5.6, 0, -.6), (5.9, 0, g+.42), .09); leg(m, (4.7, 0, -.7), (5.8, 0, g+.8), .05); channel.wheel(m, 5.9, 0, g+.42, .42, .26); [m.box((5.1, min(s*.4, s*.44), -1.75), (6.6, max(s*.4, s*.44), -1.1), 'drab') for s in (1, -1)]
+    for s in (1, -1): leg(m, (-.1, s*3.5, .95), (-.35, s*3.75, g+.72), .12); leg(m, (-.3, s*5.1, 1.0), (-.35, s*3.8, g+1.3), .06); leg(m, (-1.3, s*3.6, 1.0), (-.4, s*3.75, g+1.2), .05); channel.wheel(m, -.35, s*3.98, g+.72, .72, .42)
+    return m
+MODELS = dict(gearb17=lambda: heavygear(2.7, 3.0, 3.4, -.6, .71, -8.4, -.3, 'silver', False), gearlanc=lambda: heavygear(2.8, 2.7, 3.55, -.75, .84, -10.2, 0, 'night'), gearhali=lambda: heavygear(2.8, 2.7, 3.6, -.55, .84, -9.8, 0, 'night'), gearb24=gearb24, gearhe=lambda: channel.legs2(2.3, 2.75, .55, -.4, -7.6, .1, 'rlm65', .32), geardo=lambda: channel.legs2(1.7, 2.6, .52, -.3, -7.9, .2, 'rlm65', .3), lancaster=lancaster, halifax=halifax, b24=b24, b52h=lambda: early.b52('gulldk', 'gulldk', 7.6), gearb25=lambda: fleet.legs(4.3, -.55, 2.75, .55, -.3, 'armygrey', 0., nr=.42))

@@ -14,7 +14,9 @@ pub struct Harm { pub part: [f32; 8], pub fire: f32 }
 /// What came off, on its way down.
 pub struct Chunk { pub pos: Vec3, vel: Vec3, pub f: Vec3, pub u: Vec3, pub kind: usize, pub paint: u16, pub code: f32, t: f32 }
 
-pub fn engines(kind: usize) -> usize { if LOOKS[kind].flames.len() == 2 || AIR[kind].twin || matches!(kind, 13 | 21 | 103 | 109 | 116) { 2 } else { 1 } }
+pub fn engines(kind: usize) -> usize { if LOOKS[kind].flames.len() == 2 || AIR[kind].twin || matches!(kind, 13 | 21 | 103 | 109 | 116 | 123 | 126 | 131) { 2 } else { 1 } }
+/// Two on each side: the part holds them as a pair, and at half of it the outer one stops.
+pub fn four(kind: usize) -> bool { matches!(kind, 117..=120) }
 /// Half the span, near enough to tell a wing from the body: a propeller aircraft has long narrow wings.
 pub fn half(kind: usize) -> f32 { (AIR[kind].area() * if AIR[kind].prop { 6. } else { 3. }).sqrt() / 2. }
 fn spot(kind: usize, part: usize) -> Vec3 {
@@ -33,17 +35,17 @@ impl Harm {
     pub fn list(&self, g: f32) -> f32 { let [a, b] = self.wings(); (b - a) / 0.3 * (0.14 + 0.14 * g.max(0.)) }
     pub fn ailerons(&self) -> f32 { 1. - 0.35 * self.part[LEFT].max(self.part[RIGHT]) }
     /// What each side still pushes. A single engine sits in both.
-    pub fn push(&self, kind: usize) -> [f32; 2] { let p = |k: usize| if self.gone(k) { 0. } else { 1. - 0.7 * self.part[k] }; [p(ENGINE), if engines(kind) == 2 { p(ENGINE2) } else { p(ENGINE) }] }
+    pub fn push(&self, kind: usize) -> [f32; 2] { let p = |k: usize| if self.gone(k) { 0. } else if four(kind) { if self.part[k] >= 0.5 { 0.5 } else { 1. - 0.3 * self.part[k] } } else { 1. - 0.7 * self.part[k] }; [p(ENGINE), if engines(kind) == 2 { p(ENGINE2) } else { p(ENGINE) }] }
     /// Bad enough that a pilot with a choice turns for home.
     pub fn bad(&self) -> bool { self.fire > 0. || (0..6).any(|k| self.gone(k)) }
     pub fn names(&self, kind: usize) -> Vec<String> {
-        let two = engines(kind) == 2; let name = |k: usize| match k { LEFT => "Left wing", RIGHT => "Right wing", ENGINE if two => "Left engine", ENGINE => "Engine", ENGINE2 => "Right engine", FIN => "Fin", STICK => "Controls", TANK => "Fuel tank", _ => if AIR[kind].radar > 5. { "Radar" } else { "Nose" } };
+        let two = engines(kind) == 2; let name = |k: usize| match k { LEFT => "Left wing", RIGHT => "Right wing", ENGINE if four(kind) => "Left engines", ENGINE2 if four(kind) => "Right engines", ENGINE if two => "Left engine", ENGINE => "Engine", ENGINE2 => "Right engine", FIN => "Fin", STICK => "Controls", TANK => "Fuel tank", _ => if AIR[kind].radar > 5. { "Radar" } else { "Nose" } };
         let mut v: Vec<String> = self.fire.gt(&0.).then(|| "Fire".into()).into_iter().collect(); v.extend((0..8).filter(|k| self.part[*k] >= 0.15).map(|k| format!("{} {}", name(k), if self.gone(k) { "gone" } else if self.part[k] >= 0.5 { "bad" } else { "hit" }))); v
     }
 }
 /// What the pilot hears when a part gets worse.
 fn word(kind: usize, k: usize, gone: bool) -> &'static str {
-    let two = engines(kind) == 2; match (k, gone) { (LEFT, true) => "The end of the left wing is gone! Hold the stick right and pull gently.", (LEFT, _) => "The left wing is badly hit.", (RIGHT, true) => "The end of the right wing is gone! Hold the stick left and pull gently.", (RIGHT, _) => "The right wing is badly hit.", (ENGINE, true) if two => "The left engine is out. Hold her straight, she still flies.", (ENGINE2, true) => "The right engine is out. Hold her straight, she still flies.", (ENGINE, true) => "The engine is out! Glide for a runway, or get out.", (ENGINE, _) if two => "The left engine is losing power.", (ENGINE2, _) => "The right engine is losing power.", (ENGINE, _) => "The engine is losing power.",
+    let two = engines(kind) == 2; match (k, gone) { (LEFT, true) => "The end of the left wing is gone! Hold the stick right and pull gently.", (LEFT, _) => "The left wing is badly hit.", (RIGHT, true) => "The end of the right wing is gone! Hold the stick left and pull gently.", (RIGHT, _) => "The right wing is badly hit.", (ENGINE, true) if four(kind) => "Both engines on the left are out. Hold her straight and lose height slowly.", (ENGINE2, true) if four(kind) => "Both engines on the right are out. Hold her straight and lose height slowly.", (ENGINE, _) if four(kind) => "An engine on the left has stopped. She flies well on three.", (ENGINE2, _) if four(kind) => "An engine on the right has stopped. She flies well on three.", (ENGINE, true) if two => "The left engine is out. Hold her straight, she still flies.", (ENGINE2, true) => "The right engine is out. Hold her straight, she still flies.", (ENGINE, true) => "The engine is out! Glide for a runway, or get out.", (ENGINE, _) if two => "The left engine is losing power.", (ENGINE2, _) => "The right engine is losing power.", (ENGINE, _) => "The engine is losing power.",
         (FIN, true) => "Half the fin is gone. The nose will wander.", (FIN, _) => "The fin is badly hit.", (STICK, true) => "The controls are nearly gone. Fly her gently.", (STICK, _) => "The controls feel slack.", (TANK, _) => "Fuel is streaming out. Get home while there is some left.", (_, true) if AIR[kind].radar > 5. => "The radar is dead.", _ => "Hits in the nose." }
 }
 impl Jet {
@@ -59,7 +61,7 @@ impl Jet {
     /// What goes on by itself: leaks, a fire, an engine that runs without oil.
     fn suffer(&mut self, dt: f32) {
         let h = &mut self.harm; if *h == Harm::default() { return } let air = &AIR[self.kind]; if h.part[TANK] > 0.1 { self.fuel = (self.fuel - h.part[TANK] * air.inside * 0.002 * dt).max(0.); if air.prop && !matches!(self.kind, 34..=36) && h.part[TANK] < 0.6 { h.part[TANK] = (h.part[TANK] - dt * 0.01).max(0.) } }
-        for k in [ENGINE, ENGINE2] { if h.part[k] > 0.5 && h.part[k] < 1. && self.spool > 0.75 { h.part[k] = (h.part[k] + dt * 0.004).min(1.) } }
+        for k in [ENGINE, ENGINE2] { if h.part[k] > 0.5 && h.part[k] < 1. && self.spool > 0.75 && !four(self.kind) { h.part[k] = (h.part[k] + dt * 0.004).min(1.) } }
         if h.fire > 0. { h.fire -= dt * if self.power < 0.3 || self.vel.length() > 170. && self.f.z < -0.3 { 4. } else { 1. }; self.hp -= dt * 1.1 }      // an idle engine or a fast dive puts it out
     }
 }
