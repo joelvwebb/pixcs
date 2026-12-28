@@ -1,5 +1,5 @@
 //COARSE
-in vec2 uv; uniform sampler2D Texture; uniform sampler2D Relief; uniform sampler2D Cover; uniform sampler2D Fine; uniform vec4 Field; uniform vec4 Ship;
+out vec4 Out; in vec2 uv; uniform sampler2D Texture; uniform sampler2D Relief; uniform sampler2D Cover; uniform sampler2D Fine; uniform vec4 Field; uniform vec4 Ship;
 #ifndef COARSE
 uniform sampler2D Coarse;
 #endif
@@ -19,14 +19,14 @@ float chalkcap(float shore) { return 1.5 + max(shore - 8.0, 0.0) * 6.0; }
 // the heights are blended here for the same reason: in the two bytes of one a rounding step is sixteen metres
 vec4 sharp(vec2 p) { vec2 q = cell(p) * 1024.0 - 0.5; ivec2 i = ivec2(floor(q)), n = ivec2(1023); q = fract(q); ivec2 a = clamp(i, ivec2(0), n), b = clamp(i + 1, ivec2(0), n); return mix(mix(texelFetch(Texture, a, 0), texelFetch(Texture, ivec2(b.x, a.y), 0), q.x), mix(texelFetch(Texture, ivec2(a.x, b.y), 0), texelFetch(Texture, b, 0), q.x), q.y); }
 vec3 raw(vec2 p) {
-    vec4 m = sharp(p), r = texture2D(Relief, (p / 40.0 + 0.5) / 512.0), f = close(p); float shore = (m.b - 0.5) * 2000.0, bump = (r.r * 65280.0 + r.g * 255.0) / 65535.0 - 0.5, h = (m.r * 65280.0 + m.g * 255.0) / 16.0 + bump * m.a * 480.0 + (ARC ? (0.15 - abs(bump)) * m.a * m.a * 2400.0 : 0.0);      // where the relief changes sign the ice has left a sharp ridge
+    vec4 m = sharp(p), r = texture(Relief, (p / 40.0 + 0.5) / 512.0), f = close(p); float shore = (m.b - 0.5) * 2000.0, bump = (r.r * 65280.0 + r.g * 255.0) / 65535.0 - 0.5, h = (m.r * 65280.0 + m.g * 255.0) / 16.0 + bump * m.a * 480.0 + (ARC ? (0.15 - abs(bump)) * m.a * m.a * 2400.0 : 0.0);      // where the relief changes sign the ice has left a sharp ridge
    
     if (f.z > 0.0) { float s = abs(f.y) > 245.0 ? sign(f.y) * max(abs(f.y), abs(shore)) : f.y; shore = mix(shore, s, f.z) + (r.a - 0.5) * mix(260.0, f.w > 0.5 ? 40.0 : 8.0, f.z); h = mix(h, f.x + bump * 2.0, f.z); } else shore += (r.a - 0.5) * 260.0;
     if (shore <= 0.0) return vec3(0.0, shore, 0.0); bool chalk = f.w > 0.5 && f.z > 0.5; float cap = chalk ? chalkcap(shore) : f.z > 0.5 ? 2.0 + shore * 0.5 : 2.0 + shore * cliff(p, shore);
     return vec3(min(max(h, 1.0), cap + smoothstep(700.0, 950.0, shore) * 5000.0), shore, m.a > 0.01 && !(chalk && shore < 300.0) ? r.b + m.a * 0.5 - 0.05 + (PAC ? 0.14 : 0.0) : 0.0);
 }
 bool park(vec2 p, vec4 g) { vec2 q = (p - g.xy) / g.zw; q *= q; return dot(q, q) < 1.0; }
-vec3 land(vec2 p) { vec3 l = raw(p); if (l.z > 0.56 && (l.x > timber(p.y) || ARC && l.y < 70.0 || texture2D(Cover, cell(p)).r > 0.4)) l.z = 0.0; return l; }
+vec3 land(vec2 p) { vec3 l = raw(p); if (l.z > 0.56 && (l.x > timber(p.y) || ARC && l.y < 70.0 || texture(Cover, cell(p)).r > 0.4)) l.z = 0.0; return l; }
 // tree crowns: how far the leaves here stay below the top of the wood, 0 to 1, and a number for the tree
 vec2 crown(vec2 p) { vec2 q = p / 11.0, i = floor(q); float near = 9.0, id = 0.0; for (int k = 0; k < 4; k++) { vec2 c = i + vec2(mod(float(k), 2.0), floor(float(k) / 2.0)) - step(fract(q), vec2(0.5)); vec2 d = q - c - 0.5 - (vec2(h2(c), h2(c + 71.0)) - 0.5) * 0.5; float e = dot(d, d) * (1.1 + h2(c + 9.0)); if (e < near) { near = e; id = h2(c + 33.0); } } return vec2(min(near, 1.0), id); }
 float top(vec2 p, float t) { vec3 l = land(p); return l.x + (l.z > 0.56 ? t < 1800.0 ? 16.0 - (ARC ? 15.0 * sqrt(crown(p).x) : 9.0 * crown(p).x) : 14.0 : 0.0); }
@@ -116,10 +116,10 @@ vec3 fell(vec2 p, vec3 l, float lum, float broad, float grain, float steep) {
 }
 vec3 ground(vec2 p, float t, float D, vec3 ray) {
     px = t / FOCAL * clamp(sqrt(0.35 / max(abs(ray.z), 0.02)), 1.0, 2.6);
-    vec3 l = land(p), n = vec3(0.0, 0.0, 1.0), cover = vec3(0.0); if (l.y > 0.0) { cover = texture2D(Cover, cell(p)).rgb; float s = max(30.0, px * 2.0); n = normalize(vec3(l.x - raw(p + vec2(s, 0.0)).x, l.x - raw(p + vec2(0.0, s)).x, s)); }
+    vec3 l = land(p), n = vec3(0.0, 0.0, 1.0), cover = vec3(0.0); if (l.y > 0.0) { cover = texture(Cover, cell(p)).rgb; float s = max(30.0, px * 2.0); n = normalize(vec3(l.x - raw(p + vec2(s, 0.0)).x, l.x - raw(p + vec2(0.0, s)).x, s)); }
     float grain = grains(p), broad = fbm(p / 700.0) - 0.5, lum = 3.7 + (dot(n, vec3(-0.387, 0.560, 0.733)) - 0.733) * 9.0 + D * 0.8, glow = 0.0; vec3 c; vec2 a0 = p - Field.xy, r = turn(a0, Field.zw);
     if (l.y <= 0.0) {
-        c = sea(p, l.y, lum, broad, D, ray); if (ARC) { float thick = texture2D(Cover, cell(p)).b + broad * 0.25; if (thick > 0.25) c = ice(p, clamp(thick, 0.0, 1.0), lum, grain, c); }
+        c = sea(p, l.y, lum, broad, D, ray); if (ARC) { float thick = texture(Cover, cell(p)).b + broad * 0.25; if (thick > 0.25) c = ice(p, clamp(thick, 0.0, 1.0), lum, grain, c); }
         vec2 s = Ship.xy + turn(p - Eye.xy, Ship.zw); float wide = 22.0 + max(-s.y - 150.0, 0.0) * 0.06, foam = vn(p / 7.0) * 0.6 + vn(p / 2.5) * 0.4 - 0.5; if (s.y < 175.0 && s.y > -2600.0 && abs(s.x) < wide * (0.8 + foam * 0.7) && (s.y < -140.0 || abs(s.x) > 13.0) && foam > clamp((-s.y - 900.0) / 1700.0, 0.0, 1.0) - 0.55) c = water(6.6 + foam * 3.5 - clamp((-s.y - 150.0) / 700.0, 0.0, 3.4) - (abs(s.x) < wide * 0.6 ? 0.0 : 1.2 * vis(8.0)));
     } else if (abs(r.x) < 400.0 && abs(r.y) < 1700.0) {                 // the airfield
         p = r; float x = abs(p.x), y = abs(p.y); vec2 slab = fract(p / 6.0); float joint = (min(slab.x, slab.y) < max(0.02, px / 9.0) ? 1.0 : 0.0) * vis(3.0), stain = (vn(p / vec2(9.0, 26.0)) - 0.5) * 1.8; vec3 paint = vec3(0.90, 0.89, 0.83), yellow = vec3(0.90, 0.70, 0.24);
@@ -162,7 +162,7 @@ vec3 ground(vec2 p, float t, float D, vec3 ray) {
         } else if (dover && l.y < 16.0 && l.x < 5.0) c = mix(road(lum + 1.8 + grain * 1.4), vec3(0.88, 0.87, 0.80), step(0.72, h2(floor(p / 1.9))) * vis(1.9));       // shingle and lumps of chalk
 
         else if (f.z > 0.5 && !dover) { if (p.x < -22000.0 || GREEN(p)) { if (l.y < 3.0) c = grass(lum - 0.4 + grain); } else if (l.y < 14.0) c = l.y < 4.0 ? soil(lum + 1.0 + grain) : road(lum + 1.6 + grain * 0.8); }      // mud and an embankment along the Thames
-        else if (ARC && l.y < 60.0 && l.x < 40.0) { if (texture2D(Cover, cell(p)).b < 0.3 && l.y < 16.0 + 22.0 * vn(p / 23.0)) c = mix(road(lum - 1.4 + grain * 1.5 + (vn(p / 4.0) - 0.5) * 2.0 * vis(4.0)), soil(lum - 1.0), 0.35); }       // black rock washed clean by the tide
+        else if (ARC && l.y < 60.0 && l.x < 40.0) { if (texture(Cover, cell(p)).b < 0.3 && l.y < 16.0 + 22.0 * vn(p / 23.0)) c = mix(road(lum - 1.4 + grain * 1.5 + (vn(p / 4.0) - 0.5) * 2.0 * vis(4.0)), soil(lum - 1.0), 0.35); }       // black rock washed clean by the tide
         else if (l.y < 60.0 && l.x < 16.0) c = l.y < 13.0 + 5.0 * sin(Fwd.w * 0.6 + vn(p / 34.0) * 6.0) ? soil(lum + 2.2 + grain * 0.6) : wheat(lum + 2.2 + grain * 1.1 + (vn(p / 5.0) - 0.5) * 1.2 * vis(5.0));
         float ring = length(p - vec2(3900.0, 900.0)); if (RANGE && ring < 460.0) { c = ring < 300.0 ? soil(lum + 1.6 + grain * 1.6 + broad) : grass(lum + grain * 1.3); float wide = max(2.0, px * 0.7); if (abs(ring - 40.0) < wide || abs(ring - 120.0) < wide || abs(ring - 220.0) < wide) c = vec3(0.88, 0.86, 0.78); vec2 pit = floor(p / 23.0), o = p / 23.0 - pit - 0.5; if (ring < 280.0 && h2(pit) > 0.8 && length(o) < 0.24) c = soil(lum + (o.x - o.y) * 11.0); }
     }
@@ -177,9 +177,9 @@ void main() {
 #ifdef COARSE
     // one ray for sixteen pixels: how far all of them are clear of the ground, written as a colour
     for (int i = 0; i < 90; i++) { vec3 p = Eye.xyz + ray * t; none = t > FAR || (ray.z > 0.0 && p.z > 4100.0 + t * 0.01); if (none) break; float over = p.z - t * 0.012 - raw(p.xy).x - 22.0; if (over < 2.0) break; back = t; t += max(1.5 + t * 0.03, over * 0.6); }
-    float v = none ? 1.0 : clamp(log2(back + 1.0) / 18.0, 0.0, 0.99) ; vec3 k = fract(v * vec3(1.0, 255.0, 65025.0)); gl_FragColor = vec4(k.x - k.y / 255.0, k.y - k.z / 255.0, k.z, 1.0); if (none) gl_FragColor = vec4(1.0); return;
+    float v = none ? 1.0 : clamp(log2(back + 1.0) / 18.0, 0.0, 0.99) ; vec3 k = fract(v * vec3(1.0, 255.0, 65025.0)); Out = vec4(k.x - k.y / 255.0, k.y - k.z / 255.0, k.z, 1.0); if (none) Out = vec4(1.0); return;
 #else
-    vec4 k = texture2D(Coarse, vec2(uv.x, 1.0 - uv.y)); none = k.x > 0.995; if (!none) { back = max(exp2(dot(k.xyz, vec3(1.0, 1.0 / 255.0, 1.0 / 65025.0)) * 18.0) * 0.985 - 1.0, 0.0); t = max(back, 3.0); }
+    vec4 k = texture(Coarse, vec2(uv.x, 1.0 - uv.y)); none = k.x > 0.995; if (!none) { back = max(exp2(dot(k.xyz, vec3(1.0, 1.0 / 255.0, 1.0 / 65025.0)) * 18.0) * 0.985 - 1.0, 0.0); t = max(back, 3.0); }
     if (!none) for (int i = 0; i < 260; i++) { vec3 p = Eye.xyz + ray * t; if (t > FAR || (ray.z > 0.0 && p.z > 4100.0)) break; vec3 l = raw(p.xy); under = l.x; float over = p.z - l.x - 22.0; bool leaves = l.z > 0.40 && over < 0.0 && t < 1200.0; if (over < 6.0 && p.z < top(p.xy, t)) { hit = true; break; } back = t; t += max((leaves ? 0.7 : 1.5) + t * (leaves ? 0.012 : 0.03), over * (t < 4000.0 ? 0.6 : 1.0)); }
     if (hit) { for (int i = 0; i < 7; i++) { float k = (back + t) * 0.5; vec3 p = Eye.xyz + ray * k; if (p.z < top(p.xy, k)) t = k; else back = k; } }
     if (!hit && ray.z < -0.002) { hit = true; t = min(FAR, max(t, (Eye.z - under) / -ray.z)); }      // out of steps: go on level from the last ground seen, not down to the sea
@@ -206,6 +206,6 @@ void main() {
         float puff = (fbm(p * 4.3) - 0.5) * 0.2 + (fbm(p * 17.0 + 3.0) - 0.5) * 0.07 * fine, d = fbm(p) + puff, e = fbm(p + lit2) + (fbm((p + lit2 * 0.6) * 4.3) - 0.5) * 0.2 + (fbm(p * 17.0 + 3.6) - 0.5) * 0.07 * fine;
         if (d > Air.x) { vec3 k = lit(cloud(4.6 - 3.0 * Air.z + (d - e) * 22.0 + min(d - Air.x, 0.2) * 9.0 + D * 0.8)); k = mix(haze(), k, clamp(Air.y * 1.6, 0.0, 1.0)); if (GOGGLES) k *= 0.45; float a = clamp(floor((q * 1.3 * smoothstep(0.0, 0.03, d - Air.x + 0.012) + D * 0.2) * 6.0 + 0.5) / 6.0, 0.0, 1.0); c = mix(c, k, a); }
     }
-    gl_FragColor = vec4(seen(c, s), 1.0); gl_FragDepth = hit ? deep(t * dot(ray, Fwd.xyz)) : 1.0;
+    Out = vec4(seen(c, s), 1.0); gl_FragDepth = hit ? deep(t * dot(ray, Fwd.xyz)) : 1.0;
 #endif
 }

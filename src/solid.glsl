@@ -1,6 +1,6 @@
 // Everything with a shape: aircraft, ships, vehicles, houses, trees. Placed after common.glsl; the first half is the vertex part.
 #ifdef VERTEX
-attribute vec3 position; attribute vec3 normal; attribute vec2 look; attribute vec4 ax; attribute vec4 ay; attribute vec4 az; attribute vec4 at;
+in vec3 position; in vec3 normal; in vec2 look; in vec4 ax; in vec4 ay; in vec4 az; in vec4 at;
 out vec3 local; out vec3 dir; out vec3 to; out float z; flat out vec4 mark; flat out vec2 paint;
 void main() {
     vec3 w = ax.xyz * position.x + ay.xyz * position.y + az.xyz * position.z + at.xyz; if (ax.w > 2.5) { float h = w.z - at.w; w = vec3(w.xy + vec2(0.387, -0.560) / 0.733 * h, at.w + 0.12); }      // 3: its shadow, laid flat on the ground at height at.w
@@ -8,18 +8,18 @@ void main() {
     gl_Position = vec4(dot(w, Right.xyz) * 1.375, z * (1.0 - 128.0 / 180.0) + dot(w, Up.xyz) * 440.0 / 180.0, 0.0, z);
 }
 #else
-in vec3 local; in vec3 dir; in vec3 to; in float z; flat in vec4 mark; flat in vec2 paint; uniform sampler2D Ramps;
+out vec4 Out; in vec3 local; in vec3 dir; in vec3 to; in float z; flat in vec4 mark; flat in vec2 paint; uniform sampler2D Ramps;
 float px; float vis(float s) { return clamp(s / px * 0.5 - 0.5, 0.0, 1.0); }
-vec3 tone(float row, float v) { return texture2D(Ramps, vec2((clamp(floor(v + 0.5), 0.0, 7.0) + 0.5) / 8.0, (row + 0.5) / 256.0)).rgb; }
+vec3 tone(float row, float v) { return texture(Ramps, vec2((clamp(floor(v + 0.5), 0.0, 7.0) + 0.5) / 8.0, (row + 0.5) / 256.0)).rgb; }
 vec3 pane(float v) { return rp(vec3(18, 26, 44), vec3(42, 66, 88), vec3(85, 121, 138), vec3(169, 207, 208), v); }
 float gap(float v, float size, float wide) { return step(fract(v / size) * size, max(wide, px * 0.8)) * vis(size * 0.5); }      // the line between two boards, plates or bricks
 void main() {
     if (dot(to, to) < 9.0) discard;      // your own cockpit and canopy, which are drawn as a picture
-    vec2 s = floor(gl_FragCoord.xy) + 0.5; float D = dither(s); gl_FragDepth = deep(z); if (mark.x > 2.5) { gl_FragDepth = deep(z) - 0.0006; gl_FragColor = vec4(0.03, 0.03, 0.10, 0.42 * clamp(0.25 + Sun.w, 0.0, 1.0)); return; }
+    vec2 s = floor(gl_FragCoord.xy) + 0.5; float D = dither(s); gl_FragDepth = deep(z); if (mark.x > 2.5) { gl_FragDepth = deep(z) - 0.0006; Out = vec4(0.03, 0.03, 0.10, 0.42 * clamp(0.25 + Sun.w, 0.0, 1.0)); return; }
     px = max(z / FOCAL, 0.004); vec3 g = cross(dFdx(to), dFdy(to)); g *= dot(g, to) > 0.0 ? -1.0 : 1.0; vec3 n = normalize(dir); if (dot(n, g) < 0.0) n = -n; vec3 l = local; float t = length(to), pat = floor(paint.y + 0.5), row = paint.x;
     vec3 a = abs(normalize(cross(dFdx(l), dFdy(l)) + vec3(1e-9))); vec2 w = a.z > 0.72 ? l.xy : a.y > a.x ? l.xz : l.yz;      // metres along the face, and up it
     float v = (0.30 + 0.09 * n.z + 0.62 * max(dot(n, vec3(-0.387, 0.560, 0.733)), 0.0)) * 7.2 + D * 0.8, glow = 0.0; bool wall = a.z <= 0.72; vec3 c = vec3(-1.0);
-    if (mark.x > 1.5) { gl_FragColor = vec4(seen(tone(row, 5.5 + D * 3.0), s), 1.0); return; }                    // 2: flame, brighter than any daylight
+    if (mark.x > 1.5) { Out = vec4(seen(tone(row, 5.5 + D * 3.0), s), 1.0); return; }                    // 2: flame, brighter than any daylight
     if (pat == 1.0 || pat == 2.0 || pat == 8.0 || pat == 9.0) {            // walls with windows
         if (wall) { vec2 size = pat == 2.0 ? vec2(3.3, 3.4) : pat == 8.0 ? vec2(4.4, 3.0) : pat == 9.0 ? vec2(3.0, 3.6) : vec2(2.6, 3.1), k = w / size, i = floor(k), f = fract(k); float id = h2(i + floor(mark.y * 91.0) + a.xy * 7.0), see = vis(size.x * 0.4);
             bool glass = pat == 2.0 ? f.x > 0.12 && f.x < 0.9 && f.y < 0.74 : pat == 8.0 ? f.x > 0.1 && f.y > 0.32 && f.y < 0.92 : pat == 9.0 ? f.x > 0.22 && f.y > 0.24 && f.y < 0.84 : f.x > 0.28 && f.x < 0.76 && f.y > 0.34 && f.y < 0.80;
@@ -52,6 +52,6 @@ void main() {
     else if (pat == 25.0) { v += (vn(vec2(l.x * 0.9, (l.y + l.z) * 6.0)) - 0.5) * 0.9 * vis(0.17) + (vn(l.xy * 0.6 + l.z) - 0.5) * 0.7 * vis(1.0); vec3 h = normalize(vec3(-0.387, 0.560, 0.733) - normalize(to)); v += pow(max(dot(n, h), 0.0), 34.0) * 2.4 * Sun.w; }      // an aircraft's painted skin: grime along the airflow and a little shine
     else if (pat == 26.0) { vec3 h = normalize(vec3(-0.387, 0.560, 0.733) - normalize(to)); v += pow(max(dot(n, h), 0.0), 60.0) * 6.0 * Sun.w + (1.0 - abs(dot(n, normalize(to)))) * 2.2; }      // canopy
     if (c.x < 0.0) c = tone(row, v); if (mark.x < 0.5 || CHAN) glow = 0.0; c = lit(c); if (NIGHT && glow > 0.25 && c.r >= 0.0) c = glow > 0.5 || h2(floor(w / 1.3)) > 0.4 ? vec3(1.0, 0.80, 0.44) : c;
-    if (mark.z < 0.9) c = min(c * 1.10 + 0.02, vec3(1.0)); gl_FragColor = vec4(seen(hazed(c, t * mark.z, D), s), 0.9 * deep(z));      // the last number lets the outline be drawn later
+    if (mark.z < 0.9) c = min(c * 1.10 + 0.02, vec3(1.0)); Out = vec4(seen(hazed(c, t * mark.z, D), s), 0.9 * deep(z));      // the last number lets the outline be drawn later
 }
 #endif

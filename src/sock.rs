@@ -36,14 +36,16 @@ pub fn address(s: &str) -> (bool, String, u16) {
     let home = !name.contains('.') || name.parse::<std::net::IpAddr>().is_ok() || [".local", ".lan", ".home"].iter().any(|e| name.ends_with(e)); let safe = scheme.eq_ignore_ascii_case("https") || scheme.eq_ignore_ascii_case("wss") || scheme.is_empty() && port.is_none() && !home; (safe, name.into(), port.unwrap_or(if safe { 443 } else { crate::net::PORT }))
 }
 // The encryption that the system brings along.
-#[cfg(unix)] #[path = "sock_unix.rs"] mod tls;
+#[cfg(all(unix, not(target_os = "android")))] #[path = "sock_unix.rs"] mod tls;
+#[cfg(target_os = "android")] #[path = "sock_android.rs"] mod tls;
+#[cfg(target_os = "android")] pub use tls::door;
 #[cfg(windows)] #[path = "sock_win.rs"] mod tls;
 pub trait Pipe: Read + Write + Send {} impl<T: Read + Write + Send> Pipe for T {}
 
 /// Open a line to a server: connect, encrypt if asked to, and turn the web request into a WebSocket. Also gives the bare line, to close it with.
 fn open(at: &str) -> std::result::Result<(Box<dyn Pipe>, TcpStream, String), String> {
     let (safe, name, port) = address(at); let bad = |e: Error| format!("No answer from {name}. {e}"); let none = format!("There is no server called {name}."); if name.is_empty() || !name.chars().all(|c| c.is_ascii_alphanumeric() || ".-_".contains(c)) { return Err("Type the address of the server first, such as https://pixcs.example.com".into()) }
-    let mut line = Err(none.clone()); for a in (name.as_str(), port).to_socket_addrs().map_err(|_| none)? { line = TcpStream::connect_timeout(&a, Duration::from_secs(5)).map_err(bad); if line.is_ok() { break } } let line = line?;
+    let mut line = Err(none.clone()); for a in (name.as_str(), port).to_socket_addrs().map_err(|_| none)? { line = TcpStream::connect_timeout(&a, Duration::from_secs(5)).map_err(bad); if line.is_ok() { break } } let line = line?; #[cfg(target_os = "android")] let line = if safe { tls::door(&format!("tls {name} {port}"))? } else { line };
     let wait = Some(Duration::from_secs(8)); line.set_nodelay(true).and(line.set_read_timeout(wait)).and(line.set_write_timeout(wait)).map_err(bad)?; let bare = line.try_clone().map_err(bad)?; let line = tls::line(line); let pipe: Box<dyn Pipe> = if safe { Box::new(tls::Tls::new(line, &name)?) } else { Box::new(line) }; Ok((pipe, bare, name))
 }
 /// The website of the game. It has the number of the newest release in a small file.

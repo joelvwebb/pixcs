@@ -19,31 +19,38 @@ pub const AMBER: Color = rgb(0xffbe48);
 pub const RED: Color = rgb(0xff5c40);
 pub const PALE: Color = rgb(0xefeadb);
 use crate::scene::{Kind::{Flame, Lit, Plain}, Scene};
-const VERT: &str = "#version 100
-attribute vec3 position; attribute vec2 texcoord; attribute vec4 color0; varying highp vec2 uv; uniform mat4 Model; uniform mat4 Projection;
+/// The first line of every shader. Only words that the strict drivers of Windows and Android's OpenGL ES 3 know as well: in, out, texture, never gl_FragColor.
+pub const GLSL: &str = if cfg!(target_os = "android") { "#version 300 es\nprecision highp float; precision highp int; precision highp sampler2D;" } else { "#version 130" };
+pub fn glsl(s: &str) -> String { s.replacen("#version 130", GLSL, 1) }
+const PLAIN: &str = "#version 130
+out vec4 Out; in vec2 uv; uniform sampler2D Texture; void main() { Out = vec4(texture(Texture, uv).rgb, 1.0); }";
+/// The land under this war; `head` can ask for the rough one.
+fn land_source(head: &str) -> String { include_str!("common.glsl").replacen("#version 130", &format!("#version 130\n#define MID vec2({:.1}, {:.1})\n#define CELL {:.1}\n#define RANGE {}\n#define PAC {}\n#define CHAN {}\n#define HARVEST {}\n#define ARC {}\n#define GREEN(p) ({})\n{head}", here().mid.x, here().mid.y, here().cell, !here().nam(), here().pac(), here().chan(), here().britain(), here().cold(), crate::london::GREENS.map(|g| format!("park(p, vec4({:.1}, {:.1}, {:.1}, {:.1}))", g[0], g[1], g[2], g[3])).join(" || ")), 1) + include_str!("world.glsl") }
+const VERT: &str = "#version 130
+in vec3 position; in vec2 texcoord; in vec4 color0; out vec2 uv; uniform mat4 Model; uniform mat4 Projection;
 void main() { gl_Position = Projection * Model * vec4(position, 1.0); uv = texcoord; }";
 
 /// Smoke and light in front of the solid things; the height in the vertex is how far away it is. Smoke is a ball of ragged puffs, lit from above.
 const PAINT_VERT: &str = "#version 130
-attribute vec3 position; attribute vec2 texcoord; attribute vec4 color0; attribute vec4 normal; out vec2 uv; out vec4 ink; flat out vec4 how; uniform mat4 Model; uniform mat4 Projection;
+in vec3 position; in vec2 texcoord; in vec4 color0; in vec4 normal; out vec2 uv; out vec4 ink; flat out vec4 how; uniform mat4 Model; uniform mat4 Projection;
 void main() { gl_Position = Projection * Model * vec4(position.xy, 0.0, 1.0); gl_Position.z = position.z * 2.0 - 1.0; uv = texcoord; ink = color0 / 255.0; how = normal; }";
 const PAINT: &str = "#version 130
-in vec2 uv; in vec4 ink; flat in vec4 how; uniform vec4 Lamp;
+out vec4 Out; in vec2 uv; in vec4 ink; flat in vec4 how; uniform vec4 Lamp;
 float h2(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h2(i), h2(i + vec2(1.0, 0.0)), f.x), mix(h2(i + vec2(0.0, 1.0)), h2(i + vec2(1.0, 1.0)), f.x), f.y); }
 void main() {
-    if (how.x < 0.5) { gl_FragColor = ink; return; }
+    if (how.x < 0.5) { Out = ink; return; }
     vec2 m = mod(floor(gl_FragCoord.xy), 2.0); float D = (m.y < 0.5 ? m.x * 2.0 : 3.0 - m.x * 2.0) / 4.0 - 0.375, lump = vn(uv * 2.3 + how.y) * 0.65 + vn(uv * 5.1 + how.y * 1.7) * 0.35, d = length(uv) + (0.55 - lump) * 0.75; if (d > 0.92) discard;
     float l = clamp(dot(vec3(uv, sqrt(max(1.0 - d * d, 0.0))), vec3(-0.35, -0.70, 0.45)) + (lump - 0.5) * 1.3, -0.8, 1.0), step5 = floor((l + D * 0.35) * 4.0 + 0.5) / 4.0; vec3 c = how.z > 0.5 ? mix(ink.rgb, vec3(1.0, 0.95, 0.66), clamp(0.85 - d * 1.3 + D * 0.4, 0.0, 1.0)) : ink.rgb * (0.86 + 0.24 * step5);
-    float a = ink.a * clamp(floor(((0.92 - d) * 3.2 + D * 0.5) * 4.0 + 0.5) / 4.0, 0.0, 1.0); gl_FragColor = vec4(c, a);
+    float a = ink.a * clamp(floor(((0.92 - d) * 3.2 + D * 0.5) * 4.0 + 0.5) / 4.0, 0.0, 1.0); Out = vec4(c, a);
 }";
 /// The small picture enlarged with sharp pixels, and the edge of every solid thing made darker. The fourth number of a pixel is how far away its thing is; 1 is the land.
 const GROWN: &str = "#version 130
-in vec2 uv; uniform sampler2D Texture;
+out vec4 Out; in vec2 uv; uniform sampler2D Texture;
 void main() {
-    vec2 size = vec2(textureSize(Texture, 0)), p = uv * size, i = floor(p - 0.5) + 0.5, f = clamp((p - i - 0.5) / max(fwidth(p), 0.0001) + 0.5, 0.0, 1.0); vec3 c = texture2D(Texture, (i + f) / size).rgb; vec2 q = (floor(p) + 0.5) / size, e = 1.0 / size; float a = texture2D(Texture, q).a;
-    if (a < 0.95) { float far = max(max(texture2D(Texture, q + vec2(e.x, 0.0)).a, texture2D(Texture, q - vec2(e.x, 0.0)).a), max(texture2D(Texture, q + vec2(0.0, e.y)).a, texture2D(Texture, q - vec2(0.0, e.y)).a)); if (far > a + 0.014) c *= 0.70; }
-    gl_FragColor = vec4(c, 1.0);
+    vec2 size = vec2(textureSize(Texture, 0)), p = uv * size, i = floor(p - 0.5) + 0.5, f = clamp((p - i - 0.5) / max(fwidth(p), 0.0001) + 0.5, 0.0, 1.0); vec3 c = texture(Texture, (i + f) / size).rgb; vec2 q = (floor(p) + 0.5) / size, e = 1.0 / size; float a = texture(Texture, q).a;
+    if (a < 0.95) { float far = max(max(texture(Texture, q + vec2(e.x, 0.0)).a, texture(Texture, q - vec2(e.x, 0.0)).a), max(texture(Texture, q + vec2(0.0, e.y)).a, texture(Texture, q - vec2(0.0, e.y)).a)); if (far > a + 0.014) c *= 0.70; }
+    Out = vec4(c, 1.0);
 }";
 fn flames(s: &mut Scene, f: &Fight, j: &crate::sim::Jet, e: &Eye) {
     let k = 0.85 + 0.15 * (f.t * 47.).sin(); for (y, back, up, wide) in LOOKS[j.make()].flames { let at = j.pos + j.r * *y + j.f * *back + j.u * *up - e.pos; let (r, u) = (j.r * *wide, j.u * *wide); s.put("flame", at + j.f * -7.3 * (1. - k), (j.f * k, r, u), Flame, 0., 1., None); s.put("core", at, (j.f, r, u), Flame, 0., 1., None) }
@@ -157,13 +164,13 @@ impl View {
         let fine = |b: &[u8]| { let t = load(b); t.set_filter(FilterMode::Linear); t };
         let chart = load(land::chart());
         let (mut map, mut kept) = (None, vec![]); let u = |n: &str| UniformDesc::new(n, UniformType::Float4);
-        // the land twice: roughly, to learn how far every ray can go at once, then finely from there on. The desktop kind of shader, because only that one can write how far away a pixel is
-        let vert = VERT.replace("#version 100", "#version 130"); let source = |head: &str| include_str!("common.glsl").replacen("#version 130", &format!("#version 130\n#define MID vec2({:.1}, {:.1})\n#define CELL {:.1}\n#define RANGE {}\n#define PAC {}\n#define CHAN {}\n#define HARVEST {}\n#define ARC {}\n#define GREEN(p) ({})\n{head}", here().mid.x, here().mid.y, here().cell, !here().nam(), here().pac(), here().chan(), here().britain(), here().cold(), crate::london::GREENS.map(|g| format!("park(p, vec4({:.1}, {:.1}, {:.1}, {:.1}))", g[0], g[1], g[2], g[3])).join(" || ")), 1) + include_str!("world.glsl"); let names = ["Eye", "Fwd", "Right", "Up", "Field", "Ship", "Sun", "Air", "Grid"].map(u).to_vec(); let over = PipelineParams { depth_test: miniquad::Comparison::Always, depth_write: true, ..Default::default() };
-        let land_shader = |head: &str, more: &[&str]| load_material(ShaderSource::Glsl { vertex: &vert, fragment: &source(head) }, MaterialParams { uniforms: names.clone(), textures: ["Relief", "Cover", "Fine"].iter().take(if land.fine.is_some() { 3 } else { 2 }).chain(more).map(|s| s.to_string()).collect(), pipeline_params: over }).expect("land shader"); let (rough, world) = (land_shader("#define COARSE", &[]), land_shader("", &["Coarse"]));
+        // the land twice: roughly, to learn how far every ray can go at once, then finely from there on.
+        let vert = glsl(VERT); let names = ["Eye", "Fwd", "Right", "Up", "Field", "Ship", "Sun", "Air", "Grid"].map(u).to_vec(); let over = PipelineParams { depth_test: miniquad::Comparison::Always, depth_write: true, ..Default::default() };
+        let land_shader = |head: &str, more: &[&str]| load_material(ShaderSource::Glsl { vertex: &vert, fragment: &glsl(&land_source(head)) }, MaterialParams { uniforms: names.clone(), textures: ["Relief", "Cover", "Fine"].iter().take(if land.fine.is_some() { 3 } else { 2 }).chain(more).map(|s| s.to_string()).collect(), pipeline_params: over }).expect("land shader"); let (rough, world) = (land_shader("#define COARSE", &[]), land_shader("", &["Coarse"]));
         let coarse = render_target(240, 135); coarse.texture.set_filter(FilterMode::Nearest); world.set_texture("Coarse", coarse.texture.clone());
-        let mixed = |k| miniquad::BlendState::new(miniquad::Equation::Add, miniquad::BlendFactor::Value(miniquad::BlendValue::SourceAlpha), k); let paint = load_material(ShaderSource::Glsl { vertex: PAINT_VERT, fragment: PAINT }, MaterialParams { uniforms: vec![u("Lamp")], pipeline_params: PipelineParams { depth_test: miniquad::Comparison::LessOrEqual, depth_write: false, color_blend: Some(mixed(miniquad::BlendFactor::OneMinusValue(miniquad::BlendValue::SourceAlpha))), color_write: (true, true, true, false), ..Default::default() }, ..Default::default() }).expect("paint shader");
-        let grown = load_material(ShaderSource::Glsl { vertex: &vert, fragment: GROWN }, Default::default()).expect("outline shader");
-        let plain = load_material(ShaderSource::Glsl { vertex: VERT, fragment: "#version 100\nprecision mediump float; varying highp vec2 uv; uniform sampler2D Texture; void main() { gl_FragColor = vec4(texture2D(Texture, uv).rgb, 1.0); }" }, Default::default()).expect("plain shader");   // the finished picture has no see-through parts
+        let mixed = |k| miniquad::BlendState::new(miniquad::Equation::Add, miniquad::BlendFactor::Value(miniquad::BlendValue::SourceAlpha), k); let paint = load_material(ShaderSource::Glsl { vertex: &glsl(PAINT_VERT), fragment: &glsl(PAINT) }, MaterialParams { uniforms: vec![u("Lamp")], pipeline_params: PipelineParams { depth_test: miniquad::Comparison::LessOrEqual, depth_write: false, color_blend: Some(mixed(miniquad::BlendFactor::OneMinusValue(miniquad::BlendValue::SourceAlpha))), color_write: (true, true, true, false), ..Default::default() }, ..Default::default() }).expect("paint shader");
+        let grown = load_material(ShaderSource::Glsl { vertex: &vert, fragment: &glsl(GROWN) }, Default::default()).expect("outline shader");
+        let plain = load_material(ShaderSource::Glsl { vertex: &vert, fragment: &glsl(PLAIN) }, Default::default()).expect("plain shader");   // the finished picture has no see-through parts
         for (n, im, repeat) in [("Texture", &land.map, false), ("Relief", &land.relief, true), ("Cover", &land.cover, false)].into_iter().chain(land.fine.as_ref().map(|f| ("Fine", f, false))) { let t = Texture2D::from_image(im); t.set_filter(FilterMode::Linear); if repeat { use macroquad::miniquad::TextureWrap::Repeat; unsafe { get_internal_gl() }.quad_context.texture_set_wrap(t.raw_miniquad_id(), Repeat, Repeat) } if n == "Texture" { map = Some(t) } else { for m in [&rough, &world] { m.set_texture(n, t.clone()) } kept.push(t) } }     // the material only remembers a number, so the textures must be kept here
         let mut houses: Vec<(Vec3, f32, &str, Vec3, f32)> = vec![];
         houses.extend(crate::london::marks().map(|m| (m.foot(), m.turn, m.name.as_str(), vec3(m.long, 1., 1.), if matches!(m.name.as_str(), "docks" | "wharf" | "marblearch" | "rampart" | "walltower" | "quay" | "residency" | "mission" | "pagodayard" | "oldgate" | "palacehall" | "container") { 11000. } else { 26000. }))); houses.extend(crate::london::blocks().values().map(|(n, p, k)| (*p, 0., *n, vec3(1., 1., *k), 13000.)));
@@ -508,4 +515,18 @@ impl View {
     /// Text broken into lines that fit `w`, giving back the height of the next line; an underscore is a space that must not break.
     pub fn wrap(&self, s: &str, x: f32, y: f32, w: f32, c: Color) -> f32 { let (mut line, mut y) = (String::new(), y); for word in s.split(' ').map(|w| w.replace('_', " ")) { let next = if line.is_empty() { word.to_string() } else { format!("{line} {word}") }; if self.width(&next) > w { self.text(&line, x, y, c); y += 11.; line = word } else { line = next } } self.text(&line, x, y, c); y + 11. }
     pub fn panel(&self, x: f32, y: f32, w: f32, h: f32, title: &str) { draw_rectangle(x - 3., y - 3., w + 6., h + 6., rgb(0x14161d)); draw_rectangle(x - 2., y - 2., w + 4., h + 4., rgb(0x8d8f8c)); draw_rectangle(x, y, w, h, rgb(0x33353b)); draw_rectangle(x, y, w, 14., rgb(0x7a1f22)); self.text(title, x + 6., y + 3., PALE); for (a, b) in [(x + 2., y + h - 4.), (x + w - 4., y + h - 4.)] { draw_rectangle(a, b, 2., 2., rgb(0xc6c4b8)) } }
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    /// A strict driver refuses a shader with old words, and the game with it, as on Windows with Intel graphics until 1.6.2.
+    /// With PIXCS_GLSLANG=<glslangValidator> every shader of every war is also compiled for OpenGL 3.0 and 3.1 and for OpenGL ES 3.
+    #[test] fn shaders_have_no_old_words() {
+        let judge = std::env::var("PIXCS_GLSLANG").ok(); let dir = std::env::temp_dir().join(format!("pixcs-glsl-{}", std::process::id())); std::fs::create_dir_all(&dir).unwrap(); let mut bad = vec![];
+        for w in crate::land::WORLDS.iter() { crate::land::go(w.id); let (v, f) = crate::scene::source(); let land = |h: &str| (VERT.to_string(), land_source(h)); let of = |f: &str| (VERT.to_string(), f.to_string());
+            for (name, (v, f)) in [("solid", (v, f)), ("rough", land("#define COARSE")), ("land", land("")), ("paint", (PAINT_VERT.into(), PAINT.into())), ("grown", of(GROWN)), ("plain", of(PLAIN))] { for (kind, s) in [("vert", v), ("frag", f)] {
+                assert!(s.starts_with("#version 130")); for old in ["gl_FragColor", "texture2D", "attribute ", "varying "] { assert!(!s.contains(old), "{name} {kind} says {old}") }
+                if let Some(j) = &judge { for head in ["#version 130", "#version 140", "#version 300 es\nprecision highp float; precision highp int; precision highp sampler2D;"] { let p = dir.join(format!("{name}.{kind}")); std::fs::write(&p, s.replacen("#version 130", head, 1)).unwrap(); let o = std::process::Command::new(j).arg(&p).output().unwrap(); if !o.status.success() { bad.push(format!("{} {name} {kind} {}: {}", w.id, &head[..14.min(head.len())].trim(), String::from_utf8_lossy(&o.stdout).lines().filter(|l| l.contains("ERROR")).take(4).collect::<Vec<_>>().join(" | "))) } } } } } }
+        std::fs::remove_dir_all(&dir).unwrap(); assert!(bad.is_empty(), "{}", bad.join("\n"))
+    }
 }

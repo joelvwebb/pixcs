@@ -1,9 +1,9 @@
 //! The multiplayer server: one war that goes on, the pilots who come and go in it, and the admin page.
-use crate::{http, log, net::{self, clean, secret, Down, Hello, Pilot, Place, Up, Work, VERSION}, ramp::SPOTS, sock::{self, Lines}, land::here, sim::{field, starts, Fight, Jet, Load, News, AIR, CREW, shore, SIDE}, war::{scenario, Task, War}, wing::{Job, WING}};
+use crate::{http, log, net::{self, clean, secret, Down, Found, Hello, Pilot, Place, Up, Work, VERSION}, ramp::SPOTS, sock::{self, Lines}, land::here, sim::{field, starts, Fight, Jet, Load, News, AIR, CREW, shore, SIDE}, war::{scenario, Task, War}, wing::{Job, WING}};
 use macroquad::math::Vec3;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
-use std::{io::{BufReader, Read, Write}, net::{Ipv4Addr, SocketAddr, TcpListener, TcpStream}, path::PathBuf, sync::{atomic::{AtomicUsize, Ordering::SeqCst}, mpsc, Arc, Mutex}, time::{Duration, Instant}};
+use std::{io::{BufReader, Read, Write}, net::{IpAddr, Ipv4Addr, SocketAddr, TcpListener, TcpStream, UdpSocket}, path::PathBuf, sync::{atomic::{AtomicBool, AtomicUsize, Ordering::SeqCst}, mpsc, Arc, Mutex}, time::{Duration, Instant}};
 
 const CROWD: usize = 64;                // lines open at once, the admin page's too
 const WAIT: Duration = Duration::from_secs(10);
@@ -24,7 +24,7 @@ struct Guest { id: u64, name: String, key: String, mail: Mail, line: TcpStream, 
     by: usize }
 /// What the threads that hold the lines share with the one that runs the war. `playing` is the scenario that runs now; the one in the rules takes over at the next restart.
 struct Door { /// Lines that have not shown a password yet. They get a few seconds, so that nobody can fill the house by saying nothing.
-     rules: Mutex<Rules>, playing: Mutex<String>, guess: Mutex<()>, waiting: Mutex<Vec<(usize, Instant, TcpStream)>>, crowd: AtomicUsize, next: AtomicUsize }
+     rules: Mutex<Rules>, playing: Mutex<String>, guess: Mutex<()>, waiting: Mutex<Vec<(usize, Instant, TcpStream)>>, crowd: AtomicUsize, next: AtomicUsize, pilots: AtomicUsize, shut: AtomicBool }
 pub struct Server { rx: mpsc::Receiver<In>, door: Arc<Door>, dir: PathBuf, pub at: SocketAddr, pub war: War, pub f: Fight, guests: Vec<Guest>, log: Vec<String>, t: f32, sent: [f32; 4], empty: f32, over: f32, hour: u32, /* what the website said last */ site: Arc<Mutex<String>> }
 
 fn same(a: &str, b: &str) -> bool { a.len() == b.len() && a.bytes().zip(b.bytes()).fold(0, |s, (x, y)| s | (x ^ y)) == 0 }
@@ -43,7 +43,7 @@ fn serve(me: usize, c: TcpStream, door: &Door, tx: &mpsc::SyncSender<In>) -> std
     let Some(Ok(h)) = next().map(|s| serde_json::from_slice::<Hello>(&s)) else { return Ok(()) }; let mut no = |why: &str| out.write_all(&line(&Down::No(why.into())));
     if h.version != VERSION { return no(&format!("This server runs PixCS {VERSION} and you have {}. Both must be the same.", clean(&h.version, 12))) } let rules = door.rules.lock().unwrap().clone(); if !same(&h.password, &rules.password) { wrong(); return no(if h.password.is_empty() { "This server needs a password." } else { "That password is not right." }) }
     let (key, name) = (clean(&h.key, 64), clean(&h.name, 16)); if key.len() < 16 || name.is_empty() { return no("Choose a pilot name first.") } if rules.bans.iter().any(|b| b.0 == key) { return no("You are not allowed on this server.") }
-    let id = door.next.fetch_add(1, SeqCst) as u64; let (mail, post) = mpsc::sync_channel::<Arc<[u8]>>(400); let mut w = out.try_clone()?; std::thread::spawn(move || { for s in post { if w.write_all(&s).is_err() { break } } let _ = w.shutdown(std::net::Shutdown::Both); });      // once nobody posts any more, the last words are sent and the line is closed
+    let id = door.next.fetch_add(1, SeqCst) as u64; let (mail, post) = mpsc::sync_channel::<Arc<[u8]>>(400); let mut w = out.try_clone()?; std::thread::spawn(move || { let mut end = Duration::from_secs(2); for s in post { if w.write_all(&s).is_err() { end = Duration::ZERO; break } } /* closing at once would throw away a last word that the game has not read yet */ let _ = w.shutdown(std::net::Shutdown::Write); std::thread::sleep(end); let _ = w.shutdown(std::net::Shutdown::Both); });      // once nobody posts any more, the last words are sent and the line is closed
     if tx.send(In::New(id, Hello { name, key, ..h }, mail, out)).is_err() { return Ok(()) }
     door.waiting.lock().unwrap().retain(|w| w.0 != me);
     // about six times what an honest game sends; more than that has to wait
@@ -57,13 +57,36 @@ fn new_war(level: usize) -> War { let seed = u32::from_str_radix(&secret()[..8],
 fn war_file(dir: &std::path::Path, id: &str) -> PathBuf { dir.join(format!("war-{id}.json")) }
 fn pick_up(dir: &std::path::Path, rules: &Rules) -> War { crate::land::go(&rules.scenario); let mut war = log::load(&war_file(dir, &rules.scenario), War::sound); if !war.begun || war.over.is_some() { let had = war.weather; war = new_war(rules.level); war.weather = had } war.level = rules.level; war.share(SQUADRON); war }
 
+/// Tell a game at home that asks around which war is played here. Anybody further away gets no answer, so that nobody can be flooded with them.
+fn listen(door: Arc<Door>, port: u16) {
+    let Ok(ear) = UdpSocket::bind((Ipv4Addr::UNSPECIFIED, port)) else { return }; let _ = ear.set_read_timeout(Some(Duration::from_millis(200)));
+    std::thread::spawn(move || { let mut b = [0; 16]; while !door.shut.load(SeqCst) { let Ok((n, who)) = ear.recv_from(&mut b) else { continue }; let IpAddr::V4(ip) = who.ip() else { continue };
+        if &b[..n] == net::ASK && (ip.is_private() || ip.is_loopback() || ip.is_link_local()) { let r = door.rules.lock().unwrap().clone(); let f = Found { version: VERSION.into(), name: r.name, scenario: door.playing.lock().unwrap().clone(), pilots: door.pilots.load(SeqCst), at: port.to_string() }; let _ = ear.send_to(&serde_json::to_vec(&f).unwrap(), who); } } });
+}
+// the thread that waits for calls only looks up when somebody calls
+impl Drop for Server { fn drop(&mut self) { self.door.shut.store(true, SeqCst); let _ = TcpStream::connect_timeout(&(Ipv4Addr::LOCALHOST, self.at.port()).into(), Duration::from_millis(200)); } }
+
+/// A server inside the game, for the others on the same network. It plays the war that the game has on the table, and that must not change before this is dropped.
+#[allow(dead_code)]
+pub struct Host { pub at: SocketAddr, stop: Arc<AtomicBool>, work: Option<std::thread::JoinHandle<()>> }
+#[allow(dead_code)]
+impl Host {
+    pub fn open(dir: PathBuf, port: u16, name: &str, password: &str, level: usize) -> Result<Host, String> {
+        let file = dir.join("server.json"); let rules = Rules { name: format!("{name}'s game"), password: clean(password, 60), level, always: false, scenario: here().id.into(), ..log::load(&file, Rules::sound) };
+        let mut s = log::save(&rules, &file).and_then(|_| Server::open(dir, port, None)).map_err(|e| if e.kind() == std::io::ErrorKind::AddrInUse { "A PixCS server already runs on this computer. Join it at 127.0.0.1.".into() } else { format!("The game could not be opened to others: {e}") })?;
+        let (at, stop) = (s.at, Arc::new(AtomicBool::new(false))); let end = stop.clone(); let work = std::thread::spawn(move || { let mut last = Instant::now(); while !end.load(SeqCst) { std::thread::sleep(Duration::from_millis(33).saturating_sub(last.elapsed())); let dt = last.elapsed().as_secs_f32().min(0.2); last = Instant::now(); s.turn(dt) } s.all(&Down::No("The host has closed the game.".into())); let _ = s.save(); });
+        Ok(Host { at, stop, work: Some(work) })
+    }
+}
+impl Drop for Host { fn drop(&mut self) { self.stop.store(true, SeqCst); if let Some(w) = self.work.take() { let _ = w.join(); } } }
+
 impl Server {
     /// Open the door and pick up the war where it was. `admin` sets the admin password; without it one is made up the first time.
     pub fn open(dir: PathBuf, port: u16, admin: Option<String>) -> std::io::Result<Server> {
         let file = dir.join("server.json"); let mut rules = log::load(&file, Rules::sound); if !file.exists() && file.with_extension("bad").exists() { return Err(std::io::Error::other("server.json is damaged and was put aside as server.bad. Without it the server would have no password and no bans, so it does not start. Repair it and name it server.json again, or delete server.bad to begin afresh.")) } if let Some(a) = admin.filter(|a| !a.is_empty()) { rules.admin = a } else if rules.admin.is_empty() { rules.admin = secret()[..12].into() } log::save(&rules, &dir.join("server.json"))?;
         let war = pick_up(&dir, &rules);
-        let door = TcpListener::bind((Ipv4Addr::UNSPECIFIED, port))?; let at = door.local_addr()?; let (tx, rx) = mpsc::sync_channel(1000); let shared = Arc::new(Door { playing: Mutex::new(rules.scenario.clone()), rules: Mutex::new(rules), guess: Mutex::new(()), waiting: Mutex::new(vec![]), crowd: 0.into(), next: 1.into() });
-        let d = shared.clone(); std::thread::spawn(move || for c in door.incoming() { let Ok(c) = c else { std::thread::sleep(Duration::from_millis(50)); continue }; let mut late = false; d.waiting.lock().unwrap().retain(|w| { let old = w.1.elapsed() > WAIT; if old { late = true; let _ = w.2.shutdown(std::net::Shutdown::Both); } !old }); for _ in 0..50 { if !late || d.crowd.load(SeqCst) < CROWD { break } std::thread::sleep(Duration::from_millis(10)) } if d.crowd.fetch_add(1, SeqCst) >= CROWD { d.crowd.fetch_sub(1, SeqCst); continue } let (d, tx) = (d.clone(), tx.clone()); let me = d.next.fetch_add(1, SeqCst); if let Ok(w) = c.try_clone() { d.waiting.lock().unwrap().push((me, Instant::now(), w)) } std::thread::spawn(move || { let _ = serve(me, c, &d, &tx); d.waiting.lock().unwrap().retain(|w| w.0 != me); d.crowd.fetch_sub(1, SeqCst); }); });
+        let door = TcpListener::bind((Ipv4Addr::UNSPECIFIED, port))?; let at = door.local_addr()?; let (tx, rx) = mpsc::sync_channel(1000); let shared = Arc::new(Door { playing: Mutex::new(rules.scenario.clone()), rules: Mutex::new(rules), guess: Mutex::new(()), waiting: Mutex::new(vec![]), crowd: 0.into(), next: 1.into(), pilots: 0.into(), shut: false.into() }); listen(shared.clone(), at.port());
+        let d = shared.clone(); std::thread::spawn(move || for c in door.incoming() { if d.shut.load(SeqCst) { break } let Ok(c) = c else { std::thread::sleep(Duration::from_millis(50)); continue }; let mut late = false; d.waiting.lock().unwrap().retain(|w| { let old = w.1.elapsed() > WAIT; if old { late = true; let _ = w.2.shutdown(std::net::Shutdown::Both); } !old }); for _ in 0..50 { if !late || d.crowd.load(SeqCst) < CROWD { break } std::thread::sleep(Duration::from_millis(10)) } if d.crowd.fetch_add(1, SeqCst) >= CROWD { d.crowd.fetch_sub(1, SeqCst); continue } let (d, tx) = (d.clone(), tx.clone()); let me = d.next.fetch_add(1, SeqCst); if let Ok(w) = c.try_clone() { d.waiting.lock().unwrap().push((me, Instant::now(), w)) } std::thread::spawn(move || { let _ = serve(me, c, &d, &tx); d.waiting.lock().unwrap().retain(|w| w.0 != me); d.crowd.fetch_sub(1, SeqCst); }); });
         let f = Fight::front(&war, 9); let hour = war.hour; Ok(Server { rx, door: shared, dir, at, war, f, guests: vec![], log: vec![], t: 0., sent: [0.; 4], empty: 0., over: 0., hour, site: Default::default() })
     }
     pub fn admin(&self) -> String { self.door.rules.lock().unwrap().admin.clone() }
@@ -152,7 +175,7 @@ impl Server {
     }
     /// One step of the server's life. The world only turns while somebody is there to see it.
     pub fn turn(&mut self, dt: f32) {
-        self.t += dt; while let Ok(m) = self.rx.try_recv() { match m {
+        self.door.pilots.store(self.guests.len(), SeqCst); self.t += dt; while let Ok(m) = self.rx.try_recv() { match m {
             In::New(id, h, mail, l) => {
                 if let Some(k) = self.guests.iter().position(|g| g.key == h.key) { self.part(k, "called again") } if self.guests.len() >= self.rules().most { let _ = mail.try_send(line(&Down::No("The server is full.".into()))); continue }      // the same pilot from a new line: the old one is dead
                 let mut name = h.name.clone(); let mut n = 2; while self.guests.iter().any(|g| g.name == name) { name = format!("{} {n}", h.name); n += 1 } self.guests.push(Guest { id, name: name.clone(), key: h.key, mail, line: l, place: None, row: 0, order: 0, lost: false, silent: 0., asked: -9., by: 0 }); self.note(format!("{name} has come in.")); for m in self.whole() { self.to(id, &m) } let s = self.state(); self.all(&s) }
@@ -272,5 +295,11 @@ mod tests {
     #[test] fn a_full_server_keeps_up() {
         let mut f = Fight::front(&War::new(9, 1), 9); for i in 1..=12 { let mut j = Jet::new(Vec3::new(i as f32 * 900., i as f32 * 700., 3000.), 0., 200., false); j.guest = true; f.jets[i] = j } let from = std::time::Instant::now(); for _ in 0..300 { f.step(Default::default(), 1. / 30.); f.radio.clear(); f.news.clear() }
         let cost = from.elapsed().as_secs_f32() / 10.; let (a, g) = (line(&net::air(&mut f)).len(), line(&net::ground(&f)).len()); let rate = (a as f32 / 0.08 + g as f32) / 1000.; println!("{:.0} % of one core, {a} and {g} bytes, {rate:.0} kB a second for each pilot", cost * 100.); assert!(cost < 0.5 && rate < 120.);
+    }
+    #[test] fn a_game_can_be_hosted_without_a_server() {
+        let d = std::env::temp_dir().join(format!("pixcs-lan-{}", std::process::id())); let _ = std::fs::remove_dir_all(&d); let h = Host::open(d.clone(), 0, "Ann", "tea", 1).unwrap(); let port = h.at.port();
+        let u = UdpSocket::bind("127.0.0.1:0").unwrap(); u.set_read_timeout(Some(Duration::from_secs(3))).unwrap(); u.send_to(net::ASK, (Ipv4Addr::LOCALHOST, port)).unwrap(); let mut b = [0; 512]; let (n, who) = u.recv_from(&mut b).unwrap(); let f = Found::read(&b[..n], who).unwrap(); assert_eq!((f.name.as_str(), f.at.as_str()), ("Ann's game", format!("127.0.0.1:{port}").as_str()));
+        assert!(Found::read(b"{}", who).is_none() && Found::read(&b[..n / 2], who).is_none()); assert!(Client::call(&f.at, "Bob", B, "coffee").recv().unwrap().is_err()); let mut c = Client::call(&f.at, "Bob", B, "tea").recv().unwrap().unwrap(); assert_eq!(c.server, "Ann's game");
+        drop(h); let mut f = Fight::visit(c.war.as_ref().unwrap(), 0, LOADS[0].1, 1); std::thread::sleep(Duration::from_millis(300)); assert!(c.hear(&mut f).iter().any(|e| matches!(e, Event::Gone(s) if s.contains("host")))); drop(Host::open(d.clone(), port, "Ann", "", 1).unwrap()); let _ = std::fs::remove_dir_all(&d);      // the door is really shut: it opens again
     }
 }

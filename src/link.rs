@@ -18,6 +18,12 @@ struct Shared { code: u32, state: Mutex<(String, Option<Instant>)>, stop: Atomic
 pub struct Link { shared: Arc<Shared>, taps: mpsc::Receiver<String>, at: SocketAddr, threads: Vec<std::thread::JoinHandle<()>> }
 /// Six digits nobody can foresee: the standard hasher is seeded by the operating system.
 pub fn new_code() -> u32 { use std::hash::{BuildHasher, Hasher}; 100_000 + (std::collections::hash_map::RandomState::new().build_hasher().finish() % 900_000) as u32 }
+/// This computer's address at home. Nothing is sent: it only asks which way out a message would take.
+pub fn home() -> String {
+        // towards the home router, because a VPN would answer for anything further away
+        let router = std::fs::read_to_string("/proc/net/route").ok().and_then(|s| s.lines().filter_map(|l| { let w: Vec<&str> = l.split_whitespace().collect(); (w.get(1) == Some(&"00000000")).then(|| u32::from_str_radix(w.get(2)?, 16).ok())? }).find(|g| *g != 0)).map_or(Ipv4Addr::new(192, 0, 2, 1), |g| Ipv4Addr::from(g.to_le_bytes()));
+        UdpSocket::bind("0.0.0.0:0").and_then(|s| { s.connect((router, 9))?; s.local_addr() }).map_or("no network".into(), |a| a.ip().to_string())
+}
 impl Link {
     pub fn open(code: u32, port: u16) -> std::io::Result<Link> {
         let door = TcpListener::bind((Ipv4Addr::UNSPECIFIED, port))?; let at = door.local_addr()?; let (tx, taps) = mpsc::channel(); let shared = Arc::new(Shared { code, state: Mutex::new(("{}".into(), None)), stop: false.into(), guess: Mutex::new(()), crowd: 0.into() });
@@ -26,11 +32,7 @@ impl Link {
         if let Ok(ear) = UdpSocket::bind((Ipv4Addr::UNSPECIFIED, at.port())) { ear.set_read_timeout(Some(Duration::from_millis(100)))?; let s = shared.clone(); threads.push(std::thread::spawn(move || { let mut b = [0; 16]; while !s.stop.load(SeqCst) { if let Ok((n, who)) = ear.recv_from(&mut b) { if &b[..n] == b"PIXCS?" { let _ = ear.send_to(b"PIXCS!", who); } } } })) }
         Ok(Link { shared, taps, at, threads })
     }
-    /// This computer's address at home. Nothing is sent: it only asks which way out a message would take.
-    pub fn address(&self) -> String {
-        // towards the home router, because a VPN would answer for anything further away
-        let router = std::fs::read_to_string("/proc/net/route").ok().and_then(|s| s.lines().filter_map(|l| { let w: Vec<&str> = l.split_whitespace().collect(); (w.get(1) == Some(&"00000000")).then(|| u32::from_str_radix(w.get(2)?, 16).ok())? }).find(|g| *g != 0)).map_or(Ipv4Addr::new(192, 0, 2, 1), |g| Ipv4Addr::from(g.to_le_bytes()));
-        let ip = UdpSocket::bind("0.0.0.0:0").and_then(|s| { s.connect((router, 9))?; s.local_addr() }).map_or("no network".into(), |a| a.ip().to_string()); format!("{ip}:{}", self.at.port()) }
+    pub fn address(&self) -> String { format!("{}:{}", home(), self.at.port()) }
     /// Is a phone looking right now?
     pub fn wanted(&self) -> bool { self.shared.state.lock().unwrap().1.is_some_and(|t| t.elapsed().as_secs() < 3) }
     pub fn show(&self, v: Value) { self.shared.state.lock().unwrap().0 = v.to_string() }

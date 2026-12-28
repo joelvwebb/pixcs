@@ -1,6 +1,6 @@
 [package]
 name = "pixcs"
-version = "1.6.1"
+version = "1.6.2"
 license = "MIT"
 edition = "2021"
 description = "Pixel Combat Simulator: fly an F/A-18 from the cockpit"
@@ -26,8 +26,13 @@ macroquad = { version = "0.4", default-features = false, features = [] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 
+# Both with a few changes, marked "pixcs:", for computers with odd graphics drivers or no loudspeaker. See vendor/README.md.
+[patch.crates-io]
+miniquad = { path = "vendor/miniquad" }
+quad-snd = { path = "vendor/quad-snd" }
+
 [profile.dev]
 opt-level = 2
 [profile.release]
-strip = true
+strip = "debuginfo"      # the names stay, for the reports of crash.rs
 lto = true

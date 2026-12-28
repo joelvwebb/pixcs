@@ -4,9 +4,11 @@ use crate::sim::places;
 use crate::{land::{here, WORLDS}, sock, sim::{Arm, Deed, Fight, Jet, Kind, Load, Missile, Bomb, News, Order, Snd, Target, AIR, CREW}, war::{Task, War}, wing::Job};
 use macroquad::math::{vec3, Vec3};
 use serde::{Deserialize, Serialize};
-use std::{io::ErrorKind, net::TcpStream, ops::Range, sync::mpsc, time::{Duration, Instant}};
+use std::{io::ErrorKind, net::{Ipv4Addr, SocketAddr, TcpStream, UdpSocket}, ops::Range, sync::mpsc, time::{Duration, Instant}};
 
 pub const PORT: u16 = 19981;
+/// What a game calls out on its own network to find others.
+pub const ASK: &[u8] = b"PIXCS?";
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 /// Where someone starts, which tells the side as well, the aircraft as a row of sim::AIR, and which parking place.
 pub type Place = (usize, usize, usize);
@@ -54,6 +56,23 @@ pub fn air(f: &mut Fight) -> Down {
     Down::Air { t: f.t, n: f.jets.len(), jets: f.jets.iter().enumerate().filter(|(_, j)| !j.dead && !(j.ground && j.lead.is_some())).map(|(i, j)| row(i, j)).collect(), missiles: f.missiles.iter().filter(|m| m.pos.is_finite() && m.vel.is_finite()).map(fly).collect(), bombs: f.bombs.iter().filter(|b| b.pos.is_finite() && b.vel.is_finite()).map(drop).collect(), booms: std::mem::take(&mut f.flashes).into_iter().map(|p| three(p, 1.)).collect() }
 }
 pub fn ground(f: &Fight) -> Down { Down::Ground(f.targets.iter().map(|q| (q.kind, three(q.pos, 10.), cut(q.hp, 10.), q.must, cut(q.drive, 100.), cut(q.heading, 10.), q.eye, cut(q.track, 10.), q.cool > 0.)).collect()) }
+
+/// A game that answered on this network. `at` is the port when it is sent, and the whole address after `read`.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Found { pub version: String, pub name: String, pub scenario: String, pub pilots: usize, pub at: String }
+impl Found {
+    pub fn read(s: &[u8], who: SocketAddr) -> Option<Found> { let f: Found = serde_json::from_slice(s).ok()?; let port: u16 = f.at.parse().ok()?; WORLDS.iter().find(|w| w.id == f.scenario)?; Some(Found { version: clean(&f.version, 12), name: clean(&f.name, 24), at: format!("{}:{port}", who.ip()), ..f }) }
+}
+/// The call-everyone address of the network round `home`, for every size a home network has: most have 256 addresses, some routers give 1024 or more.
+// shortcut: also asks a few addresses that are not for everyone, read the real size from the system if that ever bothers a network
+fn calls(home: &str) -> Vec<Ipv4Addr> { let mut v: Vec<Ipv4Addr> = home.parse::<Ipv4Addr>().map_or(vec![Ipv4Addr::LOCALHOST], |a| (16..=24).map(|n| (u32::from(a) | u32::MAX >> n).into()).collect()); v.dedup(); v.push(Ipv4Addr::BROADCAST); v }
+/// Ask around on this network every two seconds, for as long as somebody holds the other end. Nothing means a new round.
+// A VPN may keep the general call for itself, so the network of `home` is called as well.
+#[allow(dead_code)]
+pub fn seek(home: &str) -> mpsc::Receiver<Option<Found>> {
+    let near = calls(home); let (tx, rx) = mpsc::channel(); std::thread::spawn(move || { let Ok(s) = UdpSocket::bind((Ipv4Addr::UNSPECIFIED, 0)) else { return }; let _ = (s.set_broadcast(true), s.set_read_timeout(Some(Duration::from_millis(200)))); let mut b = [0; 512];
+        while tx.send(None).is_ok() { for to in &near { let _ = s.send_to(ASK, (*to, PORT)); } let t = Instant::now(); while t.elapsed().as_secs() < 2 { if let Some(f) = s.recv_from(&mut b).ok().and_then(|(n, who)| Found::read(&b[..n], who)) { let _ = tx.send(Some(f)); } } } }); rx
+}
 
 /// A game's line to a server.
 pub struct Client { rx: mpsc::Receiver<Down>, tx: mpsc::Sender<String>, line: TcpStream, pub server: String, pub scenario: &'static str, pub war: Option<War>, pub crew: Vec<Pilot>, pub work: Vec<Work>, sky: Option<Down>, land: Vec<Mark>, pub row: usize, order: usize, lost: bool, sent: Instant }
@@ -135,4 +154,8 @@ impl Client {
     /// Free parking places for an aircraft at a base.
     pub fn free(&self, start: usize, kind: usize) -> usize { crate::ramp::SPOTS - self.crew.iter().filter(|p| p.place.is_some_and(|q| q.0 == start && crate::ramp::shared(start, q.1, kind))).count().min(crate::ramp::SPOTS) }
     pub fn name(&self, row: usize) -> &str { self.crew.iter().find(|p| p.row == row).map_or("", |p| &p.name) }
+}
+#[cfg(test)]
+mod calls { use super::*;
+    #[test] fn every_size_of_home_network_is_called() { for (home, all) in [("192.168.0.42", "192.168.0.255"), ("192.168.4.9", "192.168.7.255"), ("10.0.3.9", "10.0.255.255")] { let v = calls(home); assert!(v.contains(&all.parse().unwrap()) && v.contains(&Ipv4Addr::BROADCAST) && v.len() <= 10, "{v:?}") } assert_eq!(calls("?").len(), 2) }
 }

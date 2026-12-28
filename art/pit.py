@@ -1,9 +1,9 @@
 """Brushes for both cockpits. Places are in the game's 640x360 units, drawn three times finer, on a sheet wider and deeper than the screen so the pilot can look round."""
 import json, math, os
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw
 from render import ramp, BAY, h2
-S = 3; X0, Y0, X1, Y1 = -240, -100, 880, 620; NW, NH = (X1-X0)*S, (Y1-Y0)*S
+S = int(os.environ.get('PIT_SCALE', 3)); X0, Y0, X1, Y1 = -240, -100, 880, 620; NW, NH = (X1-X0)*S, (Y1-Y0)*S
 PANEL = ramp('191a20', '33353b', '56595d', '8d8f8c'); BLACK = ramp('08090e', '14161d', '24262d', '42464e'); SIDE = ramp('26282b', '4a4d4d', '777a74', 'b0b1a4')
 YELLOW = ramp('4a3310', '94681c', 'd9a92e', 'f6dc6c'); RED = ramp('2e1018', '7a1f22', 'c43a30', 'ee7a5a'); PALE = ramp('5a5a5c', '8f8f8b', 'c6c4b8', 'efeadb'); GREY = ramp('2b3036', '596067', '8d959a', 'bcc2c3')
 SUIT = ramp('1d2318', '3a4430', '5f6b4c', '8f9a74'); GLOVE = ramp('23261f', '4a4f42', '7b7f6c', 'adae97'); WEB = ramp('1c2024', '3a4147', '646d70', '969c98')
@@ -11,7 +11,10 @@ INK = (226, 222, 206); DULL = (150, 152, 148)
 sx, sy = np.meshgrid((np.arange(NW)+.5)/S+X0, (np.arange(NH)+.5)/S+Y0); _i, _j = np.meshgrid(np.arange(NW), np.arange(NH)); D = BAY[_j % 2, _i % 2]; speck = (h2(_i, _j, 5)-.5)*.6
 HERE = os.path.dirname(os.path.abspath(__file__)); GL = json.load(open(HERE+'/../assets/font.json')); FONT = np.array(Image.open(HERE+'/../assets/font.png').convert('RGBA'))[..., 3] > 127
 class Pit:
-    def __init__(s): s.c = np.zeros((NH, NW, 3), np.float32); s.a = np.zeros((NH, NW), np.float32)
+    def __init__(s): s.c = np.zeros((NH, NW, 3), np.float32); s.a = np.zeros((NH, NW), np.float32); s.go()
+    def go(s, ox=0, oy=0):
+        """Moves everything drawn after it, so that a group of dials or switches can sit where the real aircraft has it."""
+        s.ox, s.oy = ox, oy
     def win(s, a, b, c, d): return np.s_[max(0, int((b-Y0)*S)-3):max(0, min(NH, int((d-Y0)*S)+4)), max(0, int((a-X0)*S)-3):max(0, min(NW, int((c-X0)*S)+4))]
     def lay(s, w, m, col):
         """Mix a colour in by coverage `m`, 0 to 1."""
@@ -23,33 +26,33 @@ class Pit:
         if len(a): w = np.s_[a[0]:a[-1]+1, b[0]:b[-1]+1]; s.paint(w, m[w], rp, np.broadcast_to(v, m.shape)[w])
     def box(s, x, y, w, h, rp=BLACK, v=2.6, edge=True, r=.8, drop=0, bevel=.7):
         """A plate with rounded corners, lit from the upper left; `drop` is how far its shadow falls."""
-        q = s.win(x-1, y-1, x+w+1+drop, y+h+1+drop); X, Y = sx[q], sy[q]; f = lambda o=0: np.hypot(np.maximum(np.abs(X-o-x-w/2)-w/2+r, 0), np.maximum(np.abs(Y-o-y-h/2)-h/2+r, 0))-r
+        x += s.ox; y += s.oy; q = s.win(x-1, y-1, x+w+1+drop, y+h+1+drop); X, Y = sx[q], sy[q]; f = lambda o=0: np.hypot(np.maximum(np.abs(X-o-x-w/2)-w/2+r, 0), np.maximum(np.abs(Y-o-y-h/2)-h/2+r, 0))-r
         if drop: s.shade(q, .5-f(drop)*1.2, .5)
         e = f(); m = .5-e*S; s.paint(q, m, rp, v-(Y-y)/h*.5)
         if edge: up = (X-x)/w+(Y-y)/h < 1; near = np.maximum(np.abs(X-x-w/2)-w/2, np.abs(Y-y-h/2)-h/2) > -bevel; s.paint(q, m*(near & up), rp, v+2.2*np.ones_like(X)); s.paint(q, m*(near & ~up), rp, v-1.8*np.ones_like(X))
     def disc(s, x, y, r, rp=BLACK, v=1.2, dome=0, drop=0):
-        q = s.win(x-r-1, y-r-1, x+r+1+drop, y+r+1+drop); X, Y = sx[q]-x, sy[q]-y; d = np.hypot(X, Y)
+        x += s.ox; y += s.oy; q = s.win(x-r-1, y-r-1, x+r+1+drop, y+r+1+drop); X, Y = sx[q]-x, sy[q]-y; d = np.hypot(X, Y)
         if drop: s.shade(q, (r-np.hypot(X-drop, Y-drop))*1.4+.4, .5)
         s.paint(q, (r-d)*S+.5, rp, v-(X+Y)/r*dome)
     def ring(s, x, y, r, w, col, a=0, b=math.tau):
         """Part of a circle, angles clockwise from the top."""
-        q = s.win(x-r-w, y-r-w, x+r+w, y+r+w); X, Y = sx[q]-x, sy[q]-y; t = (np.arctan2(X, -Y)-a) % math.tau; s.lay(q, (w/2-np.abs(np.hypot(X, Y)-r))*S+.5, col) if b-a >= math.tau else s.lay(q, ((w/2-np.abs(np.hypot(X, Y)-r))*S+.5)*(t < b-a), col)
+        x += s.ox; y += s.oy; q = s.win(x-r-w, y-r-w, x+r+w, y+r+w); X, Y = sx[q]-x, sy[q]-y; t = (np.arctan2(X, -Y)-a) % math.tau; s.lay(q, (w/2-np.abs(np.hypot(X, Y)-r))*S+.5, col) if b-a >= math.tau else s.lay(q, ((w/2-np.abs(np.hypot(X, Y)-r))*S+.5)*(t < b-a), col)
     def line(s, x, y, u, v, w=.5, col=INK):
-        q = s.win(min(x, u)-w, min(y, v)-w, max(x, u)+w, max(y, v)+w); X, Y = sx[q]-x, sy[q]-y; a, b = u-x, v-y; t = np.clip((X*a+Y*b)/max(a*a+b*b, 1e-6), 0, 1); s.lay(q, (w/2-np.hypot(X-t*a, Y-t*b))*S+.5, col)
+        x += s.ox; u += s.ox; y += s.oy; v += s.oy; q = s.win(min(x, u)-w, min(y, v)-w, max(x, u)+w, max(y, v)+w); X, Y = sx[q]-x, sy[q]-y; a, b = u-x, v-y; t = np.clip((X*a+Y*b)/max(a*a+b*b, 1e-6), 0, 1); s.lay(q, (w/2-np.hypot(X-t*a, Y-t*b))*S+.5, col)
     def poly(s, pts, rp, v, slope=0):
         """A flat face; corners in order, bulging outwards."""
-        xs, ys = [p[0] for p in pts], [p[1] for p in pts]; q = s.win(min(xs), min(ys), max(xs), max(ys)); X, Y = sx[q], sy[q]; m = np.full(X.shape, 9.); turn = sum(a[0]*b[1]-b[0]*a[1] for a, b in zip(pts, pts[1:]+pts[:1]))
+        pts = [(a+s.ox, b+s.oy) for a, b in pts]; xs, ys = [p[0] for p in pts], [p[1] for p in pts]; q = s.win(min(xs), min(ys), max(xs), max(ys)); X, Y = sx[q], sy[q]; m = np.full(X.shape, 9.); turn = sum(a[0]*b[1]-b[0]*a[1] for a, b in zip(pts, pts[1:]+pts[:1]))
         for (a, b), (c, d) in zip(pts, pts[1:]+pts[:1]): m = np.minimum(m, ((c-a)*(Y-b)-(d-b)*(X-a))*np.sign(turn)/max(math.hypot(c-a, d-b), 1e-6))
         s.paint(q, m*S+.5, rp, v+np.where(m < .7, 1.4, 0)-(Y-min(ys))*slope)
     def limb(s, x, y, r, u, v, e, rp, lum=4., fold=.5):
         """A sleeve or a trouser leg: a tapering round with creases."""
-        k = max(r, e)+3; q = s.win(min(x, u)-k, min(y, v)-k, max(x, u)+k, max(y, v)+k); X, Y = sx[q]-x, sy[q]-y; a, b = u-x, v-y; n = math.hypot(a, b); t = np.clip((X*a+Y*b)/(n*n), 0, 1); R = r+(e-r)*t; p, z = X-t*a, Y-t*b; d = np.hypot(p, z)
+        x += s.ox; u += s.ox; y += s.oy; v += s.oy; k = max(r, e)+3; q = s.win(min(x, u)-k, min(y, v)-k, max(x, u)+k, max(y, v)+k); X, Y = sx[q]-x, sy[q]-y; a, b = u-x, v-y; n = math.hypot(a, b); t = np.clip((X*a+Y*b)/(n*n), 0, 1); R = r+(e-r)*t; p, z = X-t*a, Y-t*b; d = np.hypot(p, z)
         up = np.sqrt(np.clip(1-(d/R)**2, 0, 1)); l = (-p*.45-z*.55)/R*2.6+up*2.4-1.8; l += fold*np.sin(t*n/5.5+(p-z)/R*1.7)*np.sin(t*n/13+1.3+p/R)
         s.shade(q, (R+3-np.hypot(p-2, z-2))*.3, .35); s.paint(q, (R-d)*S+.5, rp, lum+l-np.where(d > R-.7, 1.6, 0))
     def screw(s, x, y, r=1.1): s.disc(x, y, r, PANEL, 5, .9, .4); s.line(x-r*.6, y+r*.4, x+r*.6, y-r*.4, .34, (22, 23, 30))
     def text(s, t, x, y, col=INK, k=1, mid=True):
         """Print in the game's own letters, `k` fine pixels to a dot; k=1 is engraving."""
-        w = sum((3 if c == ' ' else GL.get(c, GL['?'])[1]+1) for c in t)-1; px = round((x-X0)*S-(w*k/2 if mid else 0)); py = round((y-Y0)*S)
+        x += s.ox; y += s.oy; w = sum((3 if c == ' ' else GL.get(c, GL['?'])[1]+1) for c in t)-1; px = round((x-X0)*S-(w*k/2 if mid else 0)); py = round((y-Y0)*S)
         for c in t:
             if c == ' ': px += 3*k; continue
             g, n = GL.get(c, GL['?'])
@@ -72,7 +75,15 @@ class Pit:
             for i, q in enumerate(labels): t = span[0]+span[1]*i/steps; o = r-5.2; s.text(str(q), x+math.sin(t)*o, y-math.cos(t)*o-1.3)
         if title: s.text(title, x, y+r*(.36 if r > 9 else .3), DULL)
         if note: s.text(note, x, y-r*.5, DULL)
-        q = s.win(x-r, y-r, x+r, y+r); X, Y = sx[q]-x, sy[q]-y; s.lay(q, (np.hypot(X, Y) < r-.5)*(np.hypot(X+r*.5, Y+r*.9) < r*.95)*.07, (200, 215, 225))     # glass
+        x += s.ox; y += s.oy; q = s.win(x-r, y-r, x+r, y+r); X, Y = sx[q]-x, sy[q]-y; s.lay(q, (np.hypot(X, Y) < r-.5)*(np.hypot(X+r*.5, Y+r*.9) < r*.95)*.07, (200, 215, 225))     # glass
+    def slab(s, half, rp, lum=3.3, soft=1, roll=None, mirror=True, at=320):
+        """A panel cut to its own outline: corners from the top middle down the right side to the bottom middle, as (out from the middle, y). `soft` rounds the corners off, `roll` is the padding along its upper edge."""
+        pts = [(at+x, y) for x, y in half]+([(at-x, y) for x, y in half[::-1]] if mirror else [])
+        for _ in range(soft): pts = [(a[0]*(1-t)+b[0]*t, a[1]*(1-t)+b[1]*t) for a, b in zip(pts, pts[1:]+pts[:1]) for t in (.25, .75)]
+        xs, ys = [p[0] for p in pts], [p[1] for p in pts]; q = s.win(min(xs)-6, min(ys)-6, max(xs)+6, max(ys)+8); h, w = sx[q].shape; big = Image.new('L', (w*2, h*2)); ImageDraw.Draw(big).polygon([((x-sx[q][0, 0])*S*2+1, (y-sy[q][0, 0])*S*2+1) for x, y in pts], fill=255); m = np.asarray(big.resize((w, h), Image.BOX), np.float32)/255
+        def off(dx, dy): o = np.zeros_like(m); a, b = round(dx*S), round(dy*S); o[max(b, 0):h+min(b, 0), max(a, 0):w+min(a, 0)] = m[max(-b, 0):h-max(b, 0), max(-a, 0):w-max(a, 0)]; return o
+        Y = sy[q]; s.shade(q, off(1, 4), .55); s.paint(q, m, rp, lum-(Y-min(ys))*.004); s.paint(q, m*(1-off(1, 1.3)), rp, lum+2.2+Y*0); s.paint(q, m*(1-off(-1, -1.6)), rp, lum-2+Y*0)
+        if roll is not None: e = off(0, 5); s.paint(q, m*(1-e), roll, 4.6+Y*0); s.paint(q, m*(1-off(0, 1.6)), roll, 6.2+Y*0); s.shade(q, m*e*(1-off(0, 7)), .5)
     def toggle(s, x, y, q=1., up=True): s.disc(x, y, 2.3*q, PANEL, 4.6, 1, .8); s.disc(x, y, 1.4*q, BLACK, 1.4); e = y+(-3.8 if up else 3)*q; s.line(x, y, x, e, 1.1*q, (150, 152, 150)); s.disc(x, e, .95*q, PALE, 5.6, 1)
     def knob(s, x, y, r, t=.6, rp=BLACK): s.disc(x, y, r*1.35, PANEL, 2, .4); s.disc(x, y, r, rp, 3.4, 1.6, 1.2); s.disc(x, y, r*.68, rp, 4.2, .9); s.line(x, y, x+math.sin(t)*r*.9, y-math.cos(t)*r*.9, .7, INK)
     def cut(s, a, b, c, d): im = np.dstack([np.clip(s.c, 0, 255), s.a*255]).round().astype(np.uint8); return Image.fromarray(im[(b-Y0)*S:(d-Y0)*S, (a-X0)*S:(c-X0)*S])
@@ -86,14 +97,17 @@ def flip(p, k, x, y, w, h):
     if k in PUSH: p.disc(a, b, 2.5, PANEL, 3.6, .8, .5); p.disc(a, b, 1.6, PALE if k not in 'CF' else YELLOW if k == 'C' else RED, 4.4, .9)
     else: p.disc(a, b, 2.5, PANEL, 4.4, 1, .6); p.disc(a, b, 1.4, BLACK, 1)
     p.text(SWITCH[k][w > 28], (a+3.4+x+w)/2, b-1.4)
-def hoop(p, a, b, w, rp, lum, at=320):
-    """The canopy bow with its bolts and three mirrors, round a middle that need not be the pilot."""
+def hoop(p, a, b, w, rp, lum, at=320, mirrors=(-.86, 0, .86)):
+    """The canopy bow with its bolts and mirrors, round a middle that need not be the pilot."""
     r = (np.hypot((sx-at)/a, (sy-262)/b)-1)*a; k = (np.abs(r) < w) & (sy < 268); p.zone(k*1., rp, lum+r/w*1.8); p.zone((k & (r > w*.45) & (r < w*.6))*1., rp, lum+2.4); p.zone((k & (r < -w+1.2))*1., BLACK, .6)
     for i in range(-15, 16):
         t = i*.098; x, y = at+math.sin(t)*(a-w*.35), 262-math.cos(t)*(b-w*.35)
         if y < 255: p.screw(x, y, 1.5)
-    for m in (-.86, 0, .86):
+    for m in mirrors:
         t = np.arctan2((sx-at)/a, (262-sy)/b); k = (np.abs(r+w*.75) < 8) & (np.abs(t-m) < .115); g = (np.abs(r+w*.75) < 6.4) & (np.abs(t-m) < .108); p.zone(k*1., BLACK, 2.6); q = np.s_[:, :]; f = np.clip((r+w*.75+6.4)/12.8, 0, 1)[..., None]; p.lay(q, g*1., np.array([104, 122, 138])*(f)+np.array([58, 70, 66])*(1-f)); p.lay(q, (g & (np.abs((t-m)*200+r+8) < 1.3))*.35, (230, 236, 240))
+STEEL = ramp('1d242b', '3c4852', '5e6f7a', '92a3a8')
+def pedals(p, knee):
+    for s in (-1, 1): p.go(s*74, knee-352); p.box(301, 368, 38, 32, PANEL, 2.8, r=5, drop=2); [p.box(306, 373+i*6, 28, 3, BLACK, 1.2) for i in range(4)]; p.limb(320, 400, 3, 320-s*4, 440, 3.4, STEEL, 3, 0); p.go()
 def sides(p, rp, words):
     """Side walls, consoles and the footwell, all running to the same far point."""
     ax = np.abs(sx-320); dy = np.maximum(sy-128, 1); sill = 262+np.maximum(ax-300, 0)*.10
@@ -105,7 +119,7 @@ def sides(p, rp, words):
     for s in (-1, 1):
         for a, b in ((300, 326), (330, 360), (365, 404), (410, 462), (469, 536), (544, 624)):
             for u, v in ((.89, 1.19), (1.22, 1.5)):
-                q = lambda k, y: (320+s*k*(y-128), y); g = (a-128)/200; p.poly([q(u, a), q(v, a), q(v, b), q(u, b)], BLACK, 3.1); word = words[n % len(words)]; n += 1; m = (u+v)/2; big = max(1, round(g*.8)); p.text(word, *q(m, a+2*g), INK, big)
+                q = lambda k, y: (320+s*k*(y-128), y); g = (a-128)/200; p.poly([q(u, a), q(v, a), q(v, b), q(u, b)], BLACK, 3.1); word = words[n % len(words)]; n += 1; m = (u+v)/2; big = max(1, round(g*.8)); a == 300 and (s < 0 or u < 1) or p.text(word, *q(m, a+2*g), INK, big)       # those stand behind the throttle, the gear lever and the panel
                 for i in range(3):
                     x, y = q(u+(v-u)*(.2+.3*i), a+(b-a)*.62)
                     if (n+i) % 4 == 0: p.knob(x, y, 3.3*g, n+i*2.1)
