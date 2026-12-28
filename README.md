@@ -6,7 +6,7 @@ A combat flight simulator in pixels, for Windows, Linux and Android tablets. Sta
 
 **[Download the game](https://pixcs.joelvwebb.com/download.html)** | **[Website and video](https://pixcs.joelvwebb.com)** | **[Flight manual](https://pixcs.joelvwebb.com/manual.html)** | **[Changes](https://pixcs.joelvwebb.com/changes.html)**
 
-This is version 2.0.1. PixCS is free, plays offline, and is written in Rust.
+This is version 2.0.2. PixCS is free, plays offline, and is written in Rust.
 
 - **117 aircraft**, from the Spitfire and the Bf 109 to the F-35 and the J-20, each with its own cockpit and its own way of flying
 - **11 campaigns** in real time: Battle of Britain 1940, Solomons 1943, Normandy 1944, Korea 1951, Vietnam 1966 and 1972, Arctic 1975, Taiwan 1998, and Taiwan, the Arctic and Korea in 2030, from either side

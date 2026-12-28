@@ -10,7 +10,7 @@ from pacific import fuse, radial, pair, upright, mains, tailwheel, guns, shift, 
 from channel import plan, plan_tail, duct, spinner, pipes, glassnose, bomberwing, legs2, rings, C0, C1, p51d
 from watchers import star5
 from early import a1
-add_ramps(navygloss=ramp('0a1018', '16263a', '27405c', '4e6f8c'), sabre=ramp('4a5056', '8a9298', 'bcc2c2', 'ecebe2'), nkgreen=ramp('121c14', '2a4030', '436048', '74927a'), nkblue=ramp('3a5260', '7594a2', '9fbac2', 'd0e0e0'), suegrey=ramp('2a343a', '53626a', '788890', 'a9b5b8'), suesky=ramp('5a6656', '98a68c', 'bccaac', 'e0e8cc'), nightblk=ramp('07080c', '12141a', '20232b', '383c46'), koryo=ramp('2a323a', '555f69', '7a858e', 'a7b0b6'), koryolow=ramp('3a434b', '6b767f', '929da5', 'bfc7cb'), frogsand=ramp('3a3020', '75633f', 'a48d5f', 'd0bb88'), frogleaf=ramp('16210f', '33461f', '53692f', '86985a'), frogsky=ramp('32505e', '6a92a2', '95b8c4', 'c8dee2'))
+add_ramps(navygloss=ramp('0a1018', '16263a', '27405c', '4e6f8c'), sabre=ramp('4a5056', '8a9298', 'bcc2c2', 'ecebe2'), nkgreen=ramp('121c14', '2a4030', '436048', '74927a'), tankgreen=ramp('121c14', '2a4030', '436048', '74927a'), nkblue=ramp('3a5260', '7594a2', '9fbac2', 'd0e0e0'), suegrey=ramp('2a343a', '53626a', '788890', 'a9b5b8'), suesky=ramp('5a6656', '98a68c', 'bccaac', 'e0e8cc'), nightblk=ramp('07080c', '12141a', '20232b', '383c46'), koryo=ramp('2a323a', '555f69', '7a858e', 'a7b0b6'), koryolow=ramp('3a434b', '6b767f', '929da5', 'bfc7cb'), frogsand=ramp('3a3020', '75633f', 'a48d5f', 'd0bb88'), frogleaf=ramp('16210f', '33461f', '53692f', '86985a'), frogsky=ramp('32505e', '6a92a2', '95b8c4', 'c8dee2'))
 X, Y, Z = (1, 0, 0), (0, 1, 0), (0, 0, 1)
 SAC = ('sabre', 'sabre', 'sabre'); NAVY = ('navygloss',)*3; NORTH = ('nkgreen', 'nkgreen', 'nkblue')
 def stars_us(m, w, k, at, r, side, q): full(m, w.at(*at, 1 if k < 0 else -1, .03), Y, X, r); full(m, side, X, Z, q)
@@ -206,7 +206,7 @@ def su25():
 
 def t34():
     """The T-34/85 of both northern armies: five big wheels a side, sloped plates all round, a tall cast turret well forward."""
-    from early import tracks, prism, rect; m = Model(); G = 'nkgreen'; tracks(m, -3.05, 3.05, 1.3, .55, 1.1, 5, G); prism(m, rect(-3.0, 2.9, .98), rect(-3.0, 2.9, .98), .5, .95, G); prism(m, rect(-3.0, 3.0, 1.5), rect(-2.6, 1.75, 1.05), 1.05, 1.65, G, 'plate'); tur = [(1.6, .45), (1.6, -.45), (.9, -.98), (-.6, -1.0), (-1.1, -.6), (-1.1, .6), (-.6, 1.0), (.9, .98)][::-1]; prism(m, tur, [(x*.84, y*.78) for x, y in tur], 1.65, 2.42, G)
+    from early import tracks, prism, rect; m = Model(); G = 'tankgreen'; tracks(m, -3.05, 3.05, 1.3, .55, 1.1, 5, G); prism(m, rect(-3.0, 2.9, .98), rect(-3.0, 2.9, .98), .5, .95, G); prism(m, rect(-3.0, 3.0, 1.5), rect(-2.6, 1.75, 1.05), 1.05, 1.65, G, 'plate'); tur = [(1.6, .45), (1.6, -.45), (.9, -.98), (-.6, -1.0), (-1.1, -.6), (-1.1, .6), (-.6, 1.0), (.9, .98)][::-1]; prism(m, tur, [(x*.84, y*.78) for x, y in tur], 1.65, 2.42, G)
     cyl(m, (1.3, 0, 2.0), (5.0, 0, 2.05), .075, 'gulldk', n=7); cyl(m, (1.3, 0, 2.0), (2.0, 0, 2.0), .22, G, n=8); cyl(m, (-.25, .4, 2.4), (-.25, .4, 2.68), .32, G, n=8); [cyl(m, (-2.6, s*1.3, 1.55), (-1.4, s*1.3, 1.55), .2, G, n=7) for s in (1, -1)]; [cyl(m, (-3.1, s*.4, 1.2), (-3.3, s*.4, 1.2), .1, 'black', n=6) for s in (1, -1)]; m.box((1.9, .35, 1.42), (2.3, .75, 1.6), 'black'); [m.box((x, s*1.32-.18, 1.52), (x+.8, s*1.32+.18, 1.7), 'khaki') for x in (-.6, .5) for s in (1, -1)]; return m
 def h5():
     """The H-5 rescue helicopter: a long glass nose, a slim boom, three blades, and a covered litter on each side."""
