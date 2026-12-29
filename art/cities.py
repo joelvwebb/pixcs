@@ -684,6 +684,106 @@ TOWN['machiya'] = machiya; MODELS |= {k: globals()[k] for k in 'machiya himeji o
 MODELS['machiya_far'] = lambda: flatfar([(0, y, 41, 6, 6.6, c, 'win', 'slate') for y, c in ((-24, 'jungleplank'), (-8, 'ochre'), (8, 'jungleplank'), (24, 'chalkwall'))])
 ZERO[11] = (130.500, 30.300, 96130., 110860.)
 PLACES[11] = [('promotionhall',132.4531,34.3955,90),('shiro',132.4590,34.4027,-90),('torii',132.3180,34.2973,150),('jinja',132.3240,34.2900,150),('himeji',134.6939,34.8394,-90),('osaka',135.5258,34.6873,-90),('shiro3',133.3611,34.4909,-90),('shiro3',132.7656,33.8456,-90),('shiro3',133.5315,33.5608,-90),('twochurch',129.8683,32.7758,200),('dockyard',129.8550,32.7400,60),('dockyard',132.5550,34.2330,0),('dockyard',129.7130,33.1650,30),('steelworks',130.8000,33.8800,0),('steelworks',131.6900,33.2500,0),('thermal',130.9600,33.9300,0),('jinja',131.3750,33.5250,90),('jinja',131.4240,31.9390,90),('jinja',130.8710,31.8850,-120),('jinja',130.5350,33.5220,-90),('bigstationfr',130.8820,33.8850,0),('bigstationfr',135.4960,34.7020,180),('tempelhof',135.4400,34.7870,0),('refinery',131.8050,34.0400,0),('refinery',132.2350,34.1500,0),('steelworks',135.4400,34.6400,0),('justice',135.5010,34.6930,90),('capitol',130.3990,33.5890,0),('capitol',130.5580,31.5960,120)]
+# ---- Russia and the Ukraine, summer of 1943
+add_ramps(jade=ramp('12241c', '2c5440', '5c8a68', 'a4c4a0'))      # sheet iron painted green
+def izba(c='jungleplank', x=0, y=0, m=None, top='straw'):
+    """A log house with carved window frames, a lean-to for the cow and a fence round its beans."""
+    m = m or Model(); box(m, x, y, 5.2, 3.9, D, 3.5, c, 'win'); roof(m, x, y, 5.9, 4.7, 3.5, 3.6, top, .4); box(m, x-7.6, y, 2.6, 3, D, 2.3, 'jungleplank', 'rib', top); box(m, x+1, y, .55, .55, 5.4, 8.1, 'brickred', 'brick'); [box(m, x+u, y+4, .8, .12, 1.1, 2.5, 'chalkwall', '') for u in (-3, 0, 3)]; box(m, x, y+9, 8.5, .1, D, 1.1, 'jungleplank', ''); return m
+def izbas():
+    """A street of log houses among cherry trees, as every town was made of outside its few stone streets."""
+    m = Model(); C = ('jungleplank', 'ochre', 'jungleplank', 'seablue', 'jungleplank', 'jungleplank', 'jadewood', 'chalkwall')
+    for i in range(8): izba(C[i], -35+(i % 4)*24, -23 if i < 4 else 19, m, ('straw', 'tinroof', 'straw', 'jade')[(i*3) % 4])
+    [tree(m, x, y, 3, 2.4) for x, y in ((-24, -4), (0, -7), (24, 0), (36, -3), (-38, 5), (12, 4))]; return m
+def kupets():
+    """The merchants' street: two storeys of brick and plaster over shops, iron roofs painted green and red, carts in the yards."""
+    m = Model()
+    for s in (1, -1):
+        for i, x in enumerate((-33, -11, 11, 33)): k = (i*3+s) % 5; box(m, x, s*24, 10.6, 8, D, 3.8, 'soot', 'shop'); hall(m, x, s*24, 10.6, 8, 8.4+(k % 3)*1.4, 2.8, ('chalkwall', 'ochre', 'brickred', 'pinkwall', 'stucco')[k], 'win', ('jade', 'terracotta', 'tinroof')[k % 3], 2); box(m, x+5, s*24, .9, .9, 9, 14, 'brickred', '')
+    [hall(m, x, 2, 7, 3.4, 3, 2, 'jungleplank', 'rib', 'tinroof') for x in (-26, 6)]; [tree(m, x, y, 4, 4) for x, y in ((-10, 2), (22, -3), (36, 5))]; return m
+def prospekt():
+    """The new avenues of the 1930s: six floors of plaster with cornices, an arch into the yard, lime trees in rows."""
+    m = Model()
+    for s, c in ((1, 'ochre'), (-1, 'stucco')): box(m, 0, s*25, 44, 8, D, 22, c, 'win'); box(m, 0, s*25, 44.6, 8.6, 18.6, 19.6, 'chalkwall', ''); roof(m, 0, s*25, 44.6, 8.6, 22, 3.4, 'tinroof', 6); box(m, 0, s*33.2, 3.6, .4, D, 8, 'cowlblack', '')
+    [box(m, s*38, 0, 7, 17, D, 18, 'greywall', 'win', 'tinroof') for s in (1, -1)]; [tree(m, x, y, 4.4, 5) for x in (-22, -8, 8, 22) for y in (-8, 8)]; return m
+def zavod():
+    """A works with a saw-tooth roof, its boiler house, and a water tower."""
+    m = Model()
+    for i in range(5): x = -36+i*13; prism(m, [(x-6.4, -30), (x+6.4, -30), (x+6.4, 6), (x-6.4, 6)], [(x-6.4, -30), (x-6, -30), (x-6, 6), (x-6.4, 6)], 9, 14, 'greywall', 'panes')
+    box(m, -10, -12, 33, 18, D, 9, 'brickred', 'win'); box(m, -16, 24, 26, 7, D, 13, 'brickred', 'win', 'tinroof'); chimney(m, 35, 24, 2.6, 56); chimney(m, 27, 24, 2.2, 44); turned(m, 36, -14, [(3, D), (2.4, 16), (5, 18), (5, 25), (.2, 29)], 'brickred', 10); return m
+def tserkov():
+    """A parish church with its bell tower over the door, green domes, the priest's garden and houses round it."""
+    m = Model(); sobor(m, 0, 0, .62, 'chalkwall', 'jade'); [izba('jungleplank', x, y, m) for x, y in ((-30, -26), (30, -26), (-28, 25), (30, 25))]; [tree(m, x, y, 4, 4) for x, y in ((-28, 0), (32, 0), (4, -28))]; return m
+def sobor(m, x, y, k=1., wall='chalkwall', cap='goldleaf', bell=0., five=True, tent=False):
+    """A Russian cathedral: a white cube with five onion domes, three round apses to the east (-x), and a bell tower to the west if `bell` is its height."""
+    a = 15*k; h = 21*k; box(m, x, y, a, a, D, h, wall, 'win'); [turned(m, x-a, y+s*a*.62, [(a*.34, D), (a*.34, h*.62), (.2, h*.74)], wall, 10) for s in (-1, 0, 1)]
+    for s, t in square(0, 0, 1): [m.poly([(x+(s*a*1.01 if q else (i-1)*a*.66+a*.33*math.cos(w)), y+((i-1)*a*.66+a*.33*math.cos(w) if q else t*a*1.01), h+a*.3*math.sin(w)) for w in (0, .5, 1.05, 1.57, 2.09, 2.64, math.pi)], wall, '') for i in range(3) for q in (0, 1)]
+    roof(m, x, y, a, a, h, 3*k, 'jade', a*.6)
+    for u, v, r in [(0, 0, 4.6)]+([(s*9., t*9., 2.9) for s, t in square(0, 0, 1)] if five else []): top = h+(13 if r > 4 else 8)*k; turned(m, x+u*k, y+v*k, [(r*k*.9, h-1), (r*k*.9, top)], wall, 10); onion(m, x+u*k, y+v*k, top, r*k, cap); cyl(m, (x+u*k, y+v*k, top+r*2*k), (x+u*k, y+v*k, top+r*2*k+3*k), .22, 'goldleaf', n=4)
+    if bell or not five or tent or k < .9:
+        b = bell or 38*k; X = x+a+9*k; w = 5.2*k; hall(m, x+a+3*k, y, 5*k, 6*k, 9*k, 3*k, wall, 'win', 'jade'); z = D
+        for i, q in enumerate((.34, .56, .72)): box(m, X, y, w*(1-.14*i), w*(1-.14*i), max(z, D), b*q, wall, 'tower' if i else 'win'); z = b*q
+        turned(m, X, y, [(w*.72, z), (w*.5, b*.8), (w*.3, b*.86)], cap, 8); onion(m, X, y, b*.86, w*.34, cap); cyl(m, (X, y, b*.86), (X, y, b), .22, 'goldleaf', n=4)
+    return m
+def kreml(m, pts, h=13., tall=(), wall='brickred', roofs='jade'):
+    """A town's old fortress: a battlemented wall from corner to corner, with a tower at each and more between them. `tall` numbers the gate towers with a spire."""
+    n = len(pts); T = []
+    for i in range(n):
+        p, q = pts[i], pts[(i+1) % n]; L = math.dist(p, q); u = ((q[0]-p[0])/L, (q[1]-p[1])/L); v = (-u[1]*2.2, u[0]*2.2); prism(m, [(p[0]-v[0], p[1]-v[1]), (q[0]-v[0], q[1]-v[1]), (q[0]+v[0], q[1]+v[1]), (p[0]+v[0], p[1]+v[1])], [(p[0]-v[0]*.8, p[1]-v[1]*.8), (q[0]-v[0]*.8, q[1]-v[1]*.8), (q[0]+v[0]*.8, q[1]+v[1]*.8), (p[0]+v[0]*.8, p[1]+v[1]*.8)], D, h, wall, 'bags')
+        k = max(1, round(L/130)); T += [(p[0]+(q[0]-p[0])*j/k, p[1]+(q[1]-p[1])*j/k) for j in range(k)]
+    for i, (x, y) in enumerate(T):
+        if i in tall: box(m, x, y, 8, 8, D, 28, wall, 'tower'); pinnacles(m, square(x, y, 7), .9, 28, 34, 'chalkwall'); box(m, x, y, 5.4, 5.4, 28, 42, wall, 'tower'); turned(m, x, y, [(5, 42), (4.6, 50), (.4, 66)], roofs, 8); turned(m, x, y, [(1.5, 66.), (.1, 71)], 'vermilion', 5)
+        else: box(m, x, y, 6, 6, D, 20, wall, 'tower'); spike(m, x, y, 6.6, 20, 36, roofs)
+    return m
+def kremlin():
+    """The Moscow Kremlin above its river: twenty towers, the white cathedrals round Ivan's bell tower, the long yellow palace, the Senate and the Arsenal."""
+    m = Model(); kreml(m, [(-300, -400), (-60, -410), (210, -400), (222, -60), (40, 300), (-75, 470), (-190, 100), (-318, -230)], 14, (6, 8, 10, 12, 16)); G = 'goldleaf'; Y = 'ochre'
+    slab(m, -30, -260, 210, 90, 'lawn', .5); [sobor(m, x, y, k, 'chalkwall', G) for x, y, k in ((-70, -150, 1.25), (-20, -225, 1.3), (-90, -235, .92))]
+    turned(m, 10, -175, [(9, D), (8.4, 34), (7, 36), (6.6, 54), (5, 56), (4.6, 70)], 'chalkwall', 8); onion(m, 10, -175, 70, 5.4, G); cyl(m, (10, -175, 78), (10, -175, 85), .3, G, n=4); box(m, 10, -152, 8, 13, D, 26, 'chalkwall', 'tower'); onion(m, 10, -152, 27, 4, G)
+    court(m, -185, -265, 62, 58, 13, 27, Y, 'jade', 6); box(m, -185, -323, 20, 3, 27, 36, 'chalkwall', 'win', 'jade'); court(m, 120, 60, 58, 48, 12, 22, Y, 'jade', 5); turned(m, 158, 60, [(12, 20), (12, 30), (8, 35), (.3, 38)], 'jade', 14); cyl(m, (158, 60, 38), (158, 60, 48), .3, 'zinc', n=4); m.box((158, 60, 44), (163, 60.2, 48), 'vermilion', '')
+    court(m, -80, 270, 58, 72, 12, 20, 'stucco', 'jade', 5); hall(m, 140, -120, 26, 60, 18, 4, Y, 'win', 'jade'); [tree(m, x, y, 6, 6) for x, y in ((-240, -120), (-210, -80), (-180, -30), (60, -330), (110, -320), (160, -300), (-150, 40), (20, 150))]
+    box(m, 262, 90, 8, 8, D, 6, 'vermilion', ''); box(m, 262, 90, 5, 5, 6, 10, 'soot', ''); return m
+def basil():
+    """St Basil's on Red Square: a tall tent among eight towers, and no two of its domes alike."""
+    m = Model(); box(m, 0, 0, 21, 19, D, 7, 'brickred', 'bags', 'jade'); turned(m, 0, 0, [(7.5, 7), (7, 26), (6.4, 28), (1.4, 46)], 'brickred', 8); onion(m, 0, 0, 46, 2.2, 'goldleaf')
+    for i in range(8): a = i*math.tau/8; big = i % 2 == 0; r = 14.5; x, y = r*math.cos(a), r*math.sin(a); z = 27 if big else 20; q = 4.2 if big else 3.1; turned(m, x, y, [(q, 7), (q*.94, z-4), (q*.7, z)], ('brickred', 'chalkwall')[i % 2], 8); onion(m, x, y, z, q*1.05, ('jade', 'vermilion', 'bluetile', 'ochre', 'turquoise', 'jade', 'vermilion', 'bluetile')[i]); cyl(m, (x, y, z+q*2), (x, y, z+q*2+4), .2, 'goldleaf', n=4)
+    box(m, 17, -17, 4, 4, D, 18, 'chalkwall', 'tower'); spike(m, 17, -17, 4.4, 18, 30, 'jade'); return m
+def gosprom():
+    """The House of State Industry at Kharkov, 1928: a half ring of concrete towers joined by bridges, sixty metres high and seen from everywhere."""
+    m = Model(); S = 'greywall'
+    for i in range(-4, 5):
+        a = i*.33; r = 115; x, y = -r*math.cos(a)+60, r*math.sin(a); h = (62, 44, 52, 36, 30)[abs(i)]; box(m, x, y, 13, 12, D, h, S, 'win', 'conc'); box(m, x, y, 6, 6, h, h+6, S, 'win', 'conc'); box(m, x-20, y*1.15, 9, 11, D, h*.7, S, 'win', 'conc')
+        if i < 4: b = (i+.5)*.33; X, Y = -r*math.cos(b)+60, r*math.sin(b); box(m, X, Y, 6, 11, D, 16, S, 'win', 'conc'); box(m, X, Y, 3, 13, 24, 30, S, 'win', 'conc')
+    cyl(m, (-55, 0, 68), (-55, 0, 100), .5, 'zinc', n=4); return m
+def lavra():
+    """The Monastery of the Caves above the Dnieper: the great bell tower, and the ruin of the cathedral blown up in 1941."""
+    m = Model(); turned(m, 40, 0, [(15, D), (14.4, 26), (12.4, 28), (12, 48), (10, 50), (9.4, 66), (7, 68), (6.4, 78)], 'chalkwall', 8); [cyl(m, (40+r*math.cos(i*math.tau/16), r*math.sin(i*math.tau/16), z), (40+r*math.cos(i*math.tau/16), r*math.sin(i*math.tau/16), z+18), .8, 'chalkwall', n=5) for i in range(16) for z, r in ((29, 13), (50, 10.4))]; onion(m, 40, 0, 78, 6.6, 'goldleaf'); cyl(m, (40, 0, 88), (40, 0, 96), .3, 'goldleaf', n=4)
+    box(m, -30, 0, 22, 18, D, 5, 'soot', 'bags'); box(m, -46, -14, 7, 6, D, 22, 'chalkwall', 'win'); onion(m, -46, -14, 22, 5, 'goldleaf'); prism(m, [(-40, 4), (-10, 2), (-12, 20), (-38, 18)], [(-30, 9), (-24, 9), (-24, 12), (-30, 12)], D, 10, 'soot', 'conc'); [hall(m, x, y, a, b, 9, 4, 'chalkwall', 'win', 'jade') for x, y, a, b in ((-10, 56, 44, 7), (-10, -56, 44, 7), (-78, 0, 7, 40))]; sobor(m, -40, -92, .7, 'chalkwall', 'goldleaf'); [tree(m, x, y, 6, 6) for x, y in ((66, 34), (70, -30), (10, 36), (4, -36), (-62, 30))]; return m
+def sofia():
+    """St Sophia in Kiev: thirteen green and gold domes behind a tall blue and white bell tower."""
+    m = Model(); box(m, -20, 0, 26, 27, D, 17, 'chalkwall', 'win', 'jade')
+    for x, y, r, z, c in [(-20, 0, 4.6, 29, 'goldleaf')]+[(-20+s*11, t*11, 3.2, 24, 'jade') for s, t in square(0, 0, 1)]+[(-20+s*20, t*20, 3.4, 21, 'jade') for s, t in square(0, 0, 1)]+[(-20+u, v, 2.6, 20, 'jade') for u, v in ((20, 0), (-20, 0), (0, 20), (0, -20))]: turned(m, x, y, [(r*.9, 15), (r*.9, z)], 'chalkwall', 10); onion(m, x, y, z, r, c)
+    z = 0
+    for q, h in ((7.4, 20), (6.6, 38), (5.6, 54), (4.6, 64)): box(m, 52, 0, q, q, z or D, h, 'seablue', 'tower'); box(m, 52, 0, q+.6, q+.6, h-1, h, 'chalkwall', ''); z = h
+    onion(m, 52, 0, 64, 5, 'goldleaf'); [box(m, 0, s*60, 52, 1.2, D, 5, 'chalkwall', '') for s in (1, -1)]; [box(m, s*52, 0, 1.2, 60, D, 5, 'chalkwall', '') for s in (1, -1)]; [tree(m, x, y, 5, 5) for x in (-40, -10, 20) for y in (-44, 44)]; return m
+def vokzal():
+    """A railway station of the south line, plaster and green iron, a platform roof behind it and a water tower for the engines."""
+    m = Model(); hall(m, 0, 0, 7, 46, 9, 4, 'ochre', 'win', 'jade', 3); [hall(m, 0, y, 9, 9, 14, 5, 'chalkwall', 'win', 'jade', 3) for y in (-42, 0, 42)]; box(m, -24, 0, 4, 52, 5, 5.5, 'jungleplank', '', 'tinroof'); [cyl(m, (-24, y, D), (-24, y, 5), .3, 'jungleplank', n=4) for y in range(-48, 49, 12)]; turned(m, -28, 66, [(4, D), (3.4, 14), (5.6, 16), (5.6, 23), (.2, 28)], 'brickred', 10); return m
+def melnitsa():
+    """A post mill on its hill, the tallest thing for miles."""
+    m = Model(); prism(m, square(0, 0, 3.6)[:2]+square(0, 0, 3.6)[:1:-1], square(0, 0, 1.4)[:2]+square(0, 0, 1.4)[:1:-1], D, 3.4, 'jungleplank', 'rib'); box(m, 0, 0, 3, 3.4, 3, 10.6, 'jungleplank', 'rib'); roof(m, 0, 0, 3.6, 4, 10.6, 2.8, 'straw')
+    for i in range(4):
+        a = i*math.pi/2+.5; c, s = math.cos(a), math.sin(a); P = lambda r, w: (3.9, c*r-s*w, 9.4+s*r+c*w); m.poly([P(1, -.12), P(9, -.12), P(9, .12), P(1, .12)], 'jungleplank', ''); m.poly([P(2.4, .1), P(8.8, .1), P(8.8, 1.7), P(2.4, 1.7)], 'chalkwall', 'rib')
+    return m
+RUS = dict(izbas=izbas, kupets=kupets, prospekt=prospekt, zavod=zavod, tserkov=tserkov); TOWN |= RUS
+MODELS |= RUS | {k: globals()[k] for k in 'kremlin basil gosprom lavra sofia vokzal melnitsa'.split()} | dict(izba43=izba, khata=lambda: izba('chalkwall'), izbatin=lambda: izba('ochre', top='tinroof'), kremltula=lambda: sobor(kreml(Model(), [(-150, -100), (150, -100), (150, 100), (-150, 100)], 10), 0, 0, 1.1, 'brickred', 'jade', 70), kremlkolomna=lambda: sobor(kreml(Model(), [(-190, -120), (120, -150), (200, 60), (-60, 150)], 15), 0, 0, 1.1, 'chalkwall', 'bluetile', 44),
+    soborkursk=lambda: sobor(Model(), 0, 0, 1.25, 'ochre', 'jade', 62), soborgold=lambda: sobor(Model(), 0, 0, 1.2, 'chalkwall', 'goldleaf', 58), soborsmolensk=lambda: sobor(kreml(Model(), [(-95, -70), (95, -70), (95, 70), (-95, 70)], 6), 0, 0, 1.75, 'jade', 'goldleaf', 58), soborkharkov=lambda: sobor(Model(), 0, 0, 1.35, 'pinkwall', 'zinc', 80), soborblue=lambda: sobor(Model(), 0, 0, 1.2, 'seablue', 'goldleaf', 60))
+for k, v in dict(izbas=[(x, y, 5.6, 4.4, 5.2, ('jungleplank', 'ochre')[i % 2], 'win', ('straw', 'tinroof')[(i+(y > 0)) % 2]) for i, x in enumerate((-35, -11, 13, 37)) for y in (-23, 19)], kupets=[(0, s*24, 43, 8, 11, c, 'win', t) for s, c, t in ((1, 'chalkwall', 'jade'), (-1, 'ochre', 'terracotta'))], prospekt=[(0, s*25, 44, 8, 24, c, 'win', 'tinroof') for s, c in ((1, 'ochre'), (-1, 'stucco'))]+[(s*38, 0, 7, 17, 18, 'greywall', 'win', 'tinroof') for s in (1, -1)], zavod=[(-10, -12, 33, 18, 12, 'brickred', 'win', 'greywall'), (-16, 24, 26, 7, 13, 'brickred', 'win', 'tinroof'), (35, 24, 1.8, 1.8, 56, 'brickred', '', 'soot')], tserkov=[(0, 0, 9, 9, 14, 'chalkwall', 'win', 'jade'), (0, 0, 2.6, 2.6, 25, 'chalkwall', '', 'jade'), (15, 0, 3, 3, 24, 'chalkwall', 'tower', 'jade')]).items(): MODELS[k+'_far'] = lambda v=v: flatfar(v)
+ZERO[12] = (36.300, 51.750, 69400., 111250.)
+PLACES[12] = [('kremlin',37.6165,55.7525,0),('basil',37.6231,55.7525,90),('bigstationfr',37.6560,55.7765,60),('bigstationfr',37.5670,55.7430,200),('thermal',37.6300,55.7430,0),('steelworks',37.7100,55.7850,20),('soborgold',37.5560,55.7260,90),
+  ('soborkursk',36.1925,51.7300,180),('vokzal',36.2280,51.7520,0),('melnitsa',36.0900,51.7000,40),('melnitsa',36.7000,51.0700,80),('melnitsa',36.2700,52.2900,10),('melnitsa',36.3500,51.2500,-30),('vokzal',36.7480,51.0400,90),('vokzal',36.3040,52.3180,90),
+  ('soborblue',36.0730,52.9640,180),('vokzal',36.1170,52.9450,30),('soborkharkov',36.2230,49.9900,180),('gosprom',36.2270,50.0065,90),('bigstationfr',36.2050,49.9960,0),('steelworks',36.3500,49.9400,0),('soborgold',36.2320,49.9920,180),('vokzal',36.5800,50.5950,0),('soborkursk',36.5900,50.6000,180),
+  ('kremltula',37.6170,54.1955,0),('steelworks',37.6800,54.1700,0),('kremlkolomna',38.7590,55.1040,0),('soborsmolensk',32.0560,54.7890,180),('vokzal',32.0350,54.8000,90),('soborblue',34.3600,53.2480,180),('vokzal',34.3440,53.2100,0),('soborgold',36.2500,54.5070,180),
+  ('lavra',30.5573,50.4347,0),('sofia',30.5143,50.4529,0),('soborblue',30.5180,50.4590,0),('soborkharkov',30.5089,50.4447,180),('bigstationfr',30.4900,50.4405,40),('soborgold',34.5520,49.5880,180),('soborblue',39.2080,51.6730,180),('steelworks',39.6300,52.5700,0),('steelworks',35.0000,48.4800,0),('soborgold',35.0650,48.4560,180),('steelworks',37.5700,48.7300,0),('soborgold',31.3080,51.4900,180),('soborkursk',34.8000,50.9080,180),('soborgold',38.5020,52.6250,180),('thermal',40.5000,52.9000,0)]
 FIXED = [('hooverdam', 26532., -24400., 0), ('tillmanbridge', 26532., -24940., 0)]      # exactly on the river of the map
 def table():
     out = []; put = lambda k, n, x, y, a, year=0: out.append(dict(map=k, name=n, at=[round(x, 1), round(y, 1)], turn=round(math.radians(a), 3), long=1., year=year))

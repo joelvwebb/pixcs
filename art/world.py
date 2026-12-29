@@ -1,12 +1,12 @@
-"""Bakes a map into assets/: `python world.py` for Taiwan and the Fujian coast, `python world.py vietnam` for Da Nang to Hanoi, `python world.py pacific` for Rabaul to Guadalcanal, `python world.py channel` for southern England and northern France, `python world.py arctic` for the far north, `python world.py korea` for Korea, `python world.py reich` for Germany, `python world.py nevada` for the training grounds, `python world.py gulf` for Iraq and the Gulf, `python world.py japan` for southern Japan. Bases and cities are read from src/land.rs, src/vietnam.rs, src/pacific.rs, src/channel.rs, src/arctic.rs, src/korea.rs, src/reich.rs, src/nevada.rs or src/gulf.rs."""
+"""Bakes a map into assets/: `python world.py` for Taiwan and the Fujian coast, `python world.py vietnam` for Da Nang to Hanoi, `python world.py pacific` for Rabaul to Guadalcanal, `python world.py channel` for southern England and northern France, `python world.py arctic` for the far north, `python world.py korea` for Korea, `python world.py reich` for Germany, `python world.py nevada` for the training grounds, `python world.py gulf` for Iraq and the Gulf, `python world.py japan` for southern Japan, `python world.py ost` for the country round Kursk. Bases and cities are read from src/land.rs, src/vietnam.rs, src/pacific.rs, src/channel.rs, src/arctic.rs, src/korea.rs, src/reich.rs, src/nevada.rs or src/gulf.rs."""
 from concurrent.futures import ThreadPoolExecutor
 import math, os, re, sys
 import numpy as np
 from PIL import Image, ImageDraw
 from render import h2
-HERE = os.path.dirname(os.path.abspath(__file__)); PAC = 'pacific' in sys.argv; CHAN = 'channel' in sys.argv; ARC = 'arctic' in sys.argv; KOR = 'korea' in sys.argv; REI = 'reich' in sys.argv; NEV = 'nevada' in sys.argv; GUL = 'gulf' in sys.argv; MID = 'midway' in sys.argv; FAL = 'falklands' in sys.argv; JAP = 'japan' in sys.argv; NAM = 'vietnam' in sys.argv or PAC or CHAN or ARC or KOR or REI or NEV or GUL or MID or FAL or JAP; N = 2048 if REI or NEV or GUL or MID or FAL or JAP else 1024; CELL, CX, CY = (520., 0., 0.) if JAP else (500., -60000., 60000.) if MID else (500., -256000., 0.) if FAL else (580., -21765., 341307.) if GUL else (264., 16500., 79000.) if NEV else (500., 139500., 36700.) if REI else (900., 43300., 78900.) if KOR else (1100., 364000., 71000.) if ARC else (1000., -34000., 129000.) if PAC else (650., 22577., -114700.) if CHAN else (650., -184400., 296000.) if NAM else (500., -63000., -29000.)
-def at(lon, lat): return ((lon-130.500)*96130, (lat-30.300)*110860) if JAP else ((lon+177.330)*98100, (lat-28.212)*110850) if MID else ((lon+59.000)*69100, (lat+51.600)*111270) if FAL else ((lon-45.528)*95460, (lat-27.901)*110850) if GUL else ((lon+115.034)*89060, (lat-36.236)*110980) if NEV else ((lon-5.590)*69400, (lat-51.070)*111250) if REI else ((lon-127.007)*87850, (lat-37.239)*110990) if KOR else ((lon-18.540)*39890, (lat-69.056)*111570) if ARC else ((lon-156.707)*110615, (lat+7.917)*110590) if PAC else ((lon-.0325)*71110, (lat-51.331)*111230) if CHAN else ((lon-108.199)*105443, (lat-16.044)*110650) if NAM else ((lon-120.620)*101616, (lat-24.264)*110770)
-OUT = HERE+'/../assets/'+('jap_' if JAP else 'mid_' if MID else 'falk_' if FAL else 'pac_' if PAC else 'chan_' if CHAN else 'arc_' if ARC else 'kor_' if KOR else 'rei_' if REI else 'nev_' if NEV else 'gulf_' if GUL else 'nam_' if NAM else ''); src = open(HERE+('/../src/japan.rs' if JAP else '/../src/midway.rs' if MID else '/../src/falk.rs' if FAL else '/../src/pacific.rs' if PAC else '/../src/channel.rs' if CHAN else '/../src/arctic.rs' if ARC else '/../src/korea.rs' if KOR else '/../src/reich.rs' if REI else '/../src/nevada.rs' if NEV else '/../src/gulf.rs' if GUL else '/../src/vietnam.rs' if NAM else '/../src/land.rs')).read()
+HERE = os.path.dirname(os.path.abspath(__file__)); PAC = 'pacific' in sys.argv; CHAN = 'channel' in sys.argv; ARC = 'arctic' in sys.argv; KOR = 'korea' in sys.argv; REI = 'reich' in sys.argv; NEV = 'nevada' in sys.argv; GUL = 'gulf' in sys.argv; MID = 'midway' in sys.argv; FAL = 'falklands' in sys.argv; JAP = 'japan' in sys.argv; OST = 'ost' in sys.argv; NAM = 'vietnam' in sys.argv or OST or PAC or CHAN or ARC or KOR or REI or NEV or GUL or MID or FAL or JAP; N = 2048 if OST or REI or NEV or GUL or MID or FAL or JAP else 1024; CELL, CX, CY = (500., 0., 0.) if OST else (520., 0., 0.) if JAP else (500., -60000., 60000.) if MID else (500., -256000., 0.) if FAL else (580., -21765., 341307.) if GUL else (264., 16500., 79000.) if NEV else (500., 139500., 36700.) if REI else (900., 43300., 78900.) if KOR else (1100., 364000., 71000.) if ARC else (1000., -34000., 129000.) if PAC else (650., 22577., -114700.) if CHAN else (650., -184400., 296000.) if NAM else (500., -63000., -29000.)
+def at(lon, lat): return ((lon-36.300)*69400, (lat-51.750)*111250) if OST else ((lon-130.500)*96130, (lat-30.300)*110860) if JAP else ((lon+177.330)*98100, (lat-28.212)*110850) if MID else ((lon+59.000)*69100, (lat+51.600)*111270) if FAL else ((lon-45.528)*95460, (lat-27.901)*110850) if GUL else ((lon+115.034)*89060, (lat-36.236)*110980) if NEV else ((lon-5.590)*69400, (lat-51.070)*111250) if REI else ((lon-127.007)*87850, (lat-37.239)*110990) if KOR else ((lon-18.540)*39890, (lat-69.056)*111570) if ARC else ((lon-156.707)*110615, (lat+7.917)*110590) if PAC else ((lon-.0325)*71110, (lat-51.331)*111230) if CHAN else ((lon-108.199)*105443, (lat-16.044)*110650) if NAM else ((lon-120.620)*101616, (lat-24.264)*110770)
+OUT = os.environ.get('OUT', HERE+'/../assets/')+('ost_' if OST else 'jap_' if JAP else 'mid_' if MID else 'falk_' if FAL else 'pac_' if PAC else 'chan_' if CHAN else 'arc_' if ARC else 'kor_' if KOR else 'rei_' if REI else 'nev_' if NEV else 'gulf_' if GUL else 'nam_' if NAM else ''); src = open(os.environ['SRC'] if 'SRC' in os.environ else HERE+('/../src/ost.rs' if OST else '/../src/japan.rs' if JAP else '/../src/midway.rs' if MID else '/../src/falk.rs' if FAL else '/../src/pacific.rs' if PAC else '/../src/channel.rs' if CHAN else '/../src/arctic.rs' if ARC else '/../src/korea.rs' if KOR else '/../src/reich.rs' if REI else '/../src/nevada.rs' if NEV else '/../src/gulf.rs' if GUL else '/../src/vietnam.rs' if NAM else '/../src/land.rs')).read()
 BASES = [(n, *at(float(a), float(b)), float(z)) for n, a, b, z in re.findall(r'base\("([^"]+)", (-?[\d.]+), (-?[\d.]+), [\d.]+, ([\d.]+)', src)]
 CITIES = [(n, *at(float(a), float(b)), float(r)*1000) for n, a, b, r in re.findall(r'city\("([^"]+)", (-?[\d.]+), (-?[\d.]+), ([\d.]+)', src)]
 assert MID or FAL or len(BASES) > 9 and len(CITIES) > 12
@@ -51,8 +51,9 @@ if PAC:
     from pacific_land import COAST, ISLES, RIDGES, FLATS, RIVERS, WAYS, ROADS
     # what Japan still holds, for the colour of the chart
     BORDER = Image.new('1', (N, N)); ImageDraw.Draw(BORDER).polygon([((at(a, b)[0]-CX)/CELL+N/2, (at(a, b)[1]-CY)/CELL+N/2) for a, b in [(150,-2),(162,-2),(162,-7.4),(158.4,-7.62),(157.0,-7.55),(156.2,-7.22),(155.4,-7.22),(154,-7.3),(150,-7.6)]], fill=1)
-if CHAN or KOR or REI or NEV or GUL or MID or FAL or JAP:
-    if JAP: from japan_land import COAST, ISLES, RIDGES, FLATS, RIVERS, WAYS, ROADS, HELD
+if CHAN or KOR or REI or NEV or GUL or MID or FAL or JAP or OST:
+    if OST: from steppe_land import COAST, ISLES, RIDGES, FLATS, RIVERS, WAYS, ROADS, HELD
+    elif JAP: from japan_land import COAST, ISLES, RIDGES, FLATS, RIVERS, WAYS, ROADS, HELD
     elif MID: from midway_land import COAST, ISLES, RIDGES, FLATS, RIVERS, WAYS, ROADS, HELD
     elif FAL: from falk_land import COAST, ISLES, RIDGES, FLATS, RIVERS, WAYS, ROADS, HELD
     elif KOR: from korea_land import COAST, ISLES, RIDGES, FLATS, RIVERS, WAYS, ROADS, HELD
@@ -94,14 +95,14 @@ def window(a, b, pad):
 if __name__ == '__main__':
     j, i = np.mgrid[0:N, 0:N]; X, Y = (i-N/2)*CELL+CX, (j-N/2)*CELL+CY
     shore = np.full((N, N), -1e9)
-    for poly in COAST if NAM and (PAC or CHAN or ARC or KOR or REI or NEV or GUL or MID or FAL or JAP) else (TAIWAN, CHINA)+((HAINAN,) if NAM else ()):
+    for poly in COAST if NAM and (OST or PAC or CHAN or ARC or KOR or REI or NEV or GUL or MID or FAL or JAP) else (TAIWAN, CHINA)+((HAINAN,) if NAM else ()):
         p = [at(*q) for q in poly]; im = Image.new('1', (N*4, N*4)); ImageDraw.Draw(im).polygon([(((x-CX)/CELL+N/2+.5)*4, ((y-CY)/CELL+N/2+.5)*4) for x, y in p], fill=1); inside = np.array(im)[2::4, 2::4]
         d = ring(X, Y, p)
         shore = np.maximum(shore, np.where(inside, d, -d))
     isle = np.zeros((N, N))
     for _, lon, lat, w, h, tilt, top in ISLES:
         x, y = at(lon, lat); t = math.radians(tilt); u, v = (X-x)*math.cos(t)-(Y-y)*math.sin(t), (X-x)*math.sin(t)+(Y-y)*math.cos(t); q = np.hypot(u/(w*1000), v/(h*1000)); shore = np.maximum(shore, (1-q)*min(w, h)*1000); isle = np.maximum(isle, top*np.clip(1-q, 0, 1)**.7)
-    if not MID: shore += (fbm(X/11000+3, Y/11000+9, 21)-.5)*3400+(fbm(X/2600+3, Y/2600+9, 25)-.5)*1100                                  # a less regular coast
+    if not MID and not OST: shore += (fbm(X/11000+3, Y/11000+9, 21)-.5)*3400+(fbm(X/2600+3, Y/2600+9, 25)-.5)*1100                                  # a less regular coast
     if FAL: shore += smooth(9000, 1500, abs(shore))*((fbm(X/6200+5, Y/6200+2, 29)-.5)*6800+(fbm(X/1900+5, Y/1900+2, 33)-.5)*1800)*np.where(X > -300000, 1, .15)      # long inlets everywhere
     dry = shore.copy()                                                                                                      # how far inland, before the rivers cut in
     U, V = X+(fbm(X/5000, Y/5000, 23)-.5)*2600, Y+(fbm(X/5000, Y/5000, 27)-.5)*2600
@@ -119,24 +120,24 @@ if __name__ == '__main__':
         for x, y in spots('const SITES')+spots('const DEPOTS')+spots('const FRONTS'): shore = np.maximum(shore, 900-np.hypot(X-x, Y-y))
         for _, x, y, r in CITIES: shore = np.maximum(shore, r+700-np.hypot(X-x, Y-y))
     for _, x, y, z in [] if MID else BASES: shore = np.maximum(shore, 3300-np.hypot(X-x, Y-y))
-    big = np.zeros((N, N)); G, H = (X+(fbm(X/26000, Y/26000, 11)-.5)*44000+(fbm(X/9000, Y/9000, 13)-.5)*15000, Y+(fbm(X/26000, Y/26000, 17)-.5)*44000+(fbm(X/9000, Y/9000, 19)-.5)*15000) if REI else (X, Y)      # no straight hills in Germany
+    big = np.zeros((N, N)); G, H = (X+(fbm(X/26000, Y/26000, 11)-.5)*44000+(fbm(X/9000, Y/9000, 13)-.5)*15000, Y+(fbm(X/26000, Y/26000, 17)-.5)*44000+(fbm(X/9000, Y/9000, 19)-.5)*15000) if REI or OST else (X, Y)      # no straight hills in Germany
     for line, west, east in RIDGES:
         q = [(*at(a, b), h) for a, b, h in line]
         for k, (a, b) in enumerate(zip(q, q[1:])): w = window(a, b, max(west, east)+30000); d, t, s = seg(G[w], H[w], a, b); reach = np.where(s < 0, east, west); reach = np.where(((t <= 0) & (k == 0)) | ((t >= 1) & (k == len(q)-2)), min(west, east), reach); big[w] = np.maximum(big[w], (a[2]+(b[2]-a[2])*t)*np.clip(1-d/reach, 0, 1)**1.25)
     main = np.array(BORDER) if NAM else (X-at(118.9, 24.4)[0])*.80-(Y-at(118.9, 24.4)[1])*.60 < 42000            # China: everything north-west of the middle of the strait
     inland = np.clip(dry if NAM else shore, 0, None); hills = smooth(2500, 60000, inland)*(200+1150*fbm(X/21000+4, Y/21000+2, 31))+smooth(1500, 9000, inland)*330*np.clip(fbm(X/9000+1, Y/9000+7, 34)-.42, 0, 1)*2.4
-    big = np.where(main, np.maximum(big, hills), big*(.72+.5*fbm(X/7000, Y/7000, 41))) if not NAM else np.maximum(big*(.62+.7*fbm(X/7000, Y/7000, 41)), hills*(.11 if CHAN or REI or FAL else .34 if ARC else .7))
+    big = np.where(main, np.maximum(big, hills), big*(.72+.5*fbm(X/7000, Y/7000, 41))) if not NAM else np.maximum(big*(.62+.7*fbm(X/7000, Y/7000, 41)), hills*(.05 if OST else .11 if CHAN or REI or FAL else .34 if ARC else .7))
     up = np.zeros((N, N))
     for poly, z in FLATS:
         q = [at(*p) for p in poly]; im = Image.new('1', (N, N)); ImageDraw.Draw(im).polygon([((x-CX)/CELL+N/2, (y-CY)/CELL+N/2) for x, y in q], fill=1); inside = np.array(im); d = ring(X, Y, q)
         k = smooth(-7000, 5000, np.where(inside, d, -d)+(fbm(X/9000, Y/9000, 44)-.5)*9000); big *= 1-.97*k; up = np.maximum(up, z*k)
     for _, x, y, r in CITIES: big = big*smooth(.8*r, 1.7*r+2000, np.hypot(X-x, Y-y)+(fbm(X/3000+5, Y/3000+1, 63)-.5)*2500)      # cities lie on level ground: Taipei in its basin
-    rough = np.clip(big/1500, 0, 1)*.88+.05; rough = np.where(isle > 60, .16, rough); rough = np.minimum(rough, .08) if MID else np.maximum(rough, .2) if PAC else np.maximum(rough, .10) if ARC else np.maximum(rough*.8, .04) if CHAN or REI else np.maximum(rough, .07) if FAL else rough        # jungle down to the beach
+    rough = np.clip(big/1500, 0, 1)*.88+.05; rough = np.where(isle > 60, .16, rough); rough = np.minimum(rough, .08) if MID else np.maximum(rough, .2) if PAC else np.maximum(rough, .10) if ARC else np.maximum(rough*.8, .04) if CHAN or REI or OST else np.maximum(rough, .07) if FAL else rough        # jungle down to the beach
     h = 6+smooth(0, 14000, inland)*(38 if not NAM else 0 if MID else 8)+up+big+isle+(fbm(X/4000, Y/4000, 51)-.5)*(1 if MID else 18)
     if MID: h -= 4
     town = np.zeros((N, N)); ragged = (fbm(X/2600, Y/2600, 61)-.5)
     for _, x, y, r in CITIES: town = np.maximum(town, np.clip(1.05-np.hypot(X-x, Y-y)/r*.62+ragged*.75, 0, 1))
-    town = np.maximum(town, np.clip((fbm(X/3300+8, Y/3300+3, 66)-(.76 if PAC else .7 if CHAN or REI else .82 if ARC or FAL else .66))*5, 0, .75)); town *= 1-smooth(120, 420, big)      # villages on the plains
+    town = np.maximum(town, np.clip((fbm(X/3300+8, Y/3300+3, 66)-(.76 if PAC else .7 if CHAN or REI else .74 if OST else .82 if ARC or FAL else .66))*5, 0, .75)); town *= 1-smooth(120, 420, big)      # villages on the plains
     for _, x, y, z in BASES:
         q = np.hypot(X-x, Y-y); f = smooth(2900, 6500, q); h = z+(h-z)*f; rough = .0+rough*f; town *= smooth(2700, 3300, q)
     ice = pools*1.

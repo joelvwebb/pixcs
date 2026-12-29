@@ -85,10 +85,11 @@ vec3 fields(vec2 p, vec2 q, float lum, float grain, float t) {
 }
 // the fields of England and France: pasture, corn and roots behind hedges, small and deep between the hedges of Normandy
 vec3 hedged(vec2 p, vec2 q, float lum, float grain, float t) {
-    bool bocage = p.x < 7000.0 + 9000.0 * vn(p / 21000.0) && p.y < -198000.0; vec2 size = bocage ? vec2(125.0, 95.0) : vec2(260.0, 190.0); float bent = floor(q.y / size.y); q.x += h2(vec2(bent, 3.0)) * size.x; vec2 i = floor(q / size), f = q - i * size;
+    bool bocage = !STEPPE && p.x < 7000.0 + 9000.0 * vn(p / 21000.0) && p.y < -198000.0; vec2 size = bocage ? vec2(125.0, 95.0) : STEPPE ? vec2(1150.0, 760.0) : vec2(260.0, 190.0); float bent = floor(q.y / size.y); q.x += h2(vec2(bent, 3.0)) * size.x; vec2 i = floor(q / size), f = q - i * size;
     if (h2(i + 51.0) < 0.35) { size.x *= 0.5; i.x = i.x * 2.0 + step(size.x, f.x); f.x = mod(f.x, size.x); } float edge = min(min(f.x, size.x - f.x), min(f.y, size.y - f.y)), kind = h2(i + 5.0), rows = sin((h2(i + 8.0) < 0.5 ? f.x : f.y) * 6.2832 / 3.4) * 0.8 * vis(1.7); lum += (h2(i + 19.0) - 0.5) * 1.2; vec3 c;
     if (kind < (bocage ? 0.66 : 0.36)) c = grass(lum + 0.5 + grain * 1.3 + (vn(f / 9.0) - 0.5) * 1.6 * vis(9.0));
     else if (kind < 0.74) c = HARVEST ? wheat(lum + (kind < 0.55 ? 0.9 : 1.7) + grain * 0.8 + rows * (kind < 0.55 ? 0.3 : 0.9)) : mix(rice(lum + 0.8 + grain * 0.8 + rows * 0.3), wheat(lum + 0.6), 0.25);
+    else if (STEPPE && kind < 0.82) c = mix(wheat(lum + 2.6 + grain), vec3(0.93, 0.70, 0.12) * (0.62 + 0.06 * lum), 0.55 + 0.25 * rows * vis(3.4));       // sunflowers
     else if (kind < 0.88) c = beet(lum + 0.6 + grain + rows * 1.1); else c = soil(lum + (HARVEST ? 1.3 : 0.8) + grain * 0.8 + rows);
     float wide = bocage ? 3.4 : 1.9; if (edge < max(wide, px * 0.6) && px < 26.0 && h2(i + 27.0) > 0.12) { float leaf = h2(floor(p / max(1.4, px * 1.3))); c = mix(c, wood(lum + 0.2 + leaf * 1.6), px < 9.0 ? 1.0 : 0.55); }
     else if (edge < wide * 2.2 && px < 3.0 && f.x < size.x * 0.5) c *= 0.78;

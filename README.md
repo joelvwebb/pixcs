@@ -6,10 +6,10 @@ A combat flight simulator in pixels, for Windows, Linux and Android tablets. Sta
 
 **[Download the game](https://pixcs.joelvwebb.com/download.html)** | **[Website and video](https://pixcs.joelvwebb.com)** | **[Flight manual](https://pixcs.joelvwebb.com/manual.html)** | **[Changes](https://pixcs.joelvwebb.com/changes.html)**
 
-This is version 2.3.0. PixCS is free, plays offline, and is written in Rust.
+This is version 2.4.0. PixCS is free, plays offline, and is written in Rust.
 
-- **162 aircraft**, from the Spitfire and the Bf 109 to the F-35 and the J-20, each with its own cockpit and its own way of flying
-- **16 campaigns** in real time: Battle of Britain 1940, Midway 1942, Solomons 1943, Normandy 1944, Germany and Japan 1945, Korea 1951, Vietnam 1966 and 1972, Arctic 1975, Falklands 1982, Gulf War 1991, Taiwan 1998, and Taiwan, the Arctic and Korea in 2030, from either side
+- **169 aircraft**, from the Spitfire and the Bf 109 to the F-35 and the J-20, each with its own cockpit and its own way of flying
+- **17 campaigns** in real time: Battle of Britain 1940, Midway 1942, Solomons and Kursk 1943, Normandy 1944, Germany and Japan 1945, Korea 1951, Vietnam 1966 and 1972, Arctic 1975, Falklands 1982, Gulf War 1991, Taiwan 1998, and Taiwan, the Arctic and Korea in 2030, from either side
 - **Your own pilot and paint**, for every air force and time, with the markings of real squadrons
 - **Full-size maps** with airfields, carrier groups that sail, weather, and day and night
 - **A new look, still in pixels**: deep clouds that throw shadows, sun and shade on everything that flies, floats or drives, vapour trails and wakes, and aircraft with plates, rivets, hatches and worn paint. One switch goes back to the classic look
@@ -103,6 +103,13 @@ Pick a task from the board, or click on the map and set your own. Or take no ord
 </tr></table>
 
 **Midway 1942.** Four Japanese carriers against three American ones. Find them before they find you. A carrier can be sunk, and then her aircraft have no deck to come home to.
+
+**Kursk 1943.** July on the steppe, from Orel to Kharkov, with Moscow on the northern edge of the map. The largest tank battle of the war goes on below you. Hunt tanks in a Shturmovik with a gunner behind you, keep the fighters off the Pe-2s, and hold the line until the counterattack. Or fly the cannon Stuka and the Hs 129 for the Luftwaffe and try to close the pocket.
+
+<table><tr>
+<td width="50%"><img src="website/shots/ost-kursk.png" alt="Kursk"><br><sub>The town of Kursk</sub></td>
+<td width="50%"><img src="website/shots/ost-map.png" alt="The map of the campaign"><br><sub>The map of the campaign</sub></td>
+</tr></table>
 
 **Japan 1945.** The last summer of the war, from Okinawa to Osaka. Escort Superfortresses, strike railways and the fleet at Kure, and stop the kamikazes before they reach the ships. In August the American player has to decide about the atomic bomb: fly the Enola Gay to Hiroshima, for which the game gives no points and no medal, or refuse, and then the landing on Kyushu begins in November.
 
@@ -295,6 +302,20 @@ Three days in June. The carriers find each other or they do not, and everything 
 | <img src="website/shots/jet-b17e.png" width="150" alt="B-17E Flying Fortress"> | **B-17E Flying Fortress** | United States | Ten men and eleven guns. It searches all day, and bombs ships from high up. | Eight 500 lb or four 1,000 lb bombs, gunners |
 | <img src="website/shots/jet-zero21.png" width="150" alt="A6M2 Zero"> | **A6M2 Zero** | Japan | The light Zero of 1941. Nothing at Midway can turn with it, and one short burst sets it on fire. | Two 20 mm cannons, two machine guns, small bombs |
 | <img src="website/shots/jet-d3a1.png" width="150" alt="Aichi D3A1"> | **Aichi D3A1** | Japan | The dive bomber that Japan began the war with. Fixed wheels, very exact, and nimble once the bomb is gone. | 550 lb bomb, two small bombs, two guns, rear gunner |
+
+### Kursk 1943
+
+The largest tank battle of the war, seen from just above the tanks. The Bf 109G, the Fw 190A and F and the Ju 88 fly for Germany too. These seven are new.
+
+| | Aircraft | Flies for | What it is like | Weapons |
+|---|---|---|---|---|
+| <img src="website/shots/jet-il2.png" width="150" alt="Il-2 Shturmovik"> | **Il-2 Shturmovik** | Red Air Force | Engine and crew sit in a tub of armour steel. Slow, very hard to kill, and it goes for tanks with small bombs, rockets and cannon. | Two 23 mm cannons, two machine guns, bombs, rockets, rear gunner |
+| <img src="website/shots/jet-yak9t.png" width="150" alt="Yak-9"> | **Yak-9** | Red Air Force | Light, simple and quick to turn. Best below 13,000 feet, and the choice of the French pilots of the Normandie squadron. | One 20 mm cannon, one machine gun |
+| <img src="website/shots/jet-la5.png" width="150" alt="La-5FN"> | **La-5FN** | Red Air Force | A big engine on a small wooden airframe. Near the ground it is as fast as a Focke-Wulf. | Two 20 mm cannons, two small bombs |
+| <img src="website/shots/jet-pe2.png" width="150" alt="Pe-2"> | **Pe-2** | Red Air Force | A dive bomber that began as a fighter. It is quick, and it lands fast too. | Bombs up to 250 kg, five machine guns, crew of three |
+| <img src="website/shots/jet-p39.png" width="150" alt="P-39N Airacobra"> | **P-39N Airacobra** | Red Air Force | From America, with the engine behind the pilot and a 37 mm cannon in the nose. Do not let it spin. | 37 mm cannon, two heavy machine guns, a bomb or a tank |
+| <img src="website/shots/jet-ju87g.png" width="150" alt="Ju 87G"> | **Ju 87G** | Luftwaffe | The last Stuka carries two 37 mm guns with twelve rounds each. One hit through the engine deck stops a tank. | Two 37 mm guns, two machine guns, rear gunner |
+| <img src="website/shots/jet-hs129.png" width="150" alt="Hs 129B"> | **Hs 129B** | Luftwaffe | A small armoured cabin between two captured French engines, built to hunt tanks. | 30 mm gun, two 20 mm cannons, two machine guns, bombs |
 
 ### Japan 1945
 

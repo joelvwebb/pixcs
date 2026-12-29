@@ -3,7 +3,7 @@ import json, math, os, sys, wave
 from multiprocessing import Pool
 import numpy as np
 from PIL import Image, ImageDraw
-import hornet, jets, f18, f104, red, ground, fleet, support, early, polar, pacific, channel, london, rails, cities, bombers, late, watchers, modern, today, korea, gulf, midway, falk, nippon, cabs, paint
+import hornet, jets, f18, f104, red, ground, fleet, support, early, polar, pacific, channel, london, rails, cities, bombers, late, watchers, modern, today, korea, gulf, midway, falk, nippon, steppe, cabs, paint
 import pit
 from render import R
 import font
@@ -19,7 +19,7 @@ def badger():                                 # the H-6 bomber
 def faces(m):
     """Flat faces only: thick rods become square bars and balls become eight-sided gems."""
     skin = {'upper', 'lower', 'flank', 'flankdk', 'flankdn', 'gull', 'belly', 'ghost', 'silver', 'radome', 'dielec', 'store', 'viper', 'viperdn', 'cat', 'eagle', 'eagledn', 'fulcrum', 'fulcrumdn', 'thunder', 'sea33', 'sea33dn', 'seatan', 'seagreen', 'seadark', 'snowy', 'dove', 'lizard', 'amcgrey', 'airlift', 'nvgreen', 'nvdark', 'night', 'gulldk', 'seablue', 'midblue', 'navywhite', 'drab', 'armygrey', 'ijngreen', 'ijngrey', 'darkearth', 'darkgreen', 'skyduck', 'oceangrey', 'medsea', 'rlm71', 'rlm02', 'rlm65', 'rlm70', 'rlm74', 'rlm75', 'rlm76', 'yellownose', 'rlm81', 'rlm82', 'ballsilver', 'raptor', 'raptordk', 'light2', 'light2dn', 'rhino', 'rhinodn', 'ching', 'mirageup', 'miragedn', 'harrier', 'seaharr', 'dragon', 'dragondn', 'firebird', 'typhoongrey', 'rafalegrey', 'gripengrey', 'tonka', 'felon', 'felondn', 'felondk', 'strikegrey', 'flanker35', 'flank34', 'flank34dn', 'j16grey', 'j15grey', 'kiwi'}
-    newer = set('sabre pvosilver norgesilver nkgreen nkblue nightblk deckblue suesky suegrey navygloss navynight n1green n1metal kiolive kigrey palegrey foxgrey light2dk voodoo koryo koryolow low35 low36 swedeblue swedegreen swededark swedetan frogsky frogsand frogleaf hoggreen hogdark hoggrey stealth tile iraqsand iraqbrown iraqsky jafsand gr3green gr3grey argtan arggreen argsky armada blue42 grey42 ijnlight'.split())      # skins too, but Classic graphics leave them plain
+    newer = set('sabre pvosilver norgesilver nkgreen nkblue nightblk deckblue suesky suegrey navygloss navynight n1green n1metal kiolive kigrey palegrey foxgrey light2dk voodoo koryo koryolow low35 low36 swedeblue swedegreen swededark swedetan frogsky frogsand frogleaf hoggreen hogdark hoggrey stealth tile iraqsand iraqbrown iraqsky jafsand gr3green gr3grey argtan arggreen argsky armada blue42 grey42 ijnlight amtgreen amtblack amtbrown amtblue amtgrey amtdark'.split())      # skins too, but Classic graphics leave them plain
     out = []; three = lambda q: [round(float(v), 3) for v in q]
     add = lambda mat, p, tex=None, c=None: out.append(dict(m=mat, p=[three(q) for q in p]) | ({'t': t} if (t := tex or ('skin' if mat in skin else 'skin2' if mat in newer else 'canopy' if mat == 'canopy' else '')) else {}) | ({'c': three(c)} if c else {}))
     for q in m.p:
@@ -41,7 +41,7 @@ def tone(name, secs, f):
     t = np.arange(int(22050*secs))/22050; w = wave.open(OUT+name, 'wb'); w.setnchannels(1); w.setsampwidth(2); w.setframerate(22050); w.writeframes((f(t)*9000).astype('<i2').tobytes()); w.close()
 if __name__ == '__main__':
     if not sys.argv[1:] or 'models' in sys.argv:
-        ALL.update(bombers.fitted(MODELS | ground.MODELS | f18.MODELS | f104.MODELS | red.MODELS | fleet.MODELS | support.MODELS | early.MODELS | polar.MODELS | pacific.MODELS | channel.MODELS | london.MODELS | rails.MODELS | cities.MODELS | bombers.MODELS | late.MODELS | watchers.MODELS | modern.MODELS | today.MODELS | korea.MODELS | gulf.MODELS | midway.MODELS | falk.MODELS | nippon.MODELS, sys.argv[2:]))
+        ALL.update(bombers.fitted(MODELS | ground.MODELS | f18.MODELS | f104.MODELS | red.MODELS | fleet.MODELS | support.MODELS | early.MODELS | polar.MODELS | pacific.MODELS | channel.MODELS | london.MODELS | rails.MODELS | cities.MODELS | bombers.MODELS | late.MODELS | watchers.MODELS | modern.MODELS | today.MODELS | korea.MODELS | gulf.MODELS | midway.MODELS | falk.MODELS | nippon.MODELS | steppe.MODELS, sys.argv[2:]))
         some = [a for a in sys.argv[1:] if a in ALL]; m = {k: v for k, v in json.load(open(OUT+'models.json'))['models'].items() } if some else {}
         with Pool(3) as p: fresh = dict(p.map(plain, some or ALL, 4)); m |= dict(zip(fresh, p.map(paint.press, fresh.values(), 4)))
         old = json.load(open(OUT+'paints.json')); coats = paint.sheet(m, {(c['body'], c['unit']): c for c in old if some and not {c['body'], *c['parts']} & set(some)}); used = {f['m'] for v in m.values() for f in v} | {f['m'] for q in coats for v in q['parts'].values() for f in v['new']} | {c for q in coats for c in q['swap'].values()}; json.dump(coats, open(OUT+'paints.json', 'w'), separators=(',', ':'))

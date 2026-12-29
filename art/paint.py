@@ -531,6 +531,14 @@ for body, units in dict(a6m5=(('203rd Air Group, Kanoya', '03-09'), ('721st Air 
     for u, n in units: add(body, None, u, J45, [text(n, .5, .5, .14, 'pgold' if body in ('n1k2', 'j2m3') else 'pwhite')])
 for u, tip in (('101st Sentai, Miyakonojo', bands((.35, .5, 'pwhite'), (.6, .75, 'pwhite'))), ('102nd Sentai, Miyakonojo', bands((.35, .5, 'pgold'), (.6, .75, 'pgold'))), ('47th Sentai, Ozuki', bands((.3, .8, 'pred')))): add('ki84', None, u, J45, tip)
 
+# Kursk, July 1943: big numbers on the Soviet fuselages, and the German wings of Luftflotte 4 and 6
+O43 = 'kursk43'
+for body, units in dict(yak9w=(('Normandie Squadron, Khationki', '14', 'pwhite', dict(noser='pblue')), ('6th Guards Fighter Regiment, Tim', '22', 'pgold', dict(noser='pwhite')), ('27th Fighter Regiment, Oboyan', '30', 'pwhite', {})), la5=(('240th Fighter Regiment, Prokhorovka', '14', 'pwhite', {}), ('32nd Guards Fighter Regiment, Yelets', '23', 'pgold', dict(noser='pgold')), ('88th Guards Fighter Regiment, Stary Oskol', '07', 'pwhite', dict(noser='pblue'))),
+    p39=(('30th Guards Fighter Regiment, Kursk East', '49', 'pwhite', {}), ('16th Guards Fighter Regiment, Pokryshkin', '100', 'pwhite', dict(noser='pwhite')), ('27th Fighter Regiment, Gulaev', '01', 'pgold', {})), il2=(('800th Assault Regiment, Tim', '18', 'pwhite', {}), ('617th Assault Regiment, the Avenger', '25', 'pgold', dict(noser='pgold')), ('58th Guards Assault Regiment, Kursk East', '9', 'pred', {})), pe2=(('1st Guards Bomber Corps, Voronezh', '16', 'pwhite', {}), ('24th Bomber Regiment, Yelets', '5', 'pgold', dict(noser='pgold')))).items():
+    for u, n, k, sw in units: add(body, None, u, O43, [], sw, **letters(n, '', k))
+for body, units in dict(bf109g=(('JG 52, Rogan', '1', 'pblack'), ('JG 3 Udet, Rogan', '6', 'pgold'), ('JG 52, Hartmann', '1', 'pwhite')), fw190a=(('JG 51 Moelders, Orel West', '9', 'pwhite'), ('JG 54 Green Heart, Orel West', '8', 'pblack')), fw190f=(('SG 1, Mikoyanovka', '11', 'pred'), ('SG 1, second group', '5', 'pwhite')), ju87g=(('SG 2 Immelmann, Mikoyanovka', '4', 'pwhite'), ('Tank hunters of SG 1', '7', 'pgold')), hs129=(('SG 1, Mikoyanovka', '3', 'pred'), ('Tank hunters of JG 51, Orel', '6', 'pblack'))).items():
+    for u, n, k in units: add(body, None, u, O43, [], **letters(n, '', k), cowl=pic(HEART, 'pgreen') if u[:5] == 'JG 54' else None)
+
 REDS = {'miragef1', 'j11', 'f21', 'mig29', 'jf17', 'su33', 'mig19', 'mig23', 'mig31', 'mig21pf', 'mig21mf', 'mig19s', 'mig17', 'f13', 'mig25', 'su15', 'su24', 'su17', 'bis21', 'j20', 'j35ch', 'j16', 'j10', 'j15t', 'su35', 'su57', 'su34', 'su30', 'mig15', 'yak9', 'la11', 'il10', 'su25'}
 US_WAY = {'usa', 'usa44', 'usalow', None}
 def coat(models, q, hulls):
