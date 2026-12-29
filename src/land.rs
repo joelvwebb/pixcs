@@ -58,8 +58,10 @@ impl World { /// A war with depots, sea lanes and pilots to pick up behind the f
     pub fn west(&self) -> bool { matches!(self.year, 1944 | 1945) }
     /// Nevada: the desert, where people only train.
     pub fn sand(&self) -> bool { self.map == 7 }
-    /// Iraq and the Gulf: desert, but with rivers and palms.
-    pub fn gulf(&self) -> bool { self.map == 8 }
+    /// Iraq, the Gulf and Sinai: desert, but with rivers and palms.
+    pub fn gulf(&self) -> bool { matches!(self.map, 8 | 14) }
+    /// The war of 1991, with what only it had: Scuds, the Nighthawk, burning wells.
+    pub fn storm(&self) -> bool { self.id == "gulf91" }
     /// The far north: snow, ice and mountains that stand in the sea.
     pub fn cold(&self) -> bool { self.map == 4 }
     /// The South Atlantic: open moor, no trees, and carriers whose fate counts.
@@ -68,8 +70,8 @@ impl World { /// A war with depots, sea lanes and pilots to pick up behind the f
     pub fn japan(&self) -> bool { self.map == 11 }
     /// Where streams of heavy bombers come over to be met or guarded, and most targets lie hours away: Germany and Japan in 1945.
     pub fn far(&self) -> bool { self.reich() || self.japan() }
-    /// Before AMRAAM: 1985 and 1991.
-    pub fn eighties(&self) -> bool { matches!(self.year, 1985 | 1991) }
+    /// Before AMRAAM: 1980 to 1991.
+    pub fn eighties(&self) -> bool { matches!(self.year, 1980 | 1984 | 1985 | 1991) }
     /// A war of today: stealth, missiles that reach far, launchers that do too.
     pub fn modern(&self) -> bool { self.year >= 2020 }
     /// An island under siege, fought over in the air until one side can land or gives up: Britain in 1940 and Malta.
@@ -84,15 +86,15 @@ pub const TAIWAN: World = World { id: "taiwan", name: "Taiwan Strait 1998", text
 /// Those that are fought over: all but the training grounds, which come last.
 pub fn wars() -> &'static [World] { &WORLDS[..WORLDS.len() - 1] }
 /// In the order of their dates, which is how every list in the game shows them.
-pub static WORLDS: [World; 20] = [crate::channel::BRITAIN, crate::midway::MIDWAY, crate::malta::MALTA, crate::pacific::SOLOMONS, crate::ost::OST, crate::channel::NORMANDY, crate::reich::REICH, crate::japan::JAPAN, crate::korea::YALU, crate::vietnam::ROLLING, crate::vietnam::LINEBACKER, crate::arctic::ARCTIC, crate::falk::FALKLANDS, crate::europe::EUROPE, crate::gulf::STORM, TAIWAN, crate::today::STRAIT, crate::today::NORTH, crate::korea::PENINSULA, crate::nevada::NEVADA];
+pub static WORLDS: [World; 23] = [crate::channel::BRITAIN, crate::midway::MIDWAY, crate::malta::MALTA, crate::pacific::SOLOMONS, crate::ost::OST, crate::channel::NORMANDY, crate::reich::REICH, crate::japan::JAPAN, crate::korea::YALU, crate::vietnam::ROLLING, crate::vietnam::LINEBACKER, crate::sinai::YOM, crate::arctic::ARCTIC, crate::iran::WAR, crate::falk::FALKLANDS, crate::baltic::WAR, crate::europe::EUROPE, crate::gulf::STORM, TAIWAN, crate::today::STRAIT, crate::today::NORTH, crate::korea::PENINSULA, crate::nevada::NEVADA];
 /// Taiwan 1998, where the game began and where it opens.
-pub const FIRST: usize = 15;
+pub const FIRST: usize = 18;
 /// The chalk coasts of the Channel as lines with their ends in metres; `chalky` in world.glsl has the same.
 const CHALK: [[f32; 4]; 10] = [[100798., 4338., 95821., -22357.], [95821., -22357., 81599., -28475.], [-9422., -57951., -889., -60732.], [-889., -60732., 18311., -64625.], [110043., -51277., 115732., -45716.], [3378., -200325., 13333., -178079.], [13333., -178079., 65243., -155833.], [65243., -155833., 95821., -139149.], [-117509., -74635., -86221., -82978.], [-148087., -80197., -139553., -76860.]];
 /// How steeply the land rises from the sea: white cliffs where the chalk ends at the water, low shores elsewhere.
 fn cliff(p: Vec2, shore: f32) -> f32 { if here().sand() { return 1.3 + 4.7 * smooth(1800., 700., p.distance(vec2(26532., -24400.))) } if here().map != 3 || shore > 700. { return if here().map == 3 { 3. } else if here().cold() { 0.4 + shore * 0.0016 } else { 0.35 } } let d = CHALK.iter().map(|c| { let (a, b) = (vec2(c[0], c[1]), vec2(c[2], c[3])); p.distance(a + (b - a) * ((p - a).dot(b - a) / (b - a).length_squared()).clamp(0., 1.)) }).fold(1e9, f32::min); 0.35 + 2.65 * (1. - ((d - 3500.) / 1500.).clamp(0., 1.)) }
 /// Land, cover and chart of each country.
-pub(crate) const MAPS: [[&[u8]; 3]; 14] = [[include_bytes!("../assets/land.png"), include_bytes!("../assets/cover.png"), include_bytes!("../assets/chart.png")], [include_bytes!("../assets/nam_land.png"), include_bytes!("../assets/nam_cover.png"), include_bytes!("../assets/nam_chart.png")], [include_bytes!("../assets/pac_land.png"), include_bytes!("../assets/pac_cover.png"), include_bytes!("../assets/pac_chart.png")], [include_bytes!("../assets/chan_land.png"), include_bytes!("../assets/chan_cover.png"), include_bytes!("../assets/chan_chart.png")], [include_bytes!("../assets/arc_land.png"), include_bytes!("../assets/arc_cover.png"), include_bytes!("../assets/arc_chart.png")], [include_bytes!("../assets/kor_land.png"), include_bytes!("../assets/kor_cover.png"), include_bytes!("../assets/kor_chart.png")], [include_bytes!("../assets/rei_land.png"), include_bytes!("../assets/rei_cover.png"), include_bytes!("../assets/rei_chart.png")], [include_bytes!("../assets/nev_land.png"), include_bytes!("../assets/nev_cover.png"), include_bytes!("../assets/nev_chart.png")], [include_bytes!("../assets/gulf_land.png"), include_bytes!("../assets/gulf_cover.png"), include_bytes!("../assets/gulf_chart.png")], [include_bytes!("../assets/mid_land.png"), include_bytes!("../assets/mid_cover.png"), include_bytes!("../assets/mid_chart.png")], [include_bytes!("../assets/falk_land.png"), include_bytes!("../assets/falk_cover.png"), include_bytes!("../assets/falk_chart.png")], [include_bytes!("../assets/jap_land.png"), include_bytes!("../assets/jap_cover.png"), include_bytes!("../assets/jap_chart.png")], [include_bytes!("../assets/ost_land.png"), include_bytes!("../assets/ost_cover.png"), include_bytes!("../assets/ost_chart.png")], [include_bytes!("../assets/mal_land.png"), include_bytes!("../assets/mal_cover.png"), include_bytes!("../assets/mal_chart.png")]];
+pub(crate) const MAPS: [[&[u8]; 3]; 16] = [[include_bytes!("../assets/land.png"), include_bytes!("../assets/cover.png"), include_bytes!("../assets/chart.png")], [include_bytes!("../assets/nam_land.png"), include_bytes!("../assets/nam_cover.png"), include_bytes!("../assets/nam_chart.png")], [include_bytes!("../assets/pac_land.png"), include_bytes!("../assets/pac_cover.png"), include_bytes!("../assets/pac_chart.png")], [include_bytes!("../assets/chan_land.png"), include_bytes!("../assets/chan_cover.png"), include_bytes!("../assets/chan_chart.png")], [include_bytes!("../assets/arc_land.png"), include_bytes!("../assets/arc_cover.png"), include_bytes!("../assets/arc_chart.png")], [include_bytes!("../assets/kor_land.png"), include_bytes!("../assets/kor_cover.png"), include_bytes!("../assets/kor_chart.png")], [include_bytes!("../assets/rei_land.png"), include_bytes!("../assets/rei_cover.png"), include_bytes!("../assets/rei_chart.png")], [include_bytes!("../assets/nev_land.png"), include_bytes!("../assets/nev_cover.png"), include_bytes!("../assets/nev_chart.png")], [include_bytes!("../assets/gulf_land.png"), include_bytes!("../assets/gulf_cover.png"), include_bytes!("../assets/gulf_chart.png")], [include_bytes!("../assets/mid_land.png"), include_bytes!("../assets/mid_cover.png"), include_bytes!("../assets/mid_chart.png")], [include_bytes!("../assets/falk_land.png"), include_bytes!("../assets/falk_cover.png"), include_bytes!("../assets/falk_chart.png")], [include_bytes!("../assets/jap_land.png"), include_bytes!("../assets/jap_cover.png"), include_bytes!("../assets/jap_chart.png")], [include_bytes!("../assets/ost_land.png"), include_bytes!("../assets/ost_cover.png"), include_bytes!("../assets/ost_chart.png")], [include_bytes!("../assets/mal_land.png"), include_bytes!("../assets/mal_cover.png"), include_bytes!("../assets/mal_chart.png")], [include_bytes!("../assets/sin_land.png"), include_bytes!("../assets/sin_cover.png"), include_bytes!("../assets/sin_chart.png")], [include_bytes!("../assets/bal_land.png"), include_bytes!("../assets/bal_cover.png"), include_bytes!("../assets/bal_chart.png")]];
 #[cfg(not(test))] static HERE: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(FIRST);
 #[cfg(test)] thread_local! { static HERE: std::cell::Cell<usize> = const { std::cell::Cell::new(FIRST) } }     // tests of different wars run side by side
 #[cfg(not(test))] pub fn row() -> usize { HERE.load(std::sync::atomic::Ordering::Relaxed) }
@@ -171,7 +173,7 @@ impl Land {
     pub fn wire(&self, x: f32, y: f32) -> f32 { let (u, v) = self.cell(x, y); (tap(&self.cover, u, v, false)[2] / 255. - 0.5) * 2000. }
     /// A dry lake, white and flat.
     pub fn salt(&self, x: f32, y: f32) -> bool { let (u, v) = self.cell(x, y); here().sand() && tap(&self.cover, u, v, false)[2] > 128. }
-    /// How much of the land is watered, 0 to 1: Iraq only.
+    /// How much of the land is watered, 0 to 1: Iraq and Egypt only.
     pub fn farm(&self, x: f32, y: f32) -> f32 { let (u, v) = self.cell(x, y); if here().gulf() { tap(&self.cover, u, v, false)[2] / 255. } else { 0. } }
     /// How mountainous it is here, 0 to 1.
     pub fn hills(&self, x: f32, y: f32) -> f32 { let (u, v) = self.cell(x, y); tap(&self.cover, u, v, false)[1] / 255. }

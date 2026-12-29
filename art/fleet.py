@@ -75,9 +75,9 @@ def f14():
         v = Surf((-4.0, k*1.5, .5), (-7.1, k*1.5, .5), (-6.35, k*1.85, 3.0), (-7.75, k*1.85, 3.0), (0, k*.98, -.14), (.18, .07)); v.skin(m, 'black', 'black'); v.patch(m, .72, .8, .01, .99, 'gold2'); v.patch(m, .08, .66, .72, .735, 'seam', lift=.02)
         f = Surf((-4.6, k*1.75, -.6), (-6.4, k*1.75, -.55), (-5.4, k*1.95, -1.25), (-6.4, k*1.95, -1.25), (0, k, .3), (.06, .03)); f.skin(m, D, D); star(m, (4.9, k*.755, -.1), (1, 0, 0), (0, 0, 1), .27); m.box((6, k*.7-.03, .02), (6.8, k*.7+.03, .09), 'strip')
     return m
-def f14wing(k):
+def f14wing(k, flap='lower'):
     """One wing on its pivot, spread to 20 degrees; view.rs turns it back."""
-    m = Model(); w = Surf((.75, k*-.5, 0), (-2.35, k*-.5, 0), (-2.0, k*7, -.12), (-3.1, k*7, -.12), (0, 0, 1), (.24, .08)); w.skin(m, 'cat', 'lower'); flaps(w, m, 'lower', .86); w.patch(m, .44, .447, .73, .99, 'seam', lift=.02); w.patch(m, .6, .605, .13, .72, 'seam'); w.patch(m, .25, .9, .56, .7, 'lower', (1,)); star(m, w.at(.55, .36, 1, .03), (1, 0, 0), (0, 1, 0), .42) if k < 0 else None; return m
+    m = Model(); w = Surf((.75, k*-.5, 0), (-2.35, k*-.5, 0), (-2.0, k*7, -.12), (-3.1, k*7, -.12), (0, 0, 1), (.24, .08)); w.skin(m, 'cat', 'lower'); flaps(w, m, flap, .86); w.patch(m, .44, .447, .73, .99, 'seam', lift=.02); w.patch(m, .6, .605, .13, .72, 'seam'); w.patch(m, .25, .9, .56, .7, flap, (1,)); star(m, w.at(.55, .36, 1, .03), (1, 0, 0), (0, 1, 0), .42) if k < 0 else None; return m
 
 def f15():
     m = Model(); U, D = 'eagle', 'eagledn'

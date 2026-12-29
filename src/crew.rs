@@ -64,7 +64,7 @@ fn launch(d: &Deck, jets: &[&Jet], t: f32, put: &mut dyn FnMut(&'static str, Vec
     }
 }
 /// Which aircraft stand about on an airfield.
-pub fn fleet(ours: bool, i: usize) -> usize { let v: Vec<usize> = (0..AIR.len()).filter(|k| AIR[*k].red != ours && crate::sim::at_war(*k) && (!AIR[*k].sea || !ours && crate::land::here().pac() || crate::land::here().falk()) && !crate::japan::hauls(*k)).collect(); v[i / 2 % v.len()] }
+pub fn fleet(ours: bool, i: usize) -> usize { let v: Vec<usize> = (0..AIR.len()).filter(|k| AIR[*k].red != ours && crate::sim::at_war(*k) && (!AIR[*k].sea || crate::land::here().decks.is_empty() || !ours && crate::land::here().pac() || crate::land::here().falk()) && !crate::japan::hauls(*k)).collect(); v[i / 2 % v.len()] }
 
 #[cfg(test)]
 mod tests { use crate::land::here;

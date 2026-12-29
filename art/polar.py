@@ -139,14 +139,14 @@ def repaint(make, swap, drop=()):
     """The same aircraft in other colours, without the markings in `drop`."""
     m = Model(); m.p = [(*q[:3], swap.get(q[3], q[3]), *q[4:]) if q[0] == 'p' else q for q in make().p if q[0] != 'p' or q[3] not in drop]; return m
 GULL = {k: 'gull' for k in ('seatan', 'seagreen', 'seadark')}
-add_ramps(gull=ramp('3e444a', '848a8c', 'b6baba', 'dcdedc'), sundown=flat('d8a21c'))
+add_ramps(gull=ramp('3e444a', '848a8c', 'b6baba', 'dcdedc'), flapwhite=ramp('6d7078', 'b3b5b4', 'e3e2da', 'fbfaf2'), sundown=flat('d8a21c'))
 def f4j():
     """The Navy Phantom in light gull grey over white, with a coloured fin."""
     m = repaint(lambda: fleet_f4(True), GULL); v = Surf((-3.6, 0, .85), (-8.6, 0, .66), (-7.6, 0, 2.95), (-9.1, 0, 2.95), (0, 1, 0), (.19, .08)); v.patch(m, .5, .88, .02, .74, 'starblue', lift=.03); v.patch(m, .62, .72, .02, .74, 'swedeyellow', lift=.04); return m
 def f14a():
     """The first Tomcat in gull grey over white, black fins and gold tips, as in 1975."""
     return repaint(fleet_f14, dict(cat='gull', lower='snowy'))
-def f14awing(k): return repaint(lambda: f14wing(k), dict(cat='gull', lower='snowy'))
+def f14awing(k): return repaint(lambda: f14wing(k, 'flapwhite'), dict(cat='gull', lower='snowy'))
 def f13():
     """The first MiG-21: a thin back, a small cone, a narrow fin and bare metal."""
     return mig21(lambda m, p, u, v, r: star5(m, p, u, v, r), 'pf')

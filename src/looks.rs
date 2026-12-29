@@ -11,7 +11,7 @@ const fn look(body: &'static str, gear: &'static str, brake: (&'static str, Vec3
 const Z: Vec3 = Vec3::ZERO;
 const fn hook(x: f32, z: f32) -> Option<(Vec3, Vec3)> { Some((vec3(x, 0., z), vec3(x - 2.3, 0., -1.9))) }
 const FLANKER: &[At] = &[At(-2.6, 7.3, 0.1, 0., 0.), At(-1.6, 6.1, -0.35, 0., 0.), At(-0.6, 4.7, -0.4, 0., 0.6), At(0.6, 1.25, -1.62, 0., 0.), At(1.2, 0., -0.75, -4.2, 0.)];
-pub const LOOKS: [Look; 175] = [
+pub const LOOKS: [Look; 181] = [
     look("f18", "gear", ("brake", Z), &[(0.62, 0., 0.02, 1.), (-0.62, 0., 0.02, 1.)], hook(-5.5, -0.6), &[At(-1.2, 5.84, 0.15, 0., 0.), At(-0.8, 4.55, -0.4, 0., 0.5), At(-0.7, 2.95, -0.55, 0., 0.6), At(-2.4, 1.42, -0.62, 0., 0.), At(0.2, 0., -1.2, 0., 0.7)]),
     look("f104", "gear104", ("brake", vec3(-1.6, 0., -0.15)), &[(0., 0., 0.1, 1.15)], None, &[At(-1.5, 3.42, -0.48, 0., 0.), At(-1.2, 1.9, -0.95, 0., 0.), At(0.3, 0., -0.82, 0., 0.68)]),
     look("j11", "gearj11", ("brakej11", Z), &[(1.25, -1.4, -0.1, 1.2), (-1.25, -1.4, -0.1, 1.2)], None, FLANKER),
@@ -158,7 +158,10 @@ pub const LOOKS: [Look; 175] = [
     look("pe2", "gearpe2", ("", Z), &[], None, &[At(0.2, 0., -0.35, 0., 0.3), At(0.3, 1.2, -0.62, 0., 0.45)]), look("p39", "gearp39", ("", Z), &[], None, &[At(0.2, 0., -0.76, 0., 0.)]),
     look("ju87g", "", ("", Z), &[], None, &[]), look("hs129", "gearhs", ("", Z), &[], None, &[At(0.2, 3.7, -0.36, 0., 0.)]),
     look("spit5", "gearspit", ("", Z), &[], None, &[At(0.3, 0., -0.95, 0., 0.), At(0.2, 2.9, -0.55, 0., 0.)]), look("beau", "gearbeau", ("", Z), &[], None, &[At(0.4, 0., -1.08, 0., 0.), At(0.3, 4.2, -0.32, 0., 0.)]), look("sword", "", ("", Z), &[], hook(-4.6, -0.2), &[At(0.5, 0., -0.92, 0., 0.), At(0.1, 2.6, -0.88, 0., 0.5)]),
-    look("bf109f", "gear109", ("", Z), &[], None, &[At(0.1, 0., -0.85, 0., 0.36)]), look("mc202", "gear202", ("", Z), &[], None, &[At(0.1, 2.05, -0.72, 0., 0.)]), look("sm79", "gear79", ("", Z), &[], None, &[At(1.4, 0., -0.5, 0., 0.36), At(2.2, 0., -1.24, 0., 0.)])];
+    look("bf109f", "gear109", ("", Z), &[], None, &[At(0.1, 0., -0.85, 0., 0.36)]), look("mc202", "gear202", ("", Z), &[], None, &[At(0.1, 2.05, -0.72, 0., 0.)]), look("sm79", "gear79", ("", Z), &[], None, &[At(1.4, 0., -0.5, 0., 0.36), At(2.2, 0., -1.24, 0., 0.)]),
+    look("shahak", "geardelta", ("brake", vec3(0., 0., 0.)), &[(0., 0.1, 0.1, 1.1)], None, &[At(-3.3, 3.2, -0.55, 0., 0.), At(-2.2, 2.1, -0.65, 0., 0.42), At(-0.6, 0., -0.85, 0., 0.42)]), look("saar", "gearsaar", ("brake", vec3(0., 0., 0.)), &[], None, &[At(-1.9, 3.5, -0.6, 0., 0.), At(-0.7, 2.2, -0.66, 0., 0.42), At(0.6, 0., -0.86, 0., 0.42)]),
+    look("ayit", "geara4", ("brake", vec3(1., 0., -0.1)), &[], None, &[At(-0.9, 2.9, -0.65, 0., 0.), At(-0.3, 1.75, -0.8, 0., 0.38), At(0., 0., -0.8, 0., 0.42)]), look("su7", "gear7s", ("brake", vec3(-0.6, 0., 0.)), &[(0., -0.8, 0.1, 1.3)], None, &[At(-1.7, 3., -0.55, 0., 0.), At(-0.8, 2., -0.6, 0., 0.4), At(1., 0.45, -1.05, 0., 0.)]),
+    look("hunter", "gearhunter", ("brake", vec3(-0.4, 0., 0.)), &[], None, &[At(-1.1, 3.5, -0.55, 0., 0.38), At(-0.3, 2.3, -0.62, 0., 0.42)]), look("ja37", "gear37", ("brake", vec3(-1.2, 0., 0.)), &[(0., -0.4, 0.14, 1.5)], None, &[At(-3., 4., -0.75, 0., 0.), At(-1.8, 2.6, -0.95, 0., 0.42), At(1.8, 1.25, -1.05, 0., 0.42), At(0., 0., -1.15, 0., 0.)])];
 /// A bomb bay: the aircraft model it is cut into, its right and left door, how far back and forward it reaches, its roof, and the hinge of the right door. art/bombers.py cuts them and prints the hinges.
 pub struct Bay { model: &'static str, pub doors: [&'static str; 2], pub x: (f32, f32), pub top: f32, pub hinge: Vec2 }
 const fn bay_(model: &'static str, r: &'static str, l: &'static str, x0: f32, x1: f32, top: f32, w: f32, z: f32) -> Bay { Bay { model, doors: [r, l], x: (x0, x1), top, hinge: vec2(w, z) } }

@@ -35,8 +35,8 @@ const JAMMERS: [usize; 2] = [34, 38];
 pub const KH22: usize = 33; pub const LETS_GO: f32 = 55000.;
 /// Who flies where. A radar aircraft circles a place, a transport goes from one runway to another and back. The last number spreads them over the timetable.
 /// A raid comes from the side of its first base to bomb the second, and goes round again with fresh aircraft; the last number is the place in the formation.
-enum Way { Circle(Vec2), Between(usize, usize, f32), Raid(usize, usize, f32, usize) }
-type Route = (usize, &'static str, Way);
+pub enum Way { Circle(Vec2), Between(usize, usize, f32), Raid(usize, usize, f32, usize) }
+pub type Route = (usize, &'static str, Way);
 const TAIWAN: &[Route] = &[(0, "Screwtop", Way::Circle(vec2(118000., -20000.))), (1, "Magic", Way::Circle(vec2(95000., 92000.))), (2, "Herky 41", Way::Between(0, 5, 0.1)), (2, "Herky 52", Way::Between(4, 2, 0.45)), (2, "Taiwan 34", Way::Between(1, 7, 0.7)), (3, "Reach 07", Way::Between(5, 0, 0.6)),
     (4, "Sky Eye", Way::Circle(vec2(-150000., 175000.))), (5, "Transport 21", Way::Between(9, 11, 0.2)), (5, "Transport 35", Way::Between(12, 10, 0.55)), (6, "Transport 80", Way::Between(13, 9, 0.35)), (6, "Transport 62", Way::Between(10, 13, 0.8)),
     (21, "Doom 1", Way::Raid(0, 9, 0.3, 0)), (21, "Doom 2", Way::Raid(0, 9, 0.3, 1)), (21, "Doom 3", Way::Raid(0, 9, 0.3, 2)), (22, "Bomber 36 1", Way::Raid(9, 0, 0.75, 0)), (22, "Bomber 36 2", Way::Raid(9, 0, 0.75, 1))];
@@ -96,7 +96,7 @@ const EUROPE: &[Route] = &[(1, "Magic", Way::Circle(crate::reich::at(7.200, 50.9
 /// The way to Rommel by air, and the bombers for the three fields and the harbour.
 const SICILY: &[Route] = &[(17, "Tante 11", Way::Between(5, 14, 0.1)), (17, "Tante 26", Way::Between(8, 15, 0.4)), (17, "Tante 30", Way::Between(9, 11, 0.7)), (17, "Tante 34", Way::Between(14, 17, 0.2)),
     (13, "Kampf 53", Way::Raid(3, 0, 0.2, 0)), (13, "Kampf 54", Way::Raid(3, 0, 0.2, 1)), (13, "Kampf 55", Way::Raid(3, 0, 0.2, 2)), (64, "Sparviero 1", Way::Raid(4, 1, 0.7, 0)), (64, "Sparviero 2", Way::Raid(4, 1, 0.7, 1)), (64, "Sparviero 3", Way::Raid(4, 1, 0.7, 2))];
-fn routes() -> &'static [Route] { if here().malta() { return SICILY } if here().euro() { EUROPE } else if here().ost() { STEPPE } else if here().japan() { JAPAN } else if here().falk() { FALKLANDS } else if here().gulf() { GULF } else if here().sand() { NEVADA } else if here().kor() { if here().modern() { KOREA_30 } else { KOREA_51 } } else if here().modern() { if here().cold() { ARCTIC_30 } else { STRAIT_30 } } else if here().chan() { if here().britain() { CHANNEL_40 } else if here().reich() { GERMANY } else { CHANNEL_44 } } else if here().cold() { ARCTIC } else if here().midway() { MIDWAY } else if here().pac() { PACIFIC } else if here().nam() { NAM } else { TAIWAN } }
+fn routes() -> &'static [Route] { if let Some(s) = here().script() { return s.routes } if here().malta() { return SICILY } if here().euro() { EUROPE } else if here().ost() { STEPPE } else if here().japan() { JAPAN } else if here().falk() { FALKLANDS } else if here().gulf() { GULF } else if here().sand() { NEVADA } else if here().kor() { if here().modern() { KOREA_30 } else { KOREA_51 } } else if here().modern() { if here().cold() { ARCTIC_30 } else { STRAIT_30 } } else if here().chan() { if here().britain() { CHANNEL_40 } else if here().reich() { GERMANY } else { CHANNEL_44 } } else if here().cold() { ARCTIC } else if here().midway() { MIDWAY } else if here().pac() { PACIFIC } else if here().nam() { NAM } else { TAIWAN } }
 const RADIUS: f32 = 17000.; const WAIT: f32 = 100.;           // seconds on the ground at each end
 const ASIDE: f32 = 90.;                                 // and off to the side of the runway while they wait, so that others can use it
 const PUSH: f32 = 1.5; const UP: f32 = 78.;                  // m/s2 on the runway, and the speed at which the wheels leave it
