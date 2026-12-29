@@ -344,7 +344,7 @@ def campaigns():
 
 def manual():
     src = (ROOT/'src/room.rs').read_text(); q = r'"((?:[^"\\]|\\.)*)"'; un = lambda s: s.replace('\\"', '"').replace('\\\\', '\\')
-    pages = re.findall(rf'^    page\({q}, {q}, Fig::([\w()]+), {q}\),$', src, re.M); assert len(pages) == int(re.search(r'PAGES: \[Page; (\d+)\]', src)[1])
+    pages = re.findall(rf'^    page\({q}, {q}, Fig::([\w()]+), {q}\)(?:,|\];)?$', src, re.M); assert len(pages) == int(re.search(r'PAGES: \[Page; (\d+)\]', src)[1])
     row = next(l for l in src.split('\n') if 'Fig::Keys => {' in l); keys = [(un(a), un(b)) for a, b in re.findall(rf'\({q}, {q}\)', row[:row.index(']')+1])]
     view = (ROOT/'src/view.rs').read_text(); block = view[view.index('pub const CONTROLS'):view.index('pub fn controls(')]
     for a, b in re.findall(rf'KeyCode::\w+, {q}, {q}\)', block):
