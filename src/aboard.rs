@@ -27,8 +27,11 @@ const TBF: [Post; 2] = [gun("Turret", (-1.6, 0., 1.7), 180., 140., (-10., 85.), 
 const PE2: [Post; 3] = [aimer(4., 0., -0.3), gun("Upper gun", (-0.5, 0., 1.25), 180., 75., (-3., 80.), 1, M2), gun("Lower gun", (-3.4, 0., -0.6), 180., 40., (-60., 5.), 1, M2)];
 const IL2: [Post; 1] = [gun("Gunner", (-1.9, 0., 1.35), 180., 70., (-8., 75.), 1, M2)];
 const REAR: [Post; 1] = [gun("Rear gunner", (-1.6, 0., 1.35), 180., 70., (-8., 75.), 2, 2. * RIFLE)];
+const BEAU: [Post; 1] = [gun("Observer", (-3.0, 0., 1.15), 180., 75., (-3., 75.), 1, RIFLE)];
+const SWORD: [Post; 1] = [gun("Rear gunner", (-2.2, 0., 1.05), 180., 80., (-10., 80.), 1, RIFLE)];
+const SM79: [Post; 4] = [aimer(-0.9, 0., -1.2), gun("Upper gun", (-1.7, 0., 1.6), 180., 75., (-3., 80.), 1, M2), gun("Lower gun", (-3.4, 0., -1.), 180., 45., (-65., 5.), 1, M2), gun("Waist gun", (-3., -0.8, 0.4), -90., 50., (-50., 45.), 1, RIFLE)];
 /// The places in one kind of aircraft beside the pilot's.
-pub fn posts(make: usize) -> &'static [Post] { match make { 117 => &B17, 152 => &B29, 153 => &SILVER, 161 => &G4M, 150 => &B17E, 118 => &LANC, 119 => &HALI, 120 => &B24, 121 => &HE111, 122 => &DO17, 43 => &JU88, 162 => &IL2, 165 => &PE2, 39 => &BLEN, 53 => &B25, 32 => &TBF, k if crate::rio::mate(k) == Some("Gunner") => &REAR, _ => &[] } }
+pub fn posts(make: usize) -> &'static [Post] { match make { 117 => &B17, 152 => &B29, 153 => &SILVER, 161 => &G4M, 150 => &B17E, 118 => &LANC, 119 => &HALI, 120 => &B24, 121 => &HE111, 122 => &DO17, 43 => &JU88, 162 => &IL2, 165 => &PE2, 170 => &BEAU, 171 => &SWORD, 174 => &SM79, 39 => &BLEN, 53 => &B25, 32 => &TBF, k if crate::rio::mate(k) == Some("Gunner") => &REAR, _ => &[] } }
 /// The same for an aircraft of any sort, also the big ones that follow a timetable.
 fn crewed(j: &Jet) -> &'static [Post] { match j.big { Some(k) => match BIGS[k].model { "b17" => &B17, "b29" | "b29s" => &B29, "b29p" => &SILVER, "g4m2" => &G4M, "lancaster" => &LANC, "halifax" => &HALI, "b24" => &B24, "he111" => &HE111, "do17" => &DO17, _ => &[] }, None => posts(j.kind) } }
 /// A way in the aircraft's own metres, forward, right and up, turned into the world.

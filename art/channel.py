@@ -118,11 +118,11 @@ def mosquito():
 
 # ---- the Luftwaffe
 def bf109(mats, late=False):
-    """late=2 is the K-4: the clear Erla hood, a smoother nose. A narrow box of a fighter: square wings and struts under the tail in 1940, bulges and round wing tips in 1944."""
+    """late=2 is the K-4: the clear Erla hood, a smoother nose; late=3 the F-4, without the bulges and with the low fin. A narrow box of a fighter: square wings and struts under the tail in 1940, bulges and round wing tips in 1944."""
     m = Model(); U, S, D = mats; n = 'yellownose' if not late else U
     ring = fuse(m, [(2.5, -.02, .32, .33, .36), (2.0, -.02, .38, .42, .52), (.9, 0, .40, .50, .54), (-.2, .02, .38, .54, .52), (-1.4, .05, .33, .50, .46), (-3.2, .12, .22, .32, .32), (-5.0, .2, .10, .16, .16), (-5.9, .24, .03, .05, .05)], mats, sq=2.3); fleet.lines(m, ring, (2.1, .5)); spinner(m, 2.5, .32, .52, 'yellownose' if not late else 'rlm70', -.02); duct(m, 2.2, 1.2, 0, -.6, .2, .12, n)
     if not late: loft(m, [ring(2.49, .012), ring(1.9, .012), ring(.62, .012)], n)
-    else: loft(m, [ring(.62, .012), ring(.5, .012)], 'seam'); [loft(m, [oval(x, k*.27, .4, r, r, r, 10, 2) for x, r in (((1.55, .03), (1.2, .08), (.85, .09), (.45, .03)) if late == 2 else ((1.35, .04), (1.15, .13), (.85, .14), (.55, .04)))], U) for k in (1, -1)]
+    else: loft(m, [ring(.62, .012), ring(.5, .012)], 'seam'); late == 3 or [loft(m, [oval(x, k*.27, .4, r, r, r, 10, 2) for x, r in (((1.55, .03), (1.2, .08), (.85, .09), (.45, .03)) if late == 2 else ((1.35, .04), (1.15, .13), (.85, .14), (.55, .04)))], U) for k in (1, -1)]
     [leg(m, (.6, y, .53), (1.7, y, .47), .03, 'cowlblack') for y in (.09, -.09)]; duct(m, 1.75, .95, .5 if late else -.5, .08, .14, .14, n)
     cockpit(m, [(.2, .27, .5), (-.1, .31, .86), (-.35, .33, .92), (-1.05, .33, .92), (-1.55, .28, .7)], .48, [(-1.35, .29, .8), (-2.4, .22, .56), (-3.4, .15, .44)], (-.08,) if late == 2 else (-.08, -.5, -1.02), U)
     for k in (1, -1):
@@ -130,9 +130,9 @@ def bf109(mats, late=False):
         duct(m, -.1, -1.0, k*1.5, -.5, .42, .1, D); pipes(m, k, 1.95, 6, .37, .0, .19)
         if not late: guns(m, k, (2.55,), .85, -.2, 0, .4); leg(m, (-4.6, k*.05, -.02), (-4.7, k*1.0, .45), .04, D)
         s = plan(m, k, [(.08, -4.2, -5.2, .5, .12), (1.45, -4.45, -5.15, .5, .08), (1.52, -4.55, -5.1, .5, .04)], U, D, (.6, 0))
-    upright(m, (-3.9, 0, .4), (-5.75, 0, .22), (-5.0, 0, 1.3 if not late else 1.5), (-5.65, 0, 1.24 if not late else 1.44), (.13, .05), U, .6)
+    upright(m, (-3.9, 0, .4), (-5.75, 0, .22), (-5.0, 0, 1.3 if late in (0, 3) else 1.5), (-5.65, 0, 1.24 if late in (0, 3) else 1.44), (.13, .05), U, .6)
     if not late: m.poly([(-5.42, .05, 1.2), (-5.42, .05, .3), (-5.78, .05, .3), (-5.72, .05, 1.2)], 'yellownose'); m.poly([(-5.42, -.05, 1.2), (-5.42, -.05, .3), (-5.78, -.05, .3), (-5.72, -.05, 1.2)], 'yellownose')
-    else: loft(m, [ring(-3.3, .012), ring(-3.8, .012)], 'rafred')
+    else: loft(m, [ring(-3.3, .012), ring(-3.8, .012)], 'rafwhite' if late == 3 else 'rafred')
     return paint(m, mats)
 def bf110():
     """The heavy fighter: a long glasshouse, two fins and four machine guns over two cannon in its nose."""

@@ -1,5 +1,6 @@
 """Every town outside London: the blocks that fill their middles, in the manner of each country and year, and the landmarks a pilot would steer by, at their true size. Metres, +x is the front. london.py writes their places and solid shapes; src/london.rs builds the towns."""
 import math
+import render
 from render import Model, ramp, add_ramps
 from ground import cyl, prism, crown
 import london
@@ -785,6 +786,137 @@ PLACES[12] = [('kremlin',37.6165,55.7525,0),('basil',37.6231,55.7525,90),('bigst
   ('kremltula',37.6170,54.1955,0),('steelworks',37.6800,54.1700,0),('kremlkolomna',38.7590,55.1040,0),('soborsmolensk',32.0560,54.7890,180),('vokzal',32.0350,54.8000,90),('soborblue',34.3600,53.2480,180),('vokzal',34.3440,53.2100,0),('soborgold',36.2500,54.5070,180),
   ('lavra',30.5573,50.4347,0),('sofia',30.5143,50.4529,0),('soborblue',30.5180,50.4590,0),('soborkharkov',30.5089,50.4447,180),('bigstationfr',30.4900,50.4405,40),('soborgold',34.5520,49.5880,180),('soborblue',39.2080,51.6730,180),('steelworks',39.6300,52.5700,0),('steelworks',35.0000,48.4800,0),('soborgold',35.0650,48.4560,180),('steelworks',37.5700,48.7300,0),('soborgold',31.3080,51.4900,180),('soborkursk',34.8000,50.9080,180),('soborgold',38.5020,52.6250,180),('thermal',40.5000,52.9000,0)]
 FIXED = [('hooverdam', 26532., -24400., 0), ('tillmanbridge', 26532., -24940., 0)]      # exactly on the river of the map
+# ---- Germany, 1985
+def fernsehturm():
+    """The television tower on the Alexanderplatz, 365 m: a concrete needle with a steel ball that shows a cross in the sun."""
+    m = Model(); slab(m, 0, 0, 56, 44); prism(m, [(-40, -30), (0, -14), (0, 14), (-40, 30)], [(-44, -24), (0, -14), (0, 14), (-44, 24)], 0, 9, 'chalkwall', 'panes'); turned(m, 0, 0, [(16, D), (9, 12), (7, 40), (5, 120), (4.4, 200)], 'chalkwall', 14); turned(m, 0, 0, [(4.4, 200), (11, 204), (15, 210), (16, 216), (15, 222), (11, 228), (4, 232)], 'steel', 18); turned(m, 0, 0, [(16.1, 214.6), (16.1, 217.4)], 'glass', 18); [cyl(m, (0, 0, a), (0, 0, b), r, c, '', 6) for a, b, r, c in ((232, 250, 3.2, 'chalkwall'), (250, 285, 1.8, 'vermilion'), (285, 325, 1.3, 'white'), (325, 365, .7, 'vermilion'))]; return m
+def olympiaturm():
+    """The tower and the tent roofs of the Munich games, 291 m."""
+    m = Model(); slab(m, 0, 0, 22, 22, 'lawn', .4); turned(m, 0, 0, [(8, D), (6, 30), (4.6, 170)], 'chalkwall', 14); turned(m, 0, 0, [(4.6, 170), (10, 174), (11, 176), (11, 184), (8, 188), (9, 190), (9, 194), (4, 198)], 'greywall', 16); turned(m, 0, 0, [(11.1, 177.5), (11.1, 180.5)], 'glass', 16); [cyl(m, (0, 0, a), (0, 0, b), r, c, '', 6) for a, b, r, c in ((198, 246, 2, 'vermilion'), (246, 291, .9, 'white'))]
+    for x, y in ((90, 30), (90, -40), (150, 0), (40, 90)): cyl(m, (x, y, 0), (x*1.03, y*1.03, 52), .9, 'steel', '', 6); [m.poly([(x, y, 44), (x+34*math.cos(a), y+34*math.sin(a), 12+6*(k % 2)), (x+34*math.cos(a+.785), y+34*math.sin(a+.785), 18-6*(k % 2))], 'glass', 'panes') for k in range(8) for a in [k*.785]]
+    return m
+def europaturm(): m = Model(); slab(m, 0, 0, 30, 30); turned(m, 0, 0, [(10, D), (8, 60), (6, 210)], 'chalkwall', 14); turned(m, 0, 0, [(6, 208), (22, 216), (29, 220), (29, 226), (24, 230), (24, 238), (8, 242)], 'greywall', 18); turned(m, 0, 0, [(29.1, 221), (29.1, 225)], 'glass', 18); [cyl(m, (0, 0, a), (0, 0, b), r, c, '', 6) for a, b, r, c in ((242, 285, 3, 'vermilion'), (285, 337, 1.4, 'white'))]; return m
+def banktowers():
+    """The mirrored twins of the Taunusanlage, 155 m, and the silver tower across the road."""
+    m = Model(); slab(m, 0, 0, 74, 44); box(m, -34, 0, 24, 34, D, 16, 'greywall', 'panes', 'conc'); [prism(m, [(x-11, y-15), (x+11, y-15), (x+15, y-9), (x+15, y+9), (x+11, y+15), (x-11, y+15), (x-15, y+9), (x-15, y-9)], [(x-11, y-15), (x+11, y-15), (x+15, y-9), (x+15, y+9), (x+11, y+15), (x-11, y+15), (x-15, y+9), (x-15, y-9)], D, 155, 'glass', 'panes') for x, y in ((-46, -14), (-22, 16))]; box(m, 40, 0, 19, 22, D, 166, 'steel', 'panes', 'conc'); box(m, 40, 0, 12, 14, 166, 171, 'greywall', ''); return m
+def mauer():
+    """250 m of the Wall: the western face with its round top, the lit strip of sand with a watchtower, and the wall behind it."""
+    m = Model(); box(m, 0, 0, 125, 1.2, D, 3.4, 'white', 'conc'); [m.box((x, -1.5, .5), (x+w, -1.2, 2.8), c, '') for x, w, c in ((-110, 14, 'vermilion'), (-84, 22, 'bluetile'), (-50, 9, 'ochre'), (-30, 26, 'jade'), (12, 18, 'vermilion'), (44, 30, 'bluetile'), (86, 12, 'ochre'), (104, 16, 'copper'))]; box(m, 0, 20, 125, 18, D, .35, 'sandwall', ''); box(m, 0, 34, 125, 2.6, D, .6, 'greywall', ''); box(m, 0, 42, 125, .6, D, 3, 'greywall', 'conc'); box(m, 30, 27, 2, 2, D, 8, 'greywall', 'conc'); box(m, 30, 27, 2.8, 2.8, 8, 11, 'chalkwall', 'win', 'conc'); [cyl(m, (x, 30, 0), (x, 30, 7), .15, 'steel', '', 4) for x in range(-110, 125, 44)]; return m
+MODELS |= {k: globals()[k] for k in 'fernsehturm olympiaturm europaturm banktowers mauer'.split()}
+PLACES[6] = [p if not (p[0] == 'kanzlei' or p[0] == 'flakturm' and p[1] > 13) else (*p, 1945) for p in PLACES[6]]+[('fernsehturm',13.4094,52.5208,250,1985),('olympiaturm',11.5535,48.1744,0,1985),('europaturm',8.6545,50.1354,0,1985),('banktowers',8.6680,50.1140,0,1985),('tallbank',8.6760,50.1120,30,1985)]
+WALL = [(13.3990,52.5530),(13.3890,52.5400),(13.3730,52.5330),(13.3745,52.5210),(13.3762,52.5163),(13.3775,52.5080),(13.3910,52.5072),(13.4080,52.5030),(13.4270,52.5060),(13.4430,52.5010),(13.4540,52.4950)]
+
+# ---- Malta, Sicily and Tripolitania, 1942
+add_ramps(globigerina=ramp('5a4024', 'a8834e', 'd6b47c', 'f6e2b4'), whitewash=ramp('6a6a74', 'a8a49c', 'dcd4c4', 'fbf4e4'), coppo=ramp('4a2618', '95583a', 'c4865a', 'e6b88a'), silverleaf=ramp('222a22', '46543e', '748266', 'a8b294'), balcony=ramp('123026', '1f5a44', '3c8a68', '86c4a0'))
+STONE = 'globigerina'
+def cypress(): m = Model(); cyl(m, (0, 0, 0), (0, 0, 2), .22, 'bark', n=5); [m.p.extend(crown(Model(), (0, 0, z), r, 'fir', 1.5, 7).p) for z, r in ((3, 1.2), (4.8, 1.25), (6.6, 1.05), (8.2, .7))]; return m
+def olive(): m = Model(); cyl(m, (0, 0, 0), (.4, .1, 1.8), .38, 'bark', n=5, r2=.24); crown(m, (.4, .1, 3.2), 2.2, 'silverleaf', .8); return crown(m, (-1, .8, 3.0), 1.6, 'silverleaf', .8)
+def cubes(m, x, y, a, b, h, mat=STONE, i=0):
+    """A house of the islands: yellow stone, flat roof with a low wall, a stair hut, and closed wooden balconies in green, red or blue."""
+    box(m, x, y, a, b, D, h, mat, 'win', 'conc'); [box(m, x+s*(a-.2), y, .2, b, h, h+.9, mat, '') for s in (1, -1)]; [box(m, x, y+s*(b-.2), a, .2, h, h+.9, mat, '') for s in (1, -1)]; box(m, x-a*.4, y+b*.2, a*.28, b*.3, h, h+2.4, mat, 'door', 'conc')
+    if h > 6: s = 1 if y < 0 or not y else -1; box(m, x+a*.3, y+s*(b+.5), 1.3, .5, 3.8, 6.6, ('balcony', 'vermilion', 'bluetile', 'balcony')[i % 4], 'win')
+    return m
+def maltahouse(): m = Model(); cubes(m, 0, 0, 5, 5.6, 7.2); cubes(m, 8, -1.4, 3, 4, 3.8); return m
+def maltahouse2(): m = Model(); cubes(m, 0, 0, 6.4, 4.4, 3.9); box(m, 0, 9, 7, .25, D, 1.3, STONE, ''); box(m, 7, 4.6, .25, 4.6, D, 1.3, STONE, ''); box(m, -7, 4.6, .25, 4.6, D, 1.3, STONE, ''); return m
+def casale(c='whitewash', w=6.4): m = Model(); hall(m, 0, 0, w, 4.4, 5.6, 1.5, c, 'win', 'coppo'); hall(m, w+3, -.8, 3, 3.4, 3.2, 1.1, c, '', 'coppo'); box(m, -w*.5, .6, .5, .5, 6, 8, c, ''); return m
+def maltablock():
+    """A block of the Three Cities: houses of three and four floors shoulder to shoulder round a yard, a balcony on each."""
+    m = Model(); [cubes(m, x, y, 7.4, 9, 9+3*((i*3+(y > 0)*2) % 3), i=i+(y > 0)) for i, x in enumerate((-38, -22.8, -7.6, 7.6, 22.8, 38)) for y in (-22, 22)]; [cubes(m, x, 0, 6, 7, 6, i=1) for x in (-34, 30)]; return m
+def church(m, x, y, k=1., wall=STONE, cap='brickred', towers=True):
+    """A parish church of the south: a front with two bell towers and a dome over the crossing."""
+    hall(m, x-6*k, y, 20*k, 7*k, 13*k, 2.6*k, wall, 'win', 'conc'); box(m, x-10*k, y, 6*k, 14*k, D, 12*k, wall, 'win', 'conc'); turned(m, x-10*k, y, [(6.6*k, 14*k), (6.6*k, 19*k)], wall, 12); dome(m, x-10*k, y, 19*k, 6.8*k, 7*k, cap, 12); turned(m, x-10*k, y, [(1.2*k, 26*k), (1.2*k, 29*k), (.1, 31*k)], wall, 6)
+    if towers: [(box(m, x+14*k, y+s*8.6*k, 2.9*k, 2.9*k, D, 21*k, wall, 'tower'), turned(m, x+14*k, y+s*8.6*k, [(2.7*k, 21*k), (2.4*k, 23*k), (1.1*k, 25.4*k), (.1, 28*k)], cap, 8)) for s in (1, -1)]
+    return m
+def maltachurch(): m = Model(); church(m, 0, 0); [cubes(m, x, s*25, 9, 7, 7+3*(k % 2), i=k) for k, x in enumerate((-34, -14, 8, 32)) for s in (1, -1)]; return m
+def chiesa(): m = Model(); church(m, 0, 0, .95, 'ochre', 'coppo'); [hall(m, x, s*25, 10, 7, 8+2*(k % 2), 2, ('whitewash', 'ochre', 'pinkwall', 'stucco')[k], 'win', 'coppo') for k, x in enumerate((-34, -12, 11, 34)) for s in (1, -1)]; return m
+def rubble():
+    """What two years of bombs left: roofless walls of yellow stone, and stones over the street."""
+    m = Model()
+    for i, (x, y, a, b, h) in enumerate(((-32, -19, 12, 11, 12), (-2, -21, 13, 9, 8), (30, -18, 13, 11, 14), (-31, 18, 12, 12, 9), (2, 19, 14, 10, 13), (33, 20, 10, 10, 6))):
+        [box(m, x+u, y+v, p, q, D, h*(1, .5, .8, .3)[(k+i) % 4], STONE, 'win', 'conc') for k, (u, v, p, q) in enumerate(((a, 0, .5, b), (-a, 0, .5, b), (0, b, a, .5), (0, -b, a, .5)))]; turned(m, x+(i % 3-1)*3, y, [(a*.85, 0), (a*.5, 2), (.4, 3.6+i % 3)], (STONE, 'limestone')[i % 2], 7)
+    return m
+def borgo():
+    """A Sicilian town: rows of small plastered houses under round tiles, stepping up and down, with a vine or a tree in the yard."""
+    m = Model(); [hall(m, -39+i*15.6, y, 7, 7.2, 5+2.2*((i*5+j*3) % 3), 1.7, ('whitewash', 'ochre', 'stucco', 'whitewash', 'pinkwall')[(i*2+j) % 5], 'win', 'coppo') for i in range(6) for j, y in enumerate((-25, -8.6, 9, 25.4))]; return m
+def palazzi():
+    """The streets of Palermo and Catania: four floors of plaster and dark stone with iron balconies, shops below."""
+    m = Model()
+    for s in (1, -1): [(box(m, x, s*22, 14, 10.5, D, 4.6, 'limestone', 'shop'), hall(m, x, s*22, 14, 10.5, 15+3*((i+(s > 0)) % 3), 2, ('ochre', 'pinkwall', 'whitewash')[(i*2+(s > 0)) % 3], 'balcony', 'coppo', 4)) for i, x in enumerate((-31, 0, 31))]
+    [tree(m, x, 0, 3.6, 4) for x in (-30, -8, 16, 36)]; return m
+def medina():
+    """An Arab town by the sea: white cubes, blind to the street, a small dome here and there."""
+    m = Model(); [flat_house(m, -39+i*15.6+(j % 2)*2-1, -26+j*17.4, 6.8, 7.6, 4+2.6*((i*3+j*2) % 3), ('whitewash', 'whitewash', 'sandwall', 'whitewash')[(i+j*3) % 4]) for i in range(6) for j in range(4)]; [dome(m, x, y, 6.6, 2.6, 2.4, 'whitewash', 8) for x, y in ((-23, 9), (24, -9))]; return palms(m, [(-15, 1), (16, 17), (32, 0)])
+def walls(m, line, h, wide=7., mat=STONE):
+    """A bastioned wall along a line of corners, thicker at its foot than at its top."""
+    for (x, y), (u, v) in zip(line, line[1:]):
+        d = math.hypot(u-x, v-y); a, b = -(v-y)/d, (u-x)/d; q = lambda w: [(x+a*w, y+b*w), (u+a*w, v+b*w), (u-a*w, v-b*w), (x-a*w, y-b*w)]; prism(m, q(wide), q(wide*.62), D, h, mat, 'conc', 'conc')
+    return m
+def star(r, k, n=5, a0=0.): return [(r*(1 if i % 2 == 0 else k)*math.cos(a0+i*math.pi/n), r*(1 if i % 2 == 0 else k)*math.sin(a0+i*math.pi/n)) for i in range(2*n+1)]
+def stelmo():
+    """Fort St Elmo at the tip of Valletta: a star of four points, a lighthouse gone, barracks inside, and the lower ring round it."""
+    m = Model(); walls(m, star(95, .55, 4), 15, 6); walls(m, [(120, -90), (150, 0), (120, 90), (-20, 125), (-110, 100)], 9, 5); [hall(m, x, y, a, b, 13, 1, STONE, 'win', 'conc') for x, y, a, b in ((-10, 30, 34, 6), (-10, -30, 34, 6), (-46, 0, 6, 24))]; return m
+def castille():
+    """The top of Valletta: the Auberge de Castille, two cavaliers of solid stone, the Upper Barrakka with its arches over the harbour, and the land front."""
+    m = Model(); court(m, 0, 0, 27, 25, 9, 19, STONE, 'conc', .6); box(m, 27, 0, 1.4, 7, D, 22, 'whitewash', 'tower'); cyl(m, (0, 0, 19), (0, 0, 34), .25, 'white', n=5); m.poly([(0, 0, 33), (0, 6, 33), (0, 6, 29.6), (0, 0, 29.6)], 'vermilion')
+    [prism(m, [(x-30, y-24), (x+30, y-24), (x+36, y+24), (x-24, y+24)], [(x-25, y-19), (x+25, y-19), (x+31, y+19), (x-19, y+19)], D, 26, STONE, 'conc', 'conc') for x, y in ((-86, 6), (-96, 118))]; [box(m, 70+i*7, -62, .9, 1.4, D, 11, STONE, '') for i in range(-6, 7)]; box(m, 70, -62, 45, 1.4, 11, 12.6, STONE, '')
+    return walls(m, [(120, -90), (40, -84), (-60, -80), (-150, -110), (-165, -20), (-135, 20), (-165, 90), (-140, 150), (-165, 220)], 21, 9)
+def pauls(): m = Model(); hall(m, 0, 0, 24, 10, 13, 3, STONE, 'win', 'conc'); box(m, 26, 0, 4.4, 4.4, D, 34, STONE, 'tower'); box(m, 26, 0, 3.4, 3.4, 34, 42, STONE, 'tower'); spike(m, 26, 0, 3.4, 42, 64, STONE, 'conc'); return m
+def stangelo():
+    """Fort St Angelo on the point of Birgu, four storeys of guns above the water."""
+    m = Model()
+    for r, h in ((1, 9), (.78, 17), (.55, 25)): prism(m, [(120*r, 0), (60*r, 50*r), (-110*r, 60*r), (-110*r, -60*r), (60*r, -50*r)], [(114*r, 0), (56*r, 45*r), (-108*r, 55*r), (-108*r, -55*r), (56*r, -45*r)], D, h, STONE, 'win', 'conc')
+    hall(m, -30, 0, 16, 9, 34, 1, STONE, 'win', 'conc'); cyl(m, (-20, 0, 34), (-20, 0, 47), .25, 'white', n=5); return m
+def mostadome():
+    """The Rotunda of Mosta, one of the widest domes there are. On 9 April 1942 a bomb came through it during Mass, and did not go off."""
+    m = Model(); turned(m, -8, 0, [(27, D), (27, 20), (28, 21), (28, 23)], STONE, 24); dome(m, -8, 0, 23, 26, 25, 'whitewash', 24); turned(m, -8, 0, [(3.4, 47), (3.4, 53), (4, 53.4), (.2, 59)], STONE, 10); box(m, 26, 0, 7, 19, D, 17, STONE, 'win', 'conc'); pillars(m, [(34.4, y) for y in range(-12, 13, 5)], 1.1, D, 14, STONE); pediment(m, 33, 0, 3.4, 14, 14.4, 5, STONE); box(m, 33, 0, 3.4, 14, 13.6, 14.6, STONE, ''); [(box(m, 27, s*22, 4, 4, D, 27, STONE, 'tower'), dome(m, 27, s*22, 27, 3.4, 4, STONE, 8)) for s in (1, -1)]; return m
+def mdina():
+    """The Silent City on its hill: walls with a dry moat, palaces, and the cathedral with its red and white dome."""
+    m = Model(); walls(m, [(-150, -40), (-120, -115), (-20, -128), (70, -110), (150, -50), (165, 40), (90, 105), (-10, 128), (-110, 100), (-160, 40), (-150, -40)], 15, 6); church(m, 40, 20, 1.5, STONE, 'terracotta')
+    [cubes(m, x, y, 13+(i % 3)*3, 11+(i % 2)*3, 11+3*(i % 3), i=i) for i, (x, y) in enumerate(((-110, -30), (-104, 24), (-70, -76), (-66, -20), (-70, 50), (-24, -90), (-20, -40), (-24, 88), (24, -84), (22, -40), (66, -64), (108, -20), (118, 34), (76, 70), (20, 90)))]; return m
+def gozocitadel():
+    m = Model(); walls(m, [(-95, -20), (-70, -70), (10, -62), (75, -40), (90, 20), (40, 66), (-40, 60), (-95, -20)], 24, 7); prism(m, [(-86, -20), (-64, -62), (72, -34), (82, 18), (36, 58), (-36, 52)], [(-86, -20), (-64, -62), (72, -34), (82, 18), (36, 58), (-36, 52)], D, 17, STONE, 'conc', 'conc'); church(m, 20, 0, 1.15, STONE, STONE); [cubes(m, x, y, 9, 8, 25, i=i) for i, (x, y) in enumerate(((-55, -30), (-50, 10), (-20, 36), (-26, -42)))]; return m
+def temple(n=(6, 13), r=.75, step=3.1, h=7.6):
+    """A Doric temple, as the Greeks left it: steps, columns, architrave and both gables, and no roof."""
+    m = Model(); a, b = (n[1]-1)*step/2, (n[0]-1)*step/2; [box(m, 0, 0, a+2.4-i*.5, b+2.4-i*.5, D, .5*(i+1), 'ochre', '') for i in range(3)]; pts = {(-a+i*step, s*b) for i in range(n[1]) for s in (1, -1)} | {(s*a, -b+i*step) for i in range(n[0]) for s in (1, -1)}; [turned(m, x, y, [(r, 1.5), (r*.78, h), (r*1.3, h+.4)], 'ochre', 8) for x, y in sorted(pts)]
+    [box(m, 0, s*b, a+1, .9, h+.4, h+2.6, 'ochre', '') for s in (1, -1)]; [box(m, s*a, 0, .9, b+1, h+.4, h+2.6, 'ochre', '') for s in (1, -1)]; [prism(m, [(s*a-.8, -b-1), (s*a+.8, -b-1), (s*a+.8, b+1), (s*a-.8, b+1)], [(s*a-.8, -.15), (s*a+.8, -.15), (s*a+.8, .15), (s*a-.8, .15)], h+2.6, h+5, 'ochre', '') for s in (1, -1)]; return m
+def theatre():
+    """The Greek theatre of Taormina, cut into the rock with Etna behind the stage."""
+    m = Model(); t = [i*math.pi/16-math.pi/2 for i in range(17)]
+    for k in range(6): r = 18+k*6; [prism(m, [(-r*math.cos(p), r*math.sin(p)), (-r*math.cos(q), r*math.sin(q)), (-(r+6)*math.cos(q), (r+6)*math.sin(q)), (-(r+6)*math.cos(p), (r+6)*math.sin(p))], [(-r*math.cos(p), r*math.sin(p)), (-r*math.cos(q), r*math.sin(q)), (-(r+6)*math.cos(q), (r+6)*math.sin(q)), (-(r+6)*math.cos(p), (r+6)*math.sin(p))], D, 1.5+k*2.6, 'limestone', 'conc', 'conc') for p, q in zip(t, t[1:])]
+    [box(m, 12, y, 2.4, w, D, h, 'brickred', 'tower') for y, w, h in ((-32, 9, 16), (-13, 5, 11), (13, 5, 9), (32, 9, 17))]; pillars(m, [(8, y) for y in (-20, -16, 16, 20)], .6, D, 8, 'marble' if 'marble' in render.R else 'limestone'); return m
+def palermocath():
+    """The cathedral of Palermo: a Norman fortress of yellow stone, four slim towers, two arches to the bell tower and a dome added much later."""
+    m = Model(); hall(m, 0, 0, 46, 13, 21, 3, 'ochre', 'win', 'conc'); [box(m, 0, s*17, 42, 5, D, 14, 'ochre', 'win', 'conc') for s in (1, -1)]; [(box(m, x, s*12, 3, 3, D, 38, 'ochre', 'tower'), spike(m, x, s*12, 2.4, 38, 46, 'ochre', 'conc')) for x in (46, -44) for s in (1, -1)]; turned(m, -28, 0, [(7.6, 22), (7.6, 31)], 'ochre', 14); dome(m, -28, 0, 31, 7.8, 9, 'zinc', 14); box(m, 74, 0, 7, 7, D, 44, 'ochre', 'tower'); [box(m, 60, s*7, 9, 1.2, 14, 18, 'ochre', '') for s in (1, -1)]; pinnacles(m, square(74, 0, 6), 1.2, 44, 52, 'ochre'); [tree(m, x, 40, 5, 9) for x in range(-40, 50, 20)]; return m
+def maniace(): m = Model(); court(m, 0, 0, 26, 26, 8, 16, 'limestone', 'conc', .4); [(turned(m, x, y, [(5.4, D), (5, 20)], 'limestone', 12), dome(m, x, y, 20, 5, .6, 'conc', 12)) for x, y in square(0, 0, 25)]; walls(m, [(-60, -30), (40, -44), (70, 0), (40, 44), (-60, 30)], 7, 4, 'limestone'); return m
+def stele(): m = Model(); turned(m, 0, 0, [(14, D), (13, 12), (9, 13), (2, 13.2)], 'limestone', 8); turned(m, 0, 0, [(3.4, 12), (2.8, 50), (3.6, 51), (2.2, 53)], 'whitewash', 8); turned(m, 0, 0, [(1.3, 53), (1.5, 56), (.7, 58.6), (.6, 60)], 'goldleaf', 8); return m
+def redcastle():
+    """Assaraya al-Hamra, the Red Castle of Tripoli, with the two columns on the sea front that carry a ship and a horseman."""
+    m = Model(); prism(m, [(-62, -46), (52, -58), (66, 30), (-40, 56)], [(-57, -41), (47, -52), (61, 26), (-36, 50)], D, 19, 'terracotta', 'conc', 'conc'); [box(m, x, y, a, b, 19, h, c, 'win', 'conc') for x, y, a, b, h, c in ((-20, 0, 26, 18, 25, 'sandwall'), (28, -18, 16, 20, 28, 'terracotta'), (20, 20, 14, 8, 24, 'whitewash'))]; [cyl(m, (92, y, D), (92, y, 21), 1.1, 'whitewash', n=8, r2=.9) for y in (-14, 14)]; return palms(m, [(80, y) for y in range(-60, 61, 15)])
+def tripolicath(): m = Model(); hall(m, 0, 0, 30, 9, 19, 3, 'whitewash', 'win', 'coppo'); [hall(m, 0, s*14, 28, 5, 11, 2, 'whitewash', 'win', 'coppo') for s in (1, -1)]; box(m, -20, 0, 8, 17, D, 18, 'whitewash', 'win', 'coppo'); turned(m, -20, 0, [(8.4, 18), (8.4, 27)], 'whitewash', 12); dome(m, -20, 0, 27, 8.6, 9.4, 'coppo', 12); box(m, 22, 26, 4.2, 4.2, D, 46, 'whitewash', 'tower'); spike(m, 22, 26, 4.4, 46, 56, 'coppo', 'tiles'); return palms(m, [(50, y) for y in (-24, -8, 8, 24)])
+def leptis():
+    """Leptis Magna: the arch, a street of columns and the theatre of an emperor's home town, half in the sand."""
+    m = Model(); [box(m, x, y, 2.2, 2.2, D, 10, 'limestone', '') for x, y in square(-60, 0, 7)]; box(m, -60, 0, 9.4, 9.4, 10, 14, 'limestone', ''); [cyl(m, (-40+i*7, s*9, D), (-40+i*7, s*9, 7 if (i*5+s) % 4 else 3), .6, 'whitewash', n=6) for i in range(20) for s in (1, -1)]; walls(m, [(20, 24), (84, 24), (84, 70), (20, 70), (20, 24)], 9, 1.6, 'limestone'); [turned(m, 130, -10, [(34-k*5, D), (34-k*5, 9-k*1.7)], 'limestone', 14, .8) for k in range(4)]; return m
+def amphitheatre():
+    """The amphitheatre of Thysdrus, El Djem: three rows of arches 36 m high in the middle of the plain, with a gap on one side."""
+    m = Model(); n = 40; E = lambda i, k: (74*k*math.cos(i*math.tau/n), 61*k*math.sin(i*math.tau/n))
+    for i in range(n):
+        h = 36 if i < 25 else 24 if i < 28 else 12 if i < 34 else 24; [prism(m, [E(i, a), E(i+1, a), E(i+1, b), E(i, b)], [E(i, a), E(i+1, a), E(i+1, b), E(i, b)], D, z, 'ochre', t, 'conc') for a, b, z, t in ((1, .9, h, 'tower'), (.9, .72, min(h, 22), 'conc'), (.72, .58, 9, 'conc'))]
+    return m
+def kairouan():
+    """The Great Mosque of Kairouan: a yard as big as a field, and a minaret of three steps like a watchtower."""
+    m = Model(); court(m, 0, 0, 62, 38, 9, 9, 'whitewash', 'conc', .4); box(m, -56, 0, 18, 38, D, 10, 'whitewash', 'win', 'conc'); dome(m, -64, 0, 10, 6, 6.4, 'whitewash', 12); dome(m, -38, 0, 10, 5, 5.4, 'whitewash', 12); z = 0
+    for r, h in ((5.4, 19), (4, 24.5), (2.8, 28)): box(m, 62, 0, r, r, z or D, h, 'sandwall', 'tower'); z = h
+    dome(m, 62, 0, 28, 2.8, 3.4, 'whitewash', 8); return m
+MED = {k: globals()[k] for k in 'maltablock maltachurch rubble borgo palazzi chiesa medina'.split()}; TOWN |= MED
+MODELS |= MED | {k: globals()[k] for k in 'cypress olive maltahouse maltahouse2 casale stelmo castille pauls stangelo mostadome mdina gozocitadel temple theatre palermocath maniace stele redcastle tripolicath leptis amphitheatre kairouan'.split()} | dict(casale2=lambda: casale('ochre', 5.4))
+ROWS = lambda C, h, t, top='conc': [(x, y, 7.4, 9, h+3*((i+(y > 0)) % 2), C[(i+(y > 0)) % len(C)], t, top) for i, x in enumerate((-38, -22.8, -7.6, 7.6, 22.8, 38)) for y in (-22, 22)]
+for k, v in dict(maltablock=ROWS((STONE,), 10, 'win'), medina=ROWS(('whitewash', 'sandwall'), 5, 'win'), borgo=ROWS(('whitewash', 'ochre', 'stucco'), 7, 'win', 'coppo'), palazzi=[(0, s*22, 45, 10.5, 18, c, 'balcony', 'coppo') for s, c in ((1, 'ochre'), (-1, 'pinkwall'))], rubble=[(x, y, 11, 9, h, STONE, 'win', 'conc') for x, y, h in ((-32, -19, 7), (0, -20, 4), (30, -18, 8), (-31, 18, 5), (2, 19, 7), (33, 20, 3))],
+    maltachurch=[(-6, 0, 20, 7, 15, STONE, 'win', 'conc'), (-10, 0, 5, 5, 25, STONE, '', 'brickred'), (14, 0, 2.9, 11, 22, STONE, 'tower', 'brickred')]+[(0, s*25, 43, 7, 8, STONE, 'win', 'conc') for s in (1, -1)], chiesa=[(-6, 0, 20, 7, 15, 'ochre', 'win', 'coppo'), (-10, 0, 5, 5, 25, 'ochre', '', 'coppo'), (14, 0, 2.9, 11, 22, 'ochre', 'tower', 'coppo')]+[(0, s*25, 43, 7, 9, 'whitewash', 'win', 'coppo') for s in (1, -1)]).items(): MODELS[k+'_far'] = lambda v=v: flatfar(v)
+ZERO[13] = (14.477, 35.857, 90530., 110950.)
+PLACES[13] = [('stelmo',14.5190,35.9020,45),('castille',14.5110,35.8957,45),('pauls',14.5122,35.9002,-45),('stangelo',14.5183,35.8918,130),('mostadome',14.4258,35.9100,180),('mdina',14.4030,35.8863,0),('gozocitadel',14.2394,36.0465,0),('dockyard',14.5140,35.8840,30),('maltachurch',14.2445,36.0290,180),('lighthouse',14.5680,35.8210,0),
+  ('palermocath',13.3562,38.1145,-15),('bigstationfr',13.3670,38.1095,-45),('dockyard',13.3680,38.1300,0),('temple',13.5925,37.2895,0),('temple',12.8325,37.9415,0),('temple',12.8350,37.5865,0),('theatre',15.2925,37.8525,200),('maniace',15.2955,37.0535,-90),('stele',15.5630,38.1960,0),('dockyard',15.2130,37.2250,90),('refinery',15.1950,37.1900,0),('dockyard',15.0930,37.4980,0),('dockyard',13.5270,37.2850,0),('lighthouse',15.6510,38.2660,0),('lighthouse',14.4910,36.7900,0),
+  ('redcastle',13.1805,32.8955,60),('tripolicath',13.1870,32.8915,30),('dockyard',13.1930,32.9010,0),('leptis',14.2920,32.6380,20),('amphitheatre',10.7069,35.2964,0),('kairouan',10.1040,35.6815,100)]
+
 def table():
     out = []; put = lambda k, n, x, y, a, year=0: out.append(dict(map=k, name=n, at=[round(x, 1), round(y, 1)], turn=round(math.radians(a), 3), long=1., year=year))
     at = lambda k, lon, lat: ((lon-ZERO[k][0])*ZERO[k][2], (lat-ZERO[k][1])*ZERO[k][3])
@@ -793,4 +925,8 @@ def table():
         x, y = at(k, lon, lat); c, s = math.cos(math.radians(a)), math.sin(math.radians(a)); n = round(2*r/250); world = lambda u, v: (x+u*c-v*s, y+u*s+v*c)
         for i in range(n): u = -r+(i+.5)*2*r/n; put(k, 'rampart', *world(u, -r), a); put(k, 'rampart', *world(u, r), a+180); put(k, 'rampart', *world(r, u), a+90); put(k, 'rampart', *world(-r, u), a-90)
         for u in ([-1, 0, 1] if n < 6 else [-1, -.5, 0, .5, 1]): put(k, 'walltower', *world(u*r, -r), a); put(k, 'walltower', *world(u*r, r), a); abs(u) < 1 and (put(k, 'walltower', *world(r, u*r), a+90), put(k, 'walltower', *world(-r, u*r), a+90))
-    return out
+    def wall(line):
+        q = [at(6, *p) for p in line]
+        for a, b in zip(q, q[1:]):
+            d = math.dist(a, b); n = max(1, round(d/250)); t = math.degrees(math.atan2(b[1]-a[1], b[0]-a[0])); [put(6, 'mauer', a[0]+(b[0]-a[0])*(i+.5)/n, a[1]+(b[1]-a[1])*(i+.5)/n, t, 1985) for i in range(n)]
+    wall(WALL); return out

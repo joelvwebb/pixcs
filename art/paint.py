@@ -9,7 +9,7 @@ flat = lambda c: ramp(c, c)
 add_ramps(**{'p'+k: flat(v) for k, v in dict(red='b3262b', blue='2b55a0', navy='1c2748', gold='e2b43a', green='2f6b3a', white='e9e8e0', black='1a1a20', orange='d9762c', grey='6d767c', pale='a9b1b4', sky='7fb2d6', maroon='6b2230', purple='56407f', teal='2f7f86').items()})
 # colours of whole aircraft that the makers' own schemes do not have
 add_ramps(low36=ramp('3d454b', '7b868c', 'a3acb0', 'c9cfd0'), low35=ramp('363f48', '66737d', '8b989f', 'b3bdc0'), norsk=ramp('3a4247', '737d81', '979f9f', 'bcc2bf'), dansk=ramp('232a22', '4a5443', '69735c', '8f977d'), rafgreen=ramp('20291f', '3d4b37', '586850', '7f8d70'), rafgrey=ramp('2a3138', '535e66', '758189', '9ba6aa'), extra=ramp('1d242c', '36424d', '4f5d69', '73818b'), kiwi=ramp('242b1f', '46523a', '647050', '8a946f'), sand=ramp('4b3a2a', '94785a', 'bba07c', 'dcc8a4'), brun=ramp('33261d', '66503d', '8a7054', 'b29a78'), azure=ramp('2b4257', '5a7f9a', '84a8bf', 'b2cdd9'), black1=ramp('0c0d12', '1d2027', '33373f', '555a62'), hafblue=ramp('26333f', '4a6071', '6d8493', '96a9b3'))
-DECAL = set('mark starlow royal gold2 scarlet starblue linewhite plagold plared rocblue rocwhite hinowhite hino rafblue rafred rafwhite rafyellow kreuz swedeyellow swedecrown acered'.split())
+DECAL = set('mark starlow royal gold2 scarlet starblue linewhite plagold plared rocblue rocwhite hinowhite hino rafblue rafred rafwhite rafyellow kreuz segno swedeyellow swedecrown acered'.split())
 STRIPED = {'rafwhite', 'kreuz'}       # also the stripes of June 1944, which stay
 PARTS = dict(f111f=('f111r', 'f111l'), f14=('f14r', 'f14l'), mig23=('f23r', 'f23l'), f14a=('f14ar', 'f14al'), f111=('f111r', 'f111l'), su24=('su24r', 'su24l'), su17=('su17r', 'su17l'), tornado=('torr', 'torl'))
 
@@ -453,6 +453,7 @@ add('a4', 'argentina', '3 Escuadrilla, carrier 25 de Mayo', (), [('flag', 'argen
 
 # Korea, 1951 and 2030
 K5 = 'korea51'
+MARKS['gdr'] = [disc(1.08, 'pwhite', 0, 0, 4), ([(0, 1), (.36, .64), (-.36, .64)], 'pblack')]+[([(-.64, .36), (.64, .36), (1, 0), (.64, -.36), (-.64, -.36), (-1, 0)], 'pred'), ([(-.36, .64), (.36, .64), (.64, .36), (-.64, .36)], 'pblack'), ([(-.64, -.36), (.64, -.36), (0, -1)], 'pgold'), disc(.3, 'pgold')]
 MARKS['nkorea'] = [disc(1.1, 'pwhite'), disc(1, 'pblue'), disc(.86, 'pwhite'), disc(.74, 'pred')]+star(.62, 'pwhite')
 MARKS['rok51'] = MARKS['korea']
 def wing4(c='pgold'): return bands((.52, .6, 'pblack'), (.6, .82, c), (.82, .9, 'pblack'))
@@ -538,6 +539,32 @@ for body, units in dict(yak9w=(('Normandie Squadron, Khationki', '14', 'pwhite',
     for u, n, k, sw in units: add(body, None, u, O43, [], sw, **letters(n, '', k))
 for body, units in dict(bf109g=(('JG 52, Rogan', '1', 'pblack'), ('JG 3 Udet, Rogan', '6', 'pgold'), ('JG 52, Hartmann', '1', 'pwhite')), fw190a=(('JG 51 Moelders, Orel West', '9', 'pwhite'), ('JG 54 Green Heart, Orel West', '8', 'pblack')), fw190f=(('SG 1, Mikoyanovka', '11', 'pred'), ('SG 1, second group', '5', 'pwhite')), ju87g=(('SG 2 Immelmann, Mikoyanovka', '4', 'pwhite'), ('Tank hunters of SG 1', '7', 'pgold')), hs129=(('SG 1, Mikoyanovka', '3', 'pred'), ('Tank hunters of JG 51, Orel', '6', 'pblack'))).items():
     for u, n, k in units: add(body, None, u, O43, [], **letters(n, '', k), cowl=pic(HEART, 'pgreen') if u[:5] == 'JG 54' else None)
+
+# ---- Central Europe, 1985
+E85 = 'europe85'; RW = lambda b, mat='pblack': [('badge', MARKS['ussr'], .5, .55, b)]
+team('f15', None, [('22nd TFS Bees, Bitburg', usaf('BT', 'pred')), ('525th TFS Bulldogs, Bitburg', usaf('BT', 'pblue')), ('32nd TFS Wolfhounds, Soesterberg', usaf('CR', 'porange'))], E85)
+team('f16', None, [('313th TFS Bulldogs, Hahn', usaf('HR', 'porange')), ('496th TFS, Hahn', usaf('HR', 'pgold')), ('512th TFS Dragons, Ramstein', usaf('RS', 'pgreen')), ('526th TFS Black Knights, Ramstein', usaf('RS', 'pred'))], E85)
+team('a10', None, [('92nd TFS Skulls, Bentwaters', usaf('WR', 'pgold')), ('510th TFS Buzzards, Bentwaters', usaf('WR', 'ppurple')), ('78th TFS Snakes, Woodbridge', usaf('WR', 'pred'))], E85)
+team('f4', None, [('23rd TFS Fighting Hawks, Spangdahlem', usaf('SP', 'pblue')), ('480th TFS Warhawks, Spangdahlem, 1985', usaf('SP', 'pred'))], E85)
+team('f4g', None, [('52nd TFW, Spangdahlem, dark green', usaf('SP', 'pgold'))], E85); team('f111f', None, [('492nd TFS Bowlers, 1985', usaf('LN', 'pblue')), ('494th TFS Panthers, 1985', usaf('LN', 'pred'))], E85)
+team('tornado', 'britainlow', [('17 Squadron, Bruggen', [('band', .74, .8, 'pblack'), text('BA', .5, .42, .18, 'pblack')]), ('20 Squadron, Laarbruch', [('band', .7, .76, 'pblue'), ('band', .76, .82, 'pred'), text('GC', .5, .42, .18, 'pblack')])], E85, *TO); team('tornado', 'germany', [('JaBoG 31 Boelcke, Norvenich', [text('43+97', .5, .44, .14, 'pblack'), ('badge', pic(BIRD, 'pred'), .5, .74, .24)])], E85, *TO)
+team('gr3', 'britainlow', [('IV Squadron, Gutersloh', [('badge', pic(BOLT, 'pgold'), .5, .7, .26), text('CA', .5, .4, .18, 'pblack')]), ('3(F) Squadron, in the woods', [('badge', pic(SNAKE, 'pgreen'), .5, .7, .3), text('AG', .5, .4, .18, 'pblack')])], E85, at=(1.5, .28, .3), on=(-1.3, 2.4, .42))
+add('f104', 'germany', 'JaBoG 34 Allgau, Memmingen', E85, [('flag', 'germany', .5, .75, .16), text('26+63', .5, .45, .12, 'pblack')], dict(silver='seagreen', belly='low36'))
+add('f5', 'holland', '316 Squadron, Eindhoven', E85, [text('K-3047', .5, .5, .13, 'pblack')], dict(norgesilver='low35'), body_at=(-3.2, .1, .3))
+team('f18a', 'canada', [('409 Nighthawk Squadron, Baden-Soellingen', [('flag', 'canada', .5, .8, .17)]), ('439 Tiger Squadron, Baden-Soellingen', [('flag', 'canada', .5, .8, .17), ('band', .9, .97, 'porange')])], E85)
+add('mig29', 'ussr', '33rd Fighter Regiment, Wittstock', E85, RW(.4)); add('mig29', 'ussr', '733rd Fighter Regiment, Damgarten', E85, RW(.4)+[text('14', .5, .24, .16, 'pblue')])
+add('mig23', 'ussr', '35th Fighter Regiment, Zerbst', E85, RW(.42)); add('mig23', 'ussr', '296th Fighter Regiment, Altenburg', E85, RW(.42)+[text('07', .5, .26, .16, 'pred')]); add('mig23', 'gdr', 'Fighter Wing 9, Peenemunde', E85, [('badge', MARKS['gdr'], .5, .55, .34)])
+add('bis21', 'gdr', 'Fighter Wing 8, Marxwalde', E85, [('badge', MARKS['gdr'], .5, .55, .34)], dict(silver='kiwi', belly='azure')); add('bis21', 'gdr', 'Fighter Wing 2, Trollenhagen', E85, [('badge', MARKS['gdr'], .5, .55, .34)])
+add('mig25', 'ussr', '787th Fighter Regiment, Finow', E85, RW(.4)); add('su24', 'ussr', '149th Guards Bomber Regiment, Szprotawa', E85, RW(.42)); add('su24', 'ussr', '3rd Bomber Regiment, Krzywa', E85, RW(.42)+[text('21', .5, .26, .15, 'pred')])
+add('su17', 'ussr', '20th Guards Regiment, Gross Dolln', E85, RW(.42)); add('su17', 'ussr', '730th Bomber Regiment, Neuruppin', E85, RW(.42)+[text('33', .5, .26, .15, 'pblue')]); add('su25', 'ussr', '357th Assault Regiment, Brandis', E85, RW(.42)); add('su25', 'ussr', '368th Assault Regiment, Tutow', E85, RW(.42)+[text('09', .5, .26, .15, 'pred')])
+# ---- Malta, 1942
+M42 = 'malta42'
+for body, units in dict(spit5=(('249 Squadron, Takali', 'T', 'C'), ('603 City of Edinburgh Squadron, Takali', 'X', 'R'), ('601 County of London Squadron, Luqa', 'UF', 'F'), ('185 Squadron, Hal Far', 'GL', 'A')), hurricane=(('185 Squadron, Hal Far', 'GL', 'D'), ('229 Squadron, Hal Far', 'HB', 'R'), ('126 Squadron, Takali', 'HA', 'E')), blenheim=(('18 Squadron, Luqa', 'WV', 'R'), ('21 Squadron, Luqa', 'YH', 'S')),
+    beau=(('252 Squadron, Luqa', 'PN', 'B'), ('248 Squadron, Takali', 'WR', 'T'), ('235 Squadron, Luqa', 'LA', 'K')), sword=(('830 Squadron, Hal Far', '', 'M'), ('815 Squadron, HMS Illustrious', 'L4', 'A'), ('824 Squadron, HMS Eagle', 'E5', 'G'))).items():
+    for u, a, b in units: add(body, None, u, M42, [], **letters(a, b, 'pwhite'))
+for body, units in dict(bf109f=(('JG 53 Ace of Spades, Comiso', '7', '', 'pwhite'), ('JG 77 Heart Ace, Comiso', '4', '', 'pblack'), ('JG 3 Udet, San Pietro', '11', '', 'pgold')), ju88=(('KG 54 Death\'s Head, Catania', 'B3', 'HK', 'pblack'), ('KG 77, Comiso', '3Z', 'ER', 'pblack')), ju87=(('StG 3, San Pietro', 'S7', 'GK', 'pblack'),), bf110=(('ZG 26 Horst Wessel, Trapani', '3U', 'AS', 'pblack'),),
+    mc202=(('97 Squadriglia, 4 Stormo, Gela', '97', '2', 'pblack'), ('378 Squadriglia, 51 Stormo, Gela', '378', '3', 'pblack'), ('91 Squadriglia Baracca, 4 Stormo', '91', '6', 'pred')), sm79=(('281 Squadriglia, torpedo bombers', '281', '5', 'pblack'), ('278 Squadriglia, the Four Cats', '278', '1', 'pred'), ('130 Gruppo, Castelvetrano', '280', '4', 'pblack'))).items():
+    for u, a, b, k in units: add(body, None, u, M42, [], **letters(a, b, k), cowl=pic(SPADE, 'pblack') if u[:5] == 'JG 53' else None)
 
 REDS = {'miragef1', 'j11', 'f21', 'mig29', 'jf17', 'su33', 'mig19', 'mig23', 'mig31', 'mig21pf', 'mig21mf', 'mig19s', 'mig17', 'f13', 'mig25', 'su15', 'su24', 'su17', 'bis21', 'j20', 'j35ch', 'j16', 'j10', 'j15t', 'su35', 'su57', 'su34', 'su30', 'mig15', 'yak9', 'la11', 'il10', 'su25'}
 US_WAY = {'usa', 'usa44', 'usalow', None}

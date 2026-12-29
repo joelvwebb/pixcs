@@ -39,7 +39,7 @@ pub const ARCTIC: World = World { id: "arctic75", name: "Arctic 1975", text: "Ja
 /// Sweden and Finland as outlines, for the border that a pilot had better not cross.
 const SWEDEN: [Vec2; 18] = [at(14.6, 63.5), at(14.50, 66.13), at(15.45, 66.35), at(15.60, 66.95), at(16.40, 67.05), at(16.10, 67.45), at(16.75, 67.92), at(17.28, 68.12), at(17.90, 67.97), at(18.15, 68.20), at(18.15, 68.52), at(19.95, 68.36), at(20.10, 69.04), at(20.60, 69.05), at(21.95, 68.55), at(23.65, 67.90), at(23.80, 66.80), at(24.15, 65.60)];
 const FINLAND: [Vec2; 21] = [at(24.15, 65.60), at(23.80, 66.80), at(23.65, 67.90), at(21.95, 68.55), at(20.60, 69.05), at(21.05, 69.05), at(21.30, 69.30), at(22.35, 68.85), at(23.90, 68.83), at(24.95, 68.62), at(25.75, 69.00), at(25.95, 69.68), at(27.95, 70.08), at(29.10, 69.68), at(28.90, 69.05), at(28.45, 68.55), at(28.65, 68.20), at(30.00, 67.68), at(29.10, 66.95), at(30.10, 65.70), at(29.70, 63.5)];
-fn inside(p: Vec2, v: &[Vec2]) -> bool { (0..v.len()).filter(|i| { let (a, b) = (v[*i], v[(i + 1) % v.len()]); (a.y > p.y) != (b.y > p.y) && p.x < a.x + (p.y - a.y) / (b.y - a.y) * (b.x - a.x) }).count() % 2 == 1 }
+pub fn inside(p: Vec2, v: &[Vec2]) -> bool { (0..v.len()).filter(|i| { let (a, b) = (v[*i], v[(i + 1) % v.len()]); (a.y > p.y) != (b.y > p.y) && p.x < a.x + (p.y - a.y) / (b.y - a.y) * (b.x - a.x) }).count() % 2 == 1 }
 /// East of the Soviet border, where the towns are built the Soviet way.
 pub fn soviet(p: Vec2) -> bool { aside(p).is_none() && p.x > at(30.6, 69.5).x.min(at(28.8, 67.5).x + (p.y - at(28.8, 67.5).y).max(0.) * 0.33) }
 /// Whose sky this is: 0 for Sweden, 1 for Finland.

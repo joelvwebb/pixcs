@@ -6,10 +6,10 @@ A combat flight simulator in pixels, for Windows, Linux and Android tablets. Sta
 
 **[Download the game](https://pixcs.joelvwebb.com/download.html)** | **[Website and video](https://pixcs.joelvwebb.com)** | **[Flight manual](https://pixcs.joelvwebb.com/manual.html)** | **[Changes](https://pixcs.joelvwebb.com/changes.html)**
 
-This is version 2.4.0. PixCS is free, plays offline, and is written in Rust.
+This is version 2.5.0. PixCS is free, plays offline, and is written in Rust.
 
-- **169 aircraft**, from the Spitfire and the Bf 109 to the F-35 and the J-20, each with its own cockpit and its own way of flying
-- **17 campaigns** in real time: Battle of Britain 1940, Midway 1942, Solomons and Kursk 1943, Normandy 1944, Germany and Japan 1945, Korea 1951, Vietnam 1966 and 1972, Arctic 1975, Falklands 1982, Gulf War 1991, Taiwan 1998, and Taiwan, the Arctic and Korea in 2030, from either side
+- **175 aircraft**, from the Spitfire and the Bf 109 to the F-35 and the J-20, each with its own cockpit and its own way of flying
+- **19 campaigns** in real time: Battle of Britain 1940, Midway 1942, Malta 1942, Solomons and Kursk 1943, Normandy 1944, Germany and Japan 1945, Korea 1951, Vietnam 1966 and 1972, Arctic 1975, Falklands 1982, Central Europe 1985, Gulf War 1991, Taiwan 1998, and Taiwan, the Arctic and Korea in 2030, from either side
 - **Your own pilot and paint**, for every air force and time, with the markings of real squadrons
 - **Full-size maps** with airfields, carrier groups that sail, weather, and day and night
 - **A new look, still in pixels**: deep clouds that throw shadows, sun and shade on everything that flies, floats or drives, vapour trails and wakes, and aircraft with plates, rivets, hatches and worn paint. One switch goes back to the classic look
@@ -103,6 +103,20 @@ Pick a task from the board, or click on the map and set your own. Or take no ord
 </tr></table>
 
 **Midway 1942.** Four Japanese carriers against three American ones. Find them before they find you. A carrier can be sunk, and then her aircraft have no deck to come home to.
+
+**Malta 1942.** An island with three airfields in the middle of somebody else's sea. Meet the raids in a Spitfire, sink what sails to Tripoli in a Beaufighter or a Swordfish, or fly for Germany and Italy from Sicily and try to starve the place out.
+
+<table><tr>
+<td width="50%"><img src="website/shots/mal-valletta.png" alt="Valletta"><br><sub>Valletta and the Grand Harbour</sub></td>
+<td width="50%"><img src="website/shots/mal-map.png" alt="The map of the campaign"><br><sub>The map of the campaign</sub></td>
+</tr></table>
+
+**Central Europe 1985.** The war everyone trained for. Three Soviet armies come through the inner German border, and NATO has to hold until the divisions from America have landed.
+
+<table><tr>
+<td width="50%"><img src="website/shots/eur-berlin.png" alt="Berlin"><br><sub>Berlin in 1985</sub></td>
+<td width="50%"><img src="website/shots/eur-a10.png" alt="An A-10"><br><sub>An A-10 over the hills of Hesse</sub></td>
+</tr></table>
 
 **Kursk 1943.** July on the steppe, from Orel to Kharkov, with Moscow on the northern edge of the map. The largest tank battle of the war goes on below you. Hunt tanks in a Shturmovik with a gunner behind you, keep the fighters off the Pe-2s, and hold the line until the counterattack. Or fly the cannon Stuka and the Hs 129 for the Luftwaffe and try to close the pocket.
 

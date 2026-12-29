@@ -27,14 +27,14 @@ def nose(m, tip, ring, x, mat, z=0, n=20):
     r = ring(x); mid = np.mean(r, 0); loft(m, [[tuple(np.array((tip, 0, z))*(1-f**1)+(np.array(p)-mid)*(f**.62)+(mid-np.array((tip, 0, z)))*f+np.array((tip, 0, z))*f) for p in r] for f in (.004, .1, .28, .55, 1)], mat)
 def flaps(w, m, D, split=.6, end=.97):
     w.patch(m, .02, .98, .115, .13, 'seam'); w.patch(m, .03, split-.02, .74, .985, D, (1,)); w.patch(m, .02, end, .725, .742, 'seam', lift=.02); w.patch(m, split-.006, split+.006, .73, .99, 'seam', lift=.02)
-def speckle(m, base, others, size=1.):
+def speckle(m, base, others, size=1., f=1.):
     """Camouflage: cut the large faces of one colour into patches and paint those by a slow noise."""
     out = []
     for q in m.p:
         if q[0] != 'p' or q[3] != base or len(q[1]) != 4: out.append(q); continue
         a, b, c, d = np.array(q[1]); n = max(1, round(max(np.linalg.norm(b-a), np.linalg.norm(c-d))/size)); o = max(1, round(max(np.linalg.norm(d-a), np.linalg.norm(c-b))/size)); s = Model(); at = lambda u, v: (a*(1-u)+b*u)*(1-v)+(d*(1-u)+c*u)*v
         for i in range(n):
-            for j in range(o): p = at((i+.5)/n, (j+.5)/o); v = math.sin(p[0]*.93+p[1]*.7+1)+math.sin(p[1]*1.4-p[0]*.55+p[2]*.6+2); s.poly([at(i/n, j/o), at((i+1)/n, j/o), at((i+1)/n, (j+1)/o), at(i/n, (j+1)/o)], others[0] if v < -.35 else base if v < .75 else others[1])
+            for j in range(o): p = at((i+.5)/n, (j+.5)/o)*f; v = math.sin(p[0]*.93+p[1]*.7+1)+math.sin(p[1]*1.4-p[0]*.55+p[2]*.6+2); s.poly([at(i/n, j/o), at((i+1)/n, j/o), at((i+1)/n, (j+1)/o), at(i/n, (j+1)/o)], others[0] if v < -.35 else base if v < .75 else others[1])
         out += s.p
     m.p = out; return m
 def legs(nose_x, main_x, y, r=.38, top=-.4, door='lower', up=None, twin=False, nr=.26):
