@@ -14,7 +14,7 @@ pub struct Harm { pub part: [f32; 8], pub fire: f32 }
 /// What came off, on its way down.
 pub struct Chunk { pub pos: Vec3, vel: Vec3, pub f: Vec3, pub u: Vec3, pub kind: usize, pub paint: u16, pub code: f32, t: f32 }
 
-pub fn engines(kind: usize) -> usize { if LOOKS[kind].flames.len() == 2 || AIR[kind].twin || matches!(kind, 13 | 21 | 103 | 109 | 116 | 123 | 126 | 131) { 2 } else { 1 } }
+pub fn engines(kind: usize) -> usize { if LOOKS[kind].flames.len() == 2 || AIR[kind].twin || matches!(kind, 13 | 21 | 132 | 133 | 103 | 109 | 116 | 123 | 126 | 131) { 2 } else { 1 } }
 /// Two on each side: the part holds them as a pair, and at half of it the outer one stops.
 pub fn four(kind: usize) -> bool { matches!(kind, 117..=120) }
 /// Half the span, near enough to tell a wing from the body: a propeller aircraft has long narrow wings.

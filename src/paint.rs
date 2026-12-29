@@ -30,6 +30,9 @@ mod tests {
     #[test] fn every_paint_fits() {
         assert!(!all().is_empty()); let mut seen = std::collections::HashSet::new();
         for p in all() { assert!(LOOKS.iter().any(|l| l.body == p.body), "{} is not flown", p.body); assert!(seen.insert(p.key()), "{} twice", p.key()); assert!(p.title().len() < 58, "{} is too long", p.title()); for w in &p.wars { assert!(crate::land::WORLDS.iter().any(|q| q.id == w) || w == "korea30", "{w}") } assert!(!p.swap.is_empty() || p.parts.values().any(|q| !q.new.is_empty()), "{} changes nothing", p.key()) }
+        // the faces a paint takes away are counted in the models, so both files must come from the same export
+        let m: serde_json::Value = serde_json::from_str(include_str!("../assets/models.json")).unwrap();
+        for p in all().iter().filter(|p| !p.nat.is_empty() && !p.nat.starts_with("usa")) { for (part, q) in &p.parts { for (i, f) in m["models"][part].as_array().unwrap().iter().enumerate() { assert!(f["m"] != "starlow" || q.gone.contains(&i), "an American star is left on {}", p.key()) } } }
         crate::land::go("arctic75"); let v = choices(1, false); assert!(v.len() > 2 && v.len() < choices(1, true).len() && v.contains(&pick(1, 7)) && pick(25, 0) == PLAIN && get(PLAIN).is_none() && get(0).is_none());
         let log = [get(v[1]).unwrap().key()].into(); assert_eq!(from_log(&log)[1], v[1]); assert_eq!(from_log(&log)[2], 0)
     }

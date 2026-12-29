@@ -7,8 +7,8 @@ vec2 cell(vec2 p) { return ((p - MID) / CELL + SIDE * 0.5 + 0.5) / SIDE; }
 float along(vec2 p, vec2 a, vec2 b) { vec2 d = b - a; return distance(p, a + d * clamp(dot(p - a, d) / dot(d, d), 0.0, 1.0)); }
 float chalky(vec2 p) { float d = 1e9; d = min(d, along(p, vec2(100798.0, 4338.0), vec2(95821.0, -22357.0))); d = min(d, along(p, vec2(95821.0, -22357.0), vec2(81599.0, -28475.0))); d = min(d, along(p, vec2(-9422.0, -57951.0), vec2(-889.0, -60732.0))); d = min(d, along(p, vec2(-889.0, -60732.0), vec2(18311.0, -64625.0))); d = min(d, along(p, vec2(110043.0, -51277.0), vec2(115732.0, -45716.0))); d = min(d, along(p, vec2(3378.0, -200325.0), vec2(13333.0, -178079.0))); d = min(d, along(p, vec2(13333.0, -178079.0), vec2(65243.0, -155833.0))); d = min(d, along(p, vec2(65243.0, -155833.0), vec2(95821.0, -139149.0))); d = min(d, along(p, vec2(-117509.0, -74635.0), vec2(-86221.0, -82978.0))); d = min(d, along(p, vec2(-148087.0, -80197.0), vec2(-139553.0, -76860.0))); return 1.0 - clamp((d - 3500.0) / 1500.0, 0.0, 1.0); }
 float timber(float y) { return ARC ? 420.0 - max(y, 0.0) * 0.0022 : 3000.0; }
-float wet(vec2 p) { return DUST && (p.x > 60000.0 || p.x > -60000.0 && p.y > -24400.0 - min((p.x - 26532.0) * (p.x - 26532.0) / 600.0, 90.0)) ? 175.0 + clamp((p.x - 92088.0) / 169214.0, 0.0, 1.0) * 370.0 : 0.0; }      // where water stands, as in land.rs
-float cliff(vec2 p, float shore) { return DUST ? 1.3 + 4.7 * (1.0 - smoothstep(700.0, 1800.0, distance(p, vec2(26532.0, -24400.0)))) : ARC ? 0.4 + shore * 0.0016 : !COAST ? 0.35 : shore > 700.0 ? 3.0 : 0.35 + 2.65 * chalky(p); }
+float wet(vec2 p) { return DUST && !GULF && (p.x > 60000.0 || p.x > -60000.0 && p.y > -24400.0 - min((p.x - 26532.0) * (p.x - 26532.0) / 600.0, 90.0)) ? 175.0 + clamp((p.x - 92088.0) / 169214.0, 0.0, 1.0) * 370.0 : 0.0; }      // where water stands, as in land.rs
+float cliff(vec2 p, float shore) { return GULF ? 0.35 : DUST ? 1.3 + 4.7 * (1.0 - smoothstep(700.0, 1800.0, distance(p, vec2(26532.0, -24400.0)))) : ARC ? 0.4 + shore * 0.0016 : !COAST ? 0.35 : shore > 700.0 ? 3.0 : 0.35 + 2.65 * chalky(p); }
 // the finer map of the Thames and of the cliffs of Dover, as in land.rs: height, way to the water, how far it counts, and 1 for Dover
 vec4 close(vec2 p) {
     if (!COAST) return vec4(0.0); vec2 q = (p - vec2(-46500.0, 5500.0)) / 25.0, size = vec2(2048.0, 656.0); float row = 0.0, dover = 0.0;
@@ -50,19 +50,20 @@ float px;                                     // metres that one pixel covers he
 float vis(float size) { return clamp(size / px * 0.5 - 0.5, 0.0, 1.0); }      // whether something of this size can be made out
 float grains(vec2 p) { float g = 0.0; if (px < 0.4) g += (vn(p / 0.45) - 0.5) * 1.5 * vis(0.45); if (px < 2.2) g += (vn(p / 2.3 + 9.0) - 0.5) * 1.5 * vis(2.3); if (px < 12.0) g += (vn(p / 13.0 + 31.0) - 0.5) * 1.4 * vis(13.0); return g; }      // what is too small to see is not worked out
 // roofs of the houses seen from above, their shadows, and the streets between them. Near by scene.rs puts real houses on the same plots
+vec3 sands(float v) { return rp(vec3(94, 66, 48), vec3(156, 120, 84), vec3(202, 170, 126), vec3(238, 216, 176), v); }
 vec3 streets(vec2 p, float lum, float t, float grain, out float glow) {
     vec2 k = p / 27.0, i = floor(k), f = fract(k), b = floor(k / vec2(4.0, 3.0)), g = mod(i, vec2(4.0, 3.0)); float r = h2(i + 7.0), far = smoothstep(4.0, 11.0, px), block = h2(b + 3.0); glow = 0.0;
-    vec3 yard = town(lum - 0.6 + grain * 1.4), mean = town(lum + (block - 0.5) * 2.2 + (h2(floor(p / 54.0)) - 0.5) * 2.4 * (1.0 - smoothstep(18.0, 45.0, px))), c = yard;
+    vec3 yard = GULF ? sands(lum + 0.6 + grain * 1.2) : town(lum - 0.6 + grain * 1.4), mean = town(lum + (GULF ? 0.7 : 0.0) + (block - 0.5) * 2.2 + (h2(floor(p / 54.0)) - 0.5) * 2.4 * (1.0 - smoothstep(18.0, 45.0, px))), c = yard;
     vec2 e = vec2(g.x + f.x, g.y + f.y) * 27.0; bool lane = e.x < 7.0 || e.y < 6.0, park = block > 0.93;
     if (park) c = grass(lum + grain * 2.0 + (vn(p / 9.0) - 0.5) * 3.0);
     else if (r > 0.12 && t > 1500.0) {
         vec2 lo = vec2(g.x < 0.5 ? 9.5 : 2.0, g.y < 0.5 ? 8.5 : 2.0) / 27.0, hi = vec2(25.5, 24.5) / 27.0; float kind = fract(r * 37.0);
-        if (f.x > lo.x && f.x < hi.x && f.y > lo.y && f.y < hi.y) c = kind < 0.38 ? roof(lum + (f.y > 0.55 ? 1.6 : -0.6) + r) : kind < 0.72 ? road(lum + 1.7 + r * 1.5) : kind < 0.88 ? sheet(lum + 0.6 + (f.y > 0.55 ? 1.0 : 0.0)) : town(lum + 3.0);
+        if (f.x > lo.x && f.x < hi.x && f.y > lo.y && f.y < hi.y) c = GULF ? (kind < 0.62 ? sands(lum + 1.9 + r * 1.2 + (f.y > 0.55 ? 0.5 : 0.0)) : kind < 0.88 ? road(lum + 2.6 + r) : town(lum + 3.2)) : kind < 0.38 ? roof(lum + (f.y > 0.55 ? 1.6 : -0.6) + r) : kind < 0.72 ? road(lum + 1.7 + r * 1.5) : kind < 0.88 ? sheet(lum + 0.6 + (f.y > 0.55 ? 1.0 : 0.0)) : town(lum + 3.0);
         else if (f.x > lo.x + 0.12 && f.y < hi.y - 0.12 && !lane) c = yard * 0.62;
     }
     if (lane) { c = road(lum - 0.3 + grain); if (abs(e.x - 3.5) < 0.25 && fract(p.y / 9.0) < 0.5 && px < 0.8) c = road(7.0); }
     if (!CHAN && r > 0.5 && length(f - vec2(0.55)) < max(0.12, px / 27.0)) glow = 1.0;
-    if (park) mean = grass(lum + 0.4); if (min(e.x, e.y) < px * 0.7 && px > 7.0) mean *= 0.90; return mix(c, mean, floor(far * 4.0 + 0.5) / 4.0);
+    if (park) mean = grass(lum + 0.4); if (GULF && !park) mean = mix(mean, sands(lum + 1.5 + (block - 0.5) * 2.2 + (h2(floor(p / 54.0)) - 0.5) * 1.6 * (1.0 - smoothstep(18.0, 45.0, px))), 0.75); if (min(e.x, e.y) < px * 0.7 && px > 7.0) mean *= 0.90; return mix(c, mean, floor(far * 4.0 + 0.5) / 4.0);
 }
 // one paddy or vegetable plot. `f` runs over the plot in metres
 vec3 plot(vec2 at, vec2 f, float lum, float grain, float t) {
@@ -119,10 +120,9 @@ vec3 fell(vec2 p, vec3 l, float lum, float broad, float grain, float steep) {
     return c;
 }
 // the desert: pale fans of gravel with bushes, washes, dark lava, and bare rock in bands on the steep faces, buff in Nevada and red in Utah and Arizona
-vec3 sands(float v) { return rp(vec3(94, 66, 48), vec3(156, 120, 84), vec3(202, 170, 126), vec3(238, 216, 176), v); }
 vec3 redrock(float v) { return rp(vec3(78, 34, 30), vec3(142, 70, 48), vec3(196, 112, 74), vec3(236, 178, 130), v); }
 vec3 desert(vec2 p, vec3 l, float lum, float broad, float grain, float steep, float salt, float t) {
-    float red = smoothstep(45000.0, 135000.0, p.x + (vn(p / 26000.0) - 0.5) * 80000.0); if (p.x < -196000.0 && p.y < 60000.0) red = max(red, 0.45);
+    float red = GULF ? 0.0 : smoothstep(45000.0, 135000.0, p.x + (vn(p / 26000.0) - 0.5) * 80000.0); if (!GULF && p.x < -196000.0 && p.y < 60000.0) red = max(red, 0.45);
     if (salt > 0.5) { vec2 q = p / 7.0 + (vec2(vn(p / 5.0), vn(p / 5.0 + 9.0)) - 0.5) * 0.7, f = abs(fract(q) - 0.5); vec3 c = mix(sands(lum + 2.6 + grain * 0.4 + broad), vec3(0.95, 0.92, 0.85), 0.55); if (max(f.x, f.y) > 0.46) c *= 1.0 - 0.16 * vis(5.0); return mix(sands(lum + 1.8), c, smoothstep(0.5, 0.62, salt + (vn(p / 60.0) - 0.5) * 0.2)); }
     float fan = (vn(p / 420.0) - 0.5) * 1.1 + broad * 1.3; vec3 c = mix(sands(lum + 0.9 + fan + grain * 1.1), redrock(lum + 1.3 + fan + grain * 1.1), red);
     float wash = abs(vn(p / vec2(210.0, 260.0) + 31.0) - 0.5) + abs(vn(p / 70.0 + 3.0) - 0.5) * 0.25; if (wash < 0.045 && steep < 0.12) c = mix(c, sands(lum + 2.5 + grain), 0.75 * vis(16.0) + 0.1);
@@ -172,6 +172,8 @@ vec3 ground(vec2 p, float t, float D, vec3 ray) {
             if (t > 1500.0) { vec2 i = floor(p / 27.0), o = p / 27.0 - i - 0.5 - (vec2(h2(i + 81.0), h2(i + 91.0)) - 0.5) * 0.5; float d = length(o); if (h2(i + 81.0) > 0.72) { if (d < 0.22) c = wood(lum + 1.0 - (o.x - o.y) * 6.0); else if (d < 0.34 && o.x - o.y > 0.0) c *= 0.7; } } }
         else if (near < 0.0) { c = streets(p, lum - 0.1, t, grain, glow); if (ARC) c = mix(c, snow(lum + 0.6 + grain * 0.8), px > 4.0 ? 0.78 : 0.66); }
         else if (ARC) c = fell(p, l, lum, broad, grain, steep);
+        else if (GULF) { float wet = cover.b + (vn(p / 700.0) - 0.5) * 0.35 + (vn(p / 90.0) - 0.5) * 0.12; c = wet > 0.42 && steep < 0.1 ? fields(p, q, lum + broad * 0.8, grain, t) : desert(p, l, lum, broad, grain, steep, 0.0, t); if (wet > 0.42 && wet < 0.55) c = mix(c, sands(lum + 1.4 + grain), 0.35); else if (wet > 0.42) { float fallow = h2(floor(q / 300.0) + 77.0); if (fallow > 0.55) c = mix(c, sands(lum + 1.2 + grain), 0.55); }
+            if (distance(p, vec2(232000.0, 117400.0)) < 26000.0) c *= mix(0.42, 1.0, smoothstep(9000.0, 26000.0, distance(p, vec2(232000.0, 117400.0)) + (vn(p / 1800.0) - 0.5) * 9000.0)); }      // canals and fallow land between the rivers; soot and oil lie round the burning wells
         else if (DUST) c = desert(p, l, lum, broad, grain, steep, cover.b, t);
         else if (cover.g > 0.05) { c = high > 2700.0 ? mix(soil(lum + 1.4 + grain * 1.6), road(lum + 1.4 + grain * 1.6), 0.6) : grass(lum - 0.4 + broad * 2.0 + grain * 1.6 + (vn(p / 60.0) - 0.5) * 1.8 * vis(60.0)); if (steep > 0.17 + broad * 0.12) c = mix(soil(lum + 1.0 + grain), road(lum + 0.6 + grain + sin(l.x * 0.35 + broad * 30.0) * 1.2 * vis(9.0)), 0.5); }
         else if (PAC) {                                                  // kunai grass, and coconut palms in rows near the coast
@@ -198,7 +200,7 @@ vec3 ground(vec2 p, float t, float D, vec3 ray) {
 
         else if (f.z > 0.5 && !dover) { if (p.x < -22000.0 || GREEN(p)) { if (l.y < 3.0) c = grass(lum - 0.4 + grain); } else if (l.y < 14.0) c = l.y < 4.0 ? soil(lum + 1.0 + grain) : road(lum + 1.6 + grain * 0.8); }      // mud and an embankment along the Thames
         else if (ARC && l.y < 60.0 && l.x < 40.0) { if (texture(Cover, cell(p)).b < 0.3 && l.y < 16.0 + 22.0 * vn(p / 23.0)) c = mix(road(lum - 1.4 + grain * 1.5 + (vn(p / 4.0) - 0.5) * 2.0 * vis(4.0)), soil(lum - 1.0), 0.35); }       // black rock washed clean by the tide
-        else if (DUST) { float over = l.x - wet(p); if (l.y < 130.0 && over < 44.0 && p.x < 82000.0 && over > 0.0 && wet(p) > 100.0) c = mix(c, over < 3.0 ? soil(lum + 0.6 + grain) : vec3(0.86, 0.81, 0.72) * (0.82 + 0.05 * lum), 0.85); else if (l.y < 26.0 && over < 12.0) c = mix(soil(lum + 1.2 + grain), grass(lum - 0.6 + grain * 1.6), step(0.45, vn(p / 9.0))); }      // the white band that the falling lake has left, and tamarisk along the river
+        else if (DUST) { float over = l.x - wet(p); if (l.y < 130.0 && over < 44.0 && p.x < 82000.0 && over > 0.0 && wet(p) > 100.0) c = mix(c, over < 3.0 ? soil(lum + 0.6 + grain) : vec3(0.86, 0.81, 0.72) * (0.82 + 0.05 * lum), 0.85); else if (l.y < 26.0 && over < 12.0 && !GULF) c = mix(soil(lum + 1.2 + grain), grass(lum - 0.6 + grain * 1.6), step(0.45, vn(p / 9.0))); }      // the white band that the falling lake has left, and tamarisk along the river
         else if (l.y < 60.0 && l.x < 16.0) c = l.y < 13.0 + 5.0 * sin(Fwd.w * 0.6 + vn(p / 34.0) * 6.0) ? soil(lum + 2.2 + grain * 0.6) : wheat(lum + 2.2 + grain * 1.1 + (vn(p / 5.0) - 0.5) * 1.2 * vis(5.0));
         float ring = RINGS(p); if (ring < 460.0) { c = ring < 300.0 ? soil(lum + 1.6 + grain * 1.6 + broad) : DUST ? c : grass(lum + grain * 1.3); float wide = max(2.0, px * 0.7); if (abs(ring - 40.0) < wide || abs(ring - 120.0) < wide || abs(ring - 220.0) < wide) c = vec3(0.88, 0.86, 0.78); vec2 pit = floor(p / 23.0), o = p / 23.0 - pit - 0.5; if (ring < 280.0 && h2(pit) > 0.8 && length(o) < 0.24) c = soil(lum + (o.x - o.y) * 11.0); }
     }

@@ -4,7 +4,7 @@ import numpy as np
 from render import Model, ramp, add_ramps
 import jets
 flat = lambda c: ramp(c, c)
-add_ramps(upper=ramp('1f2733', '55636f', '8896a1', 'b9c4ca'), lower=ramp('2b333f', '6f7d88', 'a7b3ba', 'dbe1e1'), seam=ramp('1a212b', '3c4852', '5b6872', '77848c'), mark=ramp('222b36', '3f4d5a', '53626e', '6b7a85'),
+add_ramps(upper=ramp('1f2733', '55636f', '8896a1', 'b9c4ca'), lower=ramp('2b333f', '6f7d88', 'a7b3ba', 'dbe1e1'), starlow=ramp('2b333f', '6f7d88', 'a7b3ba', 'dbe1e1'), seam=ramp('1a212b', '3c4852', '5b6872', '77848c'), mark=ramp('222b36', '3f4d5a', '53626e', '6b7a85'),
           radome=ramp('262d38', '5d6871', '8b969c', 'b3bcbf'), petal=ramp('17141c', '463d40', '7a6b64', 'b09d8a'), soot=ramp('0d0c12', '272329', '453d40', '675a56'), hole=ramp('07080d', '0d0f16', '14171f', '1b1f29'), strip=flat('c9d98a'), burn=ramp('c9421a', 'e2571c', 'f0762a', 'f79a3c'), core=flat('ffeeb0'), store=ramp('3a3f48', '8d949a', 'c9cdcc', 'f4f3ea'), bomb=ramp('1c2119', '39422b', '5f6a40', '8d9561'), tyre=ramp('0d0f1a', '1c1f2c', '34394a', '4c5262'))
 L = lambda a, b, t: a+(b-a)*t
 def oval(x, y, z, w, up, dn, n=16, sq=2.4, rake=0):
@@ -25,11 +25,11 @@ class Surf:
     def at(s, a, f, side, lift=0):
         r0, r1, t0, t1 = s.r; h = np.interp(f, (0, .12, .4, 1), (0, .8, 1, .12))*L(*s.th, a)/2+lift; return L(L(r0, r1, f), L(t0, t1, f), a)+s.up*h*side
     def skin(s, m, top, low):
-        fs = (0, .12, .4, .72, 1)
+        fs = (0, .12, .4, .72, 1); y, w = abs(s.r[0][1]), abs(s.r[2][1]-s.r[0][1]); o = -min(.35, y*.9)/w if abs(s.up[2]) > .7 and y < (2.7 if s.r[0][0]+s.r[1][0] < -6 else 1.3) and w > .3 else 0       # a wing runs on into the body, or the ground shows between them
         for side, mat in ((1, top), (-1, low)):
-            for f, g in zip(fs, fs[1:]): m.poly([s.at(0, f, side), s.at(1, f, side), s.at(1, g, side), s.at(0, g, side)], mat)
-        for a in (0, 1): m.poly([s.at(a, f, 1) for f in fs]+[s.at(a, f, -1) for f in fs[:0:-1]], top)
-        m.poly([s.at(0, 1, 1), s.at(1, 1, 1), s.at(1, 1, -1), s.at(0, 1, -1)], 'seam')
+            for f, g in zip(fs, fs[1:]): m.poly([s.at(o, f, side), s.at(1, f, side), s.at(1, g, side), s.at(o, g, side)], mat)
+        for a in (o, 1): m.poly([s.at(a, f, 1) for f in fs]+[s.at(a, f, -1) for f in fs[:0:-1]], top)
+        m.poly([s.at(o, 1, 1), s.at(1, 1, 1), s.at(1, 1, -1), s.at(o, 1, -1)], 'seam')
     def patch(s, m, a, b, f, g, mat, sides=(1, -1), lift=.015):
         cut = [f]+[c for c in (.12, .4) if f < c < g]+[g]
         for side in sides:
@@ -41,7 +41,7 @@ def star(m, p, u, v, r):
         m.poly([q(math.cos(i*math.tau/12), math.sin(i*math.tau/12), h) for i in range(12)], 'mark')
         for s in (1, -1): m.poly([q(s, .28, h), q(s*1.9, .28, h), q(s*1.9, -.28, h), q(s, -.28, h)], 'mark')
         pt = [q(math.sin(i*math.tau/5)*.92, math.cos(i*math.tau/5)*.92, h*2) for i in range(5)]; mid = [q(math.sin((i+.5)*math.tau/5)*.36, math.cos((i+.5)*math.tau/5)*.36, h*2) for i in range(5)]
-        for i in range(5): m.poly([pt[i], mid[i], q(0, 0, h*2), mid[i-1]], 'lower')
+        for i in range(5): m.poly([pt[i], mid[i], q(0, 0, h*2), mid[i-1]], 'starlow')
 SEG = {'2': 'abged', '0': 'abcdef', '7': 'abc', '4': 'fgbc'}
 def f18():
     m = Model()

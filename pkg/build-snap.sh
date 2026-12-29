@@ -47,5 +47,5 @@ apps:
     plugs: [x11, desktop, desktop-legacy, opengl, audio-playback, joystick, network, network-bind]
 description: |
 S
-dpkg-deb -f "dist/pixcs_${V}_amd64.deb" Description | sed '1d;s/^ \.$//;s/^ //;s/^\(.\)/  \1/'; } > "$T/s/meta/snap.yaml"
+dpkg-deb -f "dist/pixcs_${V}_amd64.deb" Description | sed '1d;s/^ \.$//;s/^ //;s/^\(.\)/  \1/' | awk '(n += length + 1) < 3900 { print; next } { print "  And more: https://pixcs.joelvwebb.com/changes.html"; exit }'; } > "$T/s/meta/snap.yaml"
 snap pack "$T/s" dist

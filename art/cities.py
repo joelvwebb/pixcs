@@ -571,6 +571,85 @@ TOWN |= dict(suburb=suburb, stripmall=stripmall, motel=motel); MODELS |= {k: glo
 MODELS |= {k+'_far': (lambda v=v: flatfar(v)) for k, v in dict(suburb=[(x, y, 10, 8, 5.4, c, 'win', 'terracotta') for x, y, c in ((-33, -18, 'stucco'), (-5, -19, 'pinkwall'), (26, -17, 'stucco'), (-32, 17, 'pinkwall'), (0, 19, 'stucco'), (31, 17, 'stucco'))], stripmall=[(0, 17, 45, 11, 7, 'stucco', 'shop', 'conc'), (-36, -14, 9, 16, 5.5, 'stucco', 'shop', 'conc')], motel=[(0, 24, 44, 6, 8, 'stucco', 'balcony', 'conc'), (-38, -4, 6, 21, 8, 'stucco', 'balcony', 'conc')]).items()}
 ZERO[7] = (-115.034, 36.236, 89060., 110980.)
 PLACES[7] = [('stratosphere',-115.1555,36.1475,70),('vegassphere',-115.1620,36.1209,0),('highroller',-115.1680,36.1176,20),('luxor',-115.1760,36.0955,0),('resort',-115.1745,36.0915,90),('resort',-115.1660,36.1265,60),('resortbronze',-115.1660,36.1290,60),('resortblue',-115.1765,36.1072,90),('resortblue',-115.1767,36.1126,90),('resortwhite',-115.1745,36.1162,90),('resort',-115.1730,36.1200,75),('resortbronze',-115.1730,36.1295,0),('resortblue',-115.1595,36.1375,60),('resortbronze',-115.1670,36.1340,45),('resortwhite',-115.1700,36.1024,0),('resortwhite',-115.1440,36.1700,30),('resort',-115.1470,36.1730,0)]
+# ---- Iraq and the Gulf, 1991
+add_ramps(adobe=ramp('4a3626', '8e6e4c', 'c2a074', 'eed8ac'), sandwall=ramp('544636', '94826a', 'c6b496', 'f2e6c8'), turquoise=ramp('123c48', '22808a', '4ab8b4', 'b4ecda'), goldleaf=ramp('5a3a10', 'b07c1c', 'e8b83c', 'fff0a4'), goathair=ramp('16141a', '2c2628', '4a4040', '7a6c64'), scudgreen=ramp('262a1e', '4a5236', '78805a', 'aeb488'))
+def palms(m, pts): [(cyl(m, (x, y, 0), (x+.5, y, 9), .3, 'bark', n=4), crown(m, (x+.5, y, 9.6), 2.6, 'leaf2')) for x, y in pts]; return m
+def flat_house(m, x, y, a, b, h, mat='sandwall'):
+    box(m, x, y, a, b, D, h, mat, 'win', 'conc'); [box(m, x+s*(a-.2), y, .2, b, h, h+1, mat, '') for s in (1, -1)]; [box(m, x, y+s*(b-.2), a, .2, h, h+1, mat, '') for s in (1, -1)]; return box(m, x-a*.4, y+b*.3, a*.3, b*.3, h, h+2.6, mat, 'door', 'conc')
+def minaret(m, x, y, h, mat='sandwall', r=1.6, cap='turquoise'): turned(m, x, y, [(r*1.3, D), (r, h*.1), (r*.9, h*.72), (r*1.7, h*.74), (r*1.7, h*.78), (r*.7, h*.79), (r*.7, h*.9)], mat, 8); return turned(m, x, y, [(r*.7, h*.9), (r*.9, h*.93), (r*.5, h*.97), (.05, h)], cap, 8)
+def onion(m, x, y, z, r, mat='turquoise'): return turned(m, x, y, [(r*.92, z), (r*.95, z+r*.35), (r*1.06, z+r*.75), (r*.92, z+r*1.2), (r*.5, z+r*1.65), (.1, z+r*2.05)], mat, 14)
+def mudhouse(w=5.5, d=4.5, mat='adobe', tex='win'): m = Model(); flat_house(m, 0, 0, w, d, 3.6, mat); box(m, w+3.5, -1, 3.4, d-1, D, 2.2, mat, ''); return m
+def tent(): m = Model(); [m.poly([(-7, s*3.4, 1.0), (7, s*3.4, 1.0), (6, 0, 2.7), (-6, 0, 2.7)], 'goathair', 'rib') for s in (1, -1)]; [m.poly([(-7, s*3.4, 0), (7, s*3.4, 0), (7, s*3.4, 1.0), (-7, s*3.4, 1.0)], 'goathair', 'rib') for s in (-1,)]; m.poly([(-7, -3.4, 1), (-7, 3.4, 1), (-6, 0, 2.7)], 'goathair'); m.poly([(7, -3.4, 1), (7, 3.4, 1), (6, 0, 2.7)], 'goathair'); return m
+OLDTOWN = [(-39+i*15.6, -26+j*17.4, 6.6, 7.4, 6+3*((i*3+j*2) % 3), ('adobe', 'sandwall', 'sandwall', 'adobe')[(i+j*3) % 4]) for i in range(6) for j in range(4)]
+def oldtown():
+    """Houses of two and three floors wall to wall, flat roofs with a low wall to sleep behind, and lanes hardly wide enough for a cart."""
+    m = Model(); [box(m, x, y, a, b, D, h, c, 'win', 'conc') and box(m, x-2.5, y+2.5, 2.2, 2, h, h+2.6, c, 'door', 'conc') for x, y, a, b, h, c in OLDTOWN]; return m
+def mosqueblock(): m = Model(); slab(m, 0, 0, 45, 32, 'courtyard'); box(m, -14, 0, 14, 16, D, 10, 'sandwall', 'tower', 'conc'); onion(m, -14, 0, 10, 8.5); minaret(m, 4, 14, 36); [box(m, 18, s*17, 20, 3, D, 5, 'sandwall', 'win', 'conc') for s in (1, -1)]; [flat_house(m, x, s*28, 7, 4, 6, 'adobe') for x in (-34, -18, 24, 38) for s in (1, -1)]; return palms(m, [(14, 0), (22, 6), (22, -6), (32, 0)])
+def saddamflats():
+    """The flats of the 1980s, built with oil money: slabs of six floors with deep balconies against the sun."""
+    m = Model(); [box(m, x, y, 13, 7, D, h, c, 'balcony', 'conc') and box(m, x+4, y, 3, 3, h, h+3, c, '') for x, y, h, c in ((-30, -18, 21, 'sandwall'), (2, -18, 21, 'white'), (32, -18, 15, 'sandwall'), (-30, 18, 15, 'adobe'), (2, 18, 24, 'sandwall'), (32, 18, 21, 'white'))]; return palms(m, [(-14, 0), (14, 2), (30, 0), (-34, 0)])
+def ministry(): m = Model(); slab(m, 0, 0, 45, 32, 'courtyard'); box(m, -8, 4, 20, 9, D, 44, 'sandwall', 'tower', 'conc'); box(m, -8, 4, 8, 4, 44, 48, 'conc', ''); box(m, 6, -18, 34, 8, D, 12, 'white', 'win', 'conc'); [box(m, 24+k*5, 14, .8, 12, D, 9, 'sandwall', '') for k in range(4)]; return palms(m, [(-38, -24), (-38, 24), (40, 26)])
+def villablock():
+    m = Model()
+    for i, (x, y) in enumerate([(-31, -17), (0, -17), (31, -17), (-31, 17), (0, 17), (31, 17)]): flat_house(m, x-2, y, 8, 7, 7, ('sandwall', 'white', 'adobe')[(i*2+i//3) % 3]); [box(m, x+a*13.6, y, .25, 13, D, 2.4, 'sandwall', '') for a in (1, -1)]; [box(m, x, y+b*13, 13.6, .25, D, 2.4, 'sandwall', '') for b in (1, -1)]
+    return palms(m, [(-20, -8), (12, -26), (42, -10), (-20, 25), (11, 8), (43, 25)])
+def swords():
+    """The Victory Arch: two pairs of crossed swords in fists of bronze, forty metres high, over a parade ground."""
+    m = Model(); slab(m, 0, 0, 210, 30, 'sandwall', .4)
+    for x in (-190, 190):
+        for s in (1, -1):
+            turned(m, x, s*24, [(5, D), (3.4, 3), (2.6, 8), (3.4, 11), (1.4, 13)], 'bronzeglass', 8); p = [(s*(24-26*math.sin(t)), 12+28*math.sin(t*.94)**.8) for t in [k*.18 for k in range(1, 9)]]; [cyl(m, (x+s*.7, a, b), (x+s*.7, c, d), .9-.07*k, 'white', n=5) for k, ((a, b), (c, d)) in enumerate(zip(p, p[1:]))]
+    return m
+def shaheed():
+    """The Martyrs' Monument: an onion dome of turquoise tiles, forty metres high, cut in two halves that stand apart."""
+    m = Model(); slab(m, 0, 0, 96, 96, 'white', 3); R = [(16, 3), (18, 9), (20, 17), (18.5, 25), (12, 33), (5, 39), (.4, 43)]
+    for s, dx in ((1, 5), (-1, -5)):
+        for (r, z), (q, w) in zip(R, R[1:]):
+            for k in range(8): a, b = (s*math.pi/2+(-math.pi/2+math.pi*j/8) for j in (k, k+1)); P = lambda t, r_, z_: (dx+r_*math.cos(t), s*0+r_*math.sin(t)*1.0, z_); P = lambda t, r_, z_, dx=dx: (r_*math.cos(t), dx+r_*math.sin(t), z_); m.poly([P(a, r, z), P(b, r, z), P(b, q, w), P(a, q, w)], 'turquoise', 'tiles')
+            m.poly([(-r, dx, z), (r, dx, z), (q, dx, w), (-q, dx, w)], 'white')
+    return m
+def soldier(): m = Model(); turned(m, 0, 0, [(125, D), (62, 6), (40, 10)], 'sandwall', 24); [m.poly([(21*math.cos(a)*r1, 21*math.sin(a)*r1, 22+21*math.sin(a)*r1*.2+z1), (21*math.cos(b)*r1, 21*math.sin(b)*r1, 22+21*math.sin(b)*r1*.2+z1), (21*math.cos(b)*r2, 21*math.sin(b)*r2, 22+21*math.sin(b)*r2*.2+z2), (21*math.cos(a)*r2, 21*math.sin(a)*r2, 22+21*math.sin(a)*r2*.2+z2)], 'copper') for a, b in ((k*math.tau/16, (k+1)*math.tau/16) for k in range(16)) for r1, z1, r2, z2 in ((1, 0, .7, 3), (.7, 3, .02, 5), (1, 0, .02, -1.5))]; [box(m, x, y, 1, 1, 8, 21, 'copper', '') for x, y in square(0, 0, 10)]; box(m, 48, 0, 2.4, 2.4, D, 44, 'white', 'panes'); return m
+def shrine(domes=1, wide=60, mat='goldleaf'):
+    """A shrine of gold: the court with its walls and gates, the hall, one dome or two and tall minarets."""
+    m = Model(); court(m, 0, 0, wide, wide*.8, 7, 11, 'sandwall', 'conc', .5); box(m, -4, 0, 24, 20, D, 15, 'turquoise', 'tower', 'conc'); [box(m, s*wide, 0, 3, 7, D, 19, 'turquoise', 'door', 'conc') for s in (1, -1)]; [onion(m, -4, y, 15, 8.4 if domes == 1 else 7, mat) for y in ((0,) if domes == 1 else (-9, 9))]; [minaret(m, 21, s*17, 38, mat, 2, mat) for s in (1, -1)]; return m
+def malwiya():
+    """The great mosque of Samarra: walls of brick 240 m by 156 with nothing inside them, and beside it the minaret with a ramp that winds up fifty-two metres."""
+    m = Model(); [box(m, x, 0, 1.4, 78, D, 10, 'adobe', 'tower') for x in (-120, 120)]; [box(m, 0, y, 120, 1.4, D, 10, 'adobe', 'tower') for y in (-78, 78)]; box(m, 150, 0, 16, 16, D, 3, 'adobe', ''); z = 3
+    for k in range(5): r, q = 15-2.7*k, 9.6; turned(m, 150, 0, [(r, z), (r-.8, z+q-1.2), (r-1.6, z+q-1.2), (r-1.6, z+q)], 'adobe', 14); z += q
+    return m
+def ziggurat():
+    """The Ziggurat of Ur, four thousand years old: a block of brick 62 m by 43 with three great stairs."""
+    m = Model(); prism(m, [(-31, -21.5), (31, -21.5), (31, 21.5), (-31, 21.5)], [(-28.5, -19.4), (28.5, -19.4), (28.5, 19.4), (-28.5, 19.4)], D, 12, 'adobe', 'brick'); prism(m, [(-17, -12), (17, -12), (17, 12), (-17, 12)], [(-14, -9), (14, -9), (14, 9), (-14, 9)], 12, 17, 'adobe', '')
+    for a, b in (((58, 0), (28, 0)), ((30, 34), (29, 0)), ((30, -34), (29, 0))): dx, dy = b[0]-a[0], b[1]-a[1]; n = math.hypot(dx, dy); u, v = -dy/n*3, dx/n*3; m.poly([(a[0]-u, a[1]-v, .4), (a[0]+u, a[1]+v, .4), (b[0]+u, b[1]+v, 12), (b[0]-u, b[1]-v, 12)], 'sandwall', 'rib'); [m.poly([(a[0]+s*u, a[1]+s*v, 0), (b[0]+s*u, b[1]+s*v, 0), (b[0]+s*u, b[1]+s*v, 12)], 'adobe') for s in (1, -1)]
+    return m
+def ctesiphon():
+    """What is left of the palace of the Persian kings: the widest arch of brick ever built, 37 m high."""
+    m = Model(); box(m, 0, 32, 3, 16, D, 30, 'adobe', 'tower'); arc = [(12.8*math.cos(t), 14+20*math.sin(t)) for t in (math.pi*i/8 for i in range(9))]; [box(m, -12, s*14.6, 20, 1.8, D, 20, 'adobe', '') for s in (1, -1)]; [m.poly([(-32, *p), (8, *p), (8, *q), (-32, *q)], 'adobe', 'brick') for p, q in zip(arc, arc[1:])]; [m.poly([(-32, p[0]*1.2, p[1]+3), (8, p[0]*1.2, p[1]+3), (8, q[0]*1.2, q[1]+3), (-32, q[0]*1.2, q[1]+3)], 'adobe', 'brick') for p, q in zip(arc, arc[1:])]; return m
+def kuwaittowers():
+    """The Kuwait Towers: needles of white concrete with balls covered in blue, green and grey scales, the tallest 187 m."""
+    m = Model(); slab(m, 0, 0, 60, 60, 'sandwall'); ball = lambda x, y, z, r: turned(m, x, y, [(r*math.cos(t), z+r*math.sin(t)) for t in (-1.5, -1.1, -.7, -.35, 0, .35, .7, 1.1, 1.5)], 'turquoise', 14)
+    turned(m, 0, 0, [(7, D), (5, 60), (3.4, 120), (1.8, 150), (.3, 187)], 'white', 10); ball(0, 0, 74, 16); ball(0, 0, 123, 8); turned(m, 26, 30, [(6, D), (4.4, 60), (2.4, 110), (.3, 147)], 'white', 10); ball(26, 30, 72, 15); turned(m, -24, 32, [(3, D), (1.6, 60), (.3, 113)], 'white', 8); return m
+def watertowers(): m = Model(); [(turned(m, x, y, [(2.2, D), (1.8, 20), (3, 24), (11, 34), (12, 36), (11.6, 37.5)], c, 14)) for x, y, c in ((-18, -16, 'white'), (18, -16, 'turquoise'), (0, 0, 'white'), (-18, 16, 'turquoise'), (18, 16, 'white'))]; return m
+def refinery():
+    """Tanks, columns, pipes and a flare that never goes out."""
+    m = Model(); [tank(m, x, y, 12, 11) for x, y in ((-70, -36), (-70, 0), (-70, 36), (-40, -36), (-40, 36))]; [cyl(m, (x, y, D), (x, y, h), r, 'silver', 'rib', 8) for x, y, h, r in ((0, -14, 44, 2.6), (8, -4, 34, 2), (0, 8, 52, 2.2), (14, 12, 28, 3), (24, -10, 38, 1.8))]; [box(m, 12, y, 22, 1.2, 6, 8, 'rust', 'rib') for y in (-20, 18)]; [box(m, x, -28, 8, 6, D, 12, 'rust', 'rib') for x in (4, 26)]; [chimney(m, x, 34, 2.4, 60, 'conc', True) for x in (4, 24)]; cyl(m, (64, 0, D), (64, 0, 70), .8, 'rust', n=5); return m
+def maz():
+    """The MAZ-543 with the cradle for its missile: eight wheels, and two cabins with the nose of the missile between them. The missile is `scud`."""
+    from ground import wheel
+    m = Model(); G = 'scudgreen'; [wheel(m, x, s*1.3, .75, .5) for x in (4.6, 2.4, -2.6, -4.8) for s in (1, -1)]; m.box((-6.6, -1.1, 1.0), (6.4, 1.1, 1.5), G)
+    for s in (1, -1): y0, y1 = sorted((s*.62, s*1.55)); m.box((4.0, y0, 1.3), (6.7, y1, 2.6), G, 'plate'); m.box((4.6, y0+.04, 2.6), (6.3, y1-.04, 3.2), G); m.box((6.28, y0+.12, 2.65), (6.34, y1-.12, 3.1), 'black'); m.box((-3.4, y0, 1.5), (3.6, y1, 2.35), G, 'panel'); [m.box((x, s*1.57-.02, 1.6), (x+1.4, s*1.57+.02, 2.3), 'olive') for x in (-3.0, -1.2, .6)]
+    [m.box((x-.12, -.55, 1.5), (x+.12, .55, 1.95), 'gulldk') for x in (-5.6, -1.5, 2.4)]; m.box((-6.9, -.8, .5), (-6.5, .8, 1.9), 'gulldk'); return m
+def scud():
+    """The R-17 from its tail, which is the pivot, along +x: 11 m long."""
+    m = Model(); G = 'scudgreen'; r = .44; turn = lambda a, b, p, q, c=G: cyl(m, (a, 0, 0), (b, 0, 0), p, c, n=12, r2=q); turn(0, 1.2, .5, r); turn(1.2, 8.6, r, r); turn(8.6, 11.1, r, .04, 'gulldk')
+    for i in range(4): a = i*math.pi/2+math.pi/4; u, v = math.cos(a), math.sin(a); m.poly([(0, u*.45, v*.45), (1.8, u*.42, v*.42), (.7, u*.92, v*.92), (0, u*.92, v*.92)], G)
+    return m
+def wellhead(): m = Model(); cyl(m, (0, 0, 0), (0, 0, 1.6), .3, 'rust', n=6); m.box((-.8, -.2, .8), (.8, .2, 1.1), 'rust'); [m.poly([(math.cos(a)*r, math.sin(a)*r*.8, .12), (math.cos(b)*r, math.sin(b)*r*.8, .12), (0, 0, .13)], 'cowlblack') for a, b, r in ((k*.785, (k+1)*.785, 15+5*(k % 3)) for k in range(8))]; return m
+GULFTOWN = dict(oldtown=oldtown, mosqueblock=mosqueblock, saddamflats=saddamflats, ministry=ministry, villablock=villablock)
+TOWN |= GULFTOWN; MODELS |= GULFTOWN | {k: globals()[k] for k in 'mudhouse tent swords shaheed soldier shrine malwiya ziggurat ctesiphon kuwaittowers watertowers refinery maz scud wellhead'.split()} | dict(mudhouse2=lambda: mudhouse(6.5, 5, 'sandwall'), shrine2=lambda: shrine(2, 66))
+MODELS |= {k+'_far': (lambda v=v: flatfar(v)) for k, v in dict(oldtown=[(x, -26+17.4*1.5, 7, 34, 9+(i % 3), c, 'win', 'conc') for i, (x, c) in enumerate(((-39, 'adobe'), (-22, 'sandwall'), (-6, 'adobe'), (10, 'sandwall'), (25, 'sandwall'), (39, 'adobe')))], mosqueblock=[(-14, 0, 14, 16, 18, 'sandwall', 'tower', 'turquoise'), (4, 14, 1.6, 1.6, 34, 'sandwall', '', 'turquoise'), (0, 28, 45, 4, 6, 'adobe', 'win', 'conc'), (0, -28, 45, 4, 6, 'adobe', 'win', 'conc')], saddamflats=[(-30, -18, 13, 7, 21, 'sandwall', 'balcony', 'conc'), (2, -18, 13, 7, 21, 'white', 'balcony', 'conc'), (32, 0, 13, 25, 18, 'sandwall', 'balcony', 'conc'), (-14, 18, 29, 7, 20, 'sandwall', 'balcony', 'conc')], ministry=[(-8, 4, 20, 9, 46, 'sandwall', 'tower', 'conc'), (6, -18, 34, 8, 12, 'white', 'win', 'conc')], villablock=[(x-2, y, 8, 7, 7, c, 'win', 'conc') for x, y, c in ((-31, -17, 'sandwall'), (0, -17, 'white'), (31, -17, 'adobe'), (-31, 17, 'white'), (0, 17, 'adobe'), (31, 17, 'sandwall'))]).items()}
+ZERO[8] = (45.528, 27.901, 95460., 110850.)
+PLACES[8] = [('swords',44.3777,33.3056,60),('soldier',44.3880,33.3075,0),('shaheed',44.4467,33.3436,0),('shrine2',44.3380,33.3800,0),('malwiya',43.8800,34.2075,0),('shrine',43.8735,34.1990,0),('shrine',44.0325,32.6164,45),('shrine',44.0400,32.6180,45),('shrine',44.3146,31.9961,30),('ziggurat',46.1030,30.9630,60),('ctesiphon',44.5810,33.0937,0),('kuwaittowers',48.0030,29.3897,0),('watertowers',47.9350,29.3350,0),('watertowers',48.0800,29.1100,0),('refinery',43.4900,34.9950,30),('refinery',47.6700,30.4600,0),('refinery',48.1350,29.0450,0),('refinery',48.1300,28.9800,0),('refinery',50.0500,26.7000,0),('refinery',49.6800,27.0300,0),('refinery',44.4000,33.2600,60),('watertowers',50.2000,26.3000,0)]
 FIXED = [('hooverdam', 26532., -24400., 0), ('tillmanbridge', 26532., -24940., 0)]      # exactly on the river of the map
 def table():
     out = []; put = lambda k, n, x, y, a, year=0: out.append(dict(map=k, name=n, at=[round(x, 1), round(y, 1)], turn=round(math.radians(a), 3), long=1., year=year))

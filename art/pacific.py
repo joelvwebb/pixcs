@@ -200,6 +200,11 @@ def torpedo():
     m = Model(); c = lambda x, r: oval(x, 0, 0, r, r, r, 12, 2); loft(m, [c(2.05, .06), c(1.98, .2), c(1.8, .285), c(-1.2, .285), c(-1.75, .16), c(-2.05, .06)], 'store', [c(2.05, .06)]); loft(m, [c(.92, .292), c(.86, .292)], 'gold2')
     for a, b in ((0, 1), (1, 0)): [m.box((-2.1, min(s*a*.36-.32*b, s*a*.36+.32*b, s*a*.34), min(s*b*.36-.32*a, s*b*.36+.32*a, s*b*.34)), (-1.45, max(s*a*.36-.32*b, s*a*.36+.32*b, s*a*.34), max(s*b*.36-.32*a, s*b*.36+.32*a, s*b*.34)), 'bark') for s in (1, -1)]
     return m
+def toilet():
+    """What VA-25 hung on a Skyraider in 1965 to mark six million pounds dropped: a broken toilet from the ship, with a rack, tail fins and a fuse in the nose."""
+    m = Model(); W = 'navywhite'; c = lambda z, x, a, b: [(x + a*np.cos(q), b*np.sin(q), z) for q in np.linspace(0, 2*np.pi, 14, endpoint=False)]
+    loft(m, [c(-.38, .02, .22, .14), c(-.32, .02, .2, .13), c(-.2, .04, .13, .1), c(-.08, .1, .22, .17), c(0, .12, .27, .2), c(.04, .12, .27, .2)], W, [c(.04, .12, .27, .2)]); loft(m, [c(.042, .13, .19, .13), c(.05, .13, .19, .13)], 'seam', [c(.05, .13, .19, .13)])
+    m.box((-.42, -.24, -.04), (-.2, .24, .34), W); m.box((-.44, -.26, .34), (-.18, .26, .39), W); m.box((-.2, .1, .24), (-.17, .19, .27), 'store'); m.box((.38, -.03, -.05), (.52, .03, .01), 'gold2'); [m.box(a, b, 'store') for a, b in (((-.75, -.02, -.1), (-.42, .02, .4)), ((-.75, -.28, .13), (-.42, .28, .17)))]; return m
 def droptank(): m = Model(); c = lambda x, r: oval(x, 0, 0, r, r, r, 14, 2); loft(m, [c(1.35, .05), c(1.15, .2), c(.7, .32), c(-.2, .33), c(-.9, .2), c(-1.35, .04)], 'navywhite'); loft(m, [c(.31, .337), c(.27, .337)], 'seam'); return m
 
 # ---- the big ones
@@ -312,7 +317,7 @@ def palmhut():
 
 MODELS = dict(f4u=f4u, f6f=f6f, f4f=f4f, sbd=sbd, sb2c=sb2c, tbf=tbf, p38=p38, zero=zero, d3a=d3a, b5n=b5n, prop3=prop3, brakesbd=brakesbd, brakesb2c=brakesb2c, brakeval=brakeval, flapsval=flapsval, gear38=gear38,
     gearf4u=lambda: mains(1.0, 1.85, .4, (2.0, -.95), -5.1, 'navywhite'), gearf6f=lambda: mains(1.15, 1.75, .4, (1.75, -.7), -5.4, 'navywhite'), gearsbd=lambda: mains(1.2, 1.5, .38, (1.7, -.7), -5.6, 'navywhite', back=.3), gearsb2c=lambda: mains(1.35, 1.95, .42, (1.95, -.6), -6.0, 'navywhite'), geartbf=lambda: mains(1.4, 1.65, .42, (1.9, -.4), -6.3, 'navywhite'), gearzero=lambda: mains(.95, 1.7, .3, (1.7, -.55), -5.0, 'ijngrey', w=.17), gearb5n=lambda: mains(1.2, 1.6, .38, (1.75, -.7), -5.7, 'ijngrey'),
-    s3w=lambda: bomb(1.75, .18, band='gold2'), s8w=droptank, s12=lambda: bomb(1.0, .105, band='gold2'), s13=lambda: bomb(2.0, .235, band='gold2'), s14=torpedo, betty=betty, ijn_dd=ijn_dd, ijn_ca=ijn_ca, ijn_cv=ijn_cv, essex=essex, cve=cve, maru=maru, barge=barge, aagun=aagun, type95=type95, palmhut=palmhut)
+    s3w=lambda: bomb(1.75, .18, band='gold2'), s8w=droptank, s12=lambda: bomb(1.0, .105, band='gold2'), s13=lambda: bomb(2.0, .235, band='gold2'), s14=torpedo, toilet=toilet, betty=betty, ijn_dd=ijn_dd, ijn_ca=ijn_ca, ijn_cv=ijn_cv, essex=essex, cve=cve, maru=maru, barge=barge, aagun=aagun, type95=type95, palmhut=palmhut)
 def gearf4f():
     """Cranked down by hand: the wheels come out of the fuselage on bent legs, close together."""
     m = Model()

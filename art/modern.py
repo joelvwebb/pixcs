@@ -61,7 +61,7 @@ def f22():
         intake(m, k, [(5.1, .98, .04), (4.3, 1.96, .06), (3.6, 1.24, -.94), (3.95, .55, -.95)], [(2.6, .9, .5), (1.6, 2.22, .05), (1.6, 1.34, -.98), (2.0, .5, -.97)], U, D); loft(m, [oval(x, k*y, z, w, h, h, 12, 2.6) for x, y, z, w, h in ((-4.2, 1.72, .0, .4, .3), (-6.0, 1.7, .0, .36, .2), (-7.5, 1.62, .0, .2, .08))], U, [oval(-7.5, k*1.62, 0, .2, .08, .08, 12, 2.6)])
         slab(m, k, [(-5.5, 1.6, .02), (-5.95, 3.08, .0), (-7.27, 4.55, -.02), (-8.5, 4.55, -.02), (-9.02, 2.96, 0), (-7.58, 1.4, .02)], U, D, .15); flatpipe(m, k, .74, -.02, -5.8, .52, .32, 1.15)
         star(m, (-.4, k*2.1, -.22), (1, 0, 0), (0, k*.59, .81), .22)
-    loft(m, [oval(x, 0, .02, w, h, h, 8, 2) for x, w, h in ((-5.9, .24, .3), (-7.0, .16, .14), (-7.75, .05, .05))], U, [oval(-7.75, 0, .02, .05, .05, .05, 8, 2)]); star(m, (-1.2, -4.2, .19), (1, 0, 0), (0, 1, 0), .42); return speckle(m, U, ('raptordk', U), 1.7)
+    loft(m, [oval(x, 0, .02, w, h, h, 8, 2) for x, w, h in ((-5.9, .24, .3), (-7.0, .16, .14), (-7.75, .05, .05))], U, [oval(-7.75, 0, .02, .05, .05, .05, 8, 2)]); star(m, (-1.8, -4.2, .19), (1, 0, 0), (0, 1, 0), .42); return speckle(m, U, ('raptordk', U), 1.7)
 
 def f35(kind='a'):
     """The Lightning, measured from drawings: a deep body with a sharp edge, forward-swept intake lips over a bump, a short wide wing and big tailplanes on booms beside one round pipe. The B has a hump for its lift fan, the C a wing a quarter larger."""
@@ -69,7 +69,7 @@ def f35(kind='a'):
     wing = (.9, -4.5, 1.55, .02, -2.35, -4.0, 6.55, -.04, (.3, .08), .58, U) if big else (.55, -4.35, 1.55, .02, -1.94, -3.52, 5.35, -.02, (.28, .08), .6, U)
     m = jet(U, D, [(7.35, .3, .06, -.22, -.6, 1.8, .5), (6.7, .44, .24, -.13, -.76, 1.8, .5), (6.1, .53, .36, -.05, -.83, 1.8, .5), (5.2, .67, .46, .02, -.88, 1.7, .5), (4.2, .82, .54, .07, -.92, 1.6, .5), (3.2, 1.0, .66, .09, -.96, 1.5, .5), (2.5, 1.2, .78, .1, -1.02, 1.4, .55), (1.7, 1.7, .86, .1, -1.1, 1.4, .72), (.6, 1.76, .82+h, .08, -1.13, 1.5, .74), (-.8, 1.78, .76, .06, -1.14, 1.6, .74), (-2.4, 1.74, .72, .04, -1.17, 1.7, .72), (-3.4, 1.62, .66, .02, -1.2, 1.8, .66), (-4.5, 1.3, .54, .0, -1.0, 1.9, .6), (-5.35, .86, .4, -.08, -.8, 2, .6)], (8.05, -.26),
         [(6.2, .05, .36), (5.7, .3, .66), (5.2, .45, .92), (4.7, .52, 1.06), (4.1, .5, 1.1), (3.4, .36, 1.05)], [(3.5, .38, 1.05), (2.9, .56, 1.08), (2.0, .64, 1.04+h), (.7, .62, .92+h*1.4), (-.8, .54, .84), (-3.4, .3, .7)], (4.9,), base=.25, radome='light2dk', pitot=False, seams=(7.3, 5.6, 1.5, -.9, -3.3),
-        wings=[wing], fins=[(-3.4, -5.6, 1.38, .15, -5.52, -6.85, 2.26, 2.36 if not big else 2.5, (.22, .07))], pipes=[(0, -.2, [(-5.3, .66), (-5.75, .64), (-6.35, .42)])])
+        wings=[wing], fins=[(-3.4, -5.6, 1.38, .15, -5.52, -6.85, 2.26, 2.36 if not big else 2.5, (.22, .07))], pipes=[(0, -.2, [(-5.1, .66), (-5.3, .65), (-5.35, .6)] if kind == 'b' else [(-5.3, .66), (-5.75, .64), (-6.35, .42)])])
     for k in (1, -1):
         intake(m, k, [(3.35, .98, .16), (3.85, 1.5, .14), (3.35, 1.3, -1.0), (3.0, .74, -1.02)], [(2.2, .7, .6), (1.3, 1.72, .12), (1.3, 1.28, -1.1), (1.6, .6, -1.09)], U, D)
         loft(m, [oval(x, k*y, z, w, q, q, 12, 2.6) for x, y, z, w, q in ((-3.0, 1.2, -.02, .42, .2), (-5.0, 1.12, -.03, .4, .17), (-6.6, 1.0, -.04, .22, .08))], U, [oval(-6.6, k*1.0, -.04, .22, .08, .08, 12, 2.6)])
@@ -77,7 +77,7 @@ def f35(kind='a'):
         loft(m, [oval(x, k*2.0, -.16, w, q, q, 10, 2) for x, w, q in ((1.0, .02, .02), (.2, .2, .2), (-2.6, .22, .22), (-4.2, .02, .02))], D); star(m, (2.5, k*1.53, -.35), (1, -k*.086, 0), (0, k*.19, .98), .2); w = Surf((wing[0], k*wing[2], wing[3]), (wing[1], k*wing[2], wing[3]), (wing[4], k*wing[6], wing[7]), (wing[5], k*wing[6], wing[7]), (0, 0, 1), wing[8]); w.patch(m, .06, .99, .0, .06, D, lift=.012)
     loft(m, [oval(x, 0, z, w, q, q, 8, 2) for x, z, w, q in ((7.0, -.68, .03, .03), (6.6, -.76, .18, .11), (6.1, -.82, .15, .08), (5.8, -.84, .03, .03))], 'canopy')
     if kind == 'b': [m.poly([(x, -.5, .97+h*1.5), (x, .5, .97+h*1.5), (x-.05, .5, .97+h*1.5), (x-.05, -.5, .97+h*1.5)], 'seam') for x in (2.3, .9)]
-    star(m, (-1.6, -4.1, .17), (1, 0, 0), (0, 1, 0), .34); return m
+    star(m, (-2.1, -4.1, .17), (1, 0, 0), (0, 1, 0), .34); return m
 
 def superbug(two=False):
     """The Super Hornet: a quarter larger than the Hornet, square slanted intakes, a broad strake that runs into the wing and a sawtooth in the leading edge."""
@@ -104,18 +104,25 @@ def mirage():
     for k in (1, -1): m.ball((2.45, k*.74, .06), .26, 'mirageup'); s = Surf((2.2, k*1.24, .3), (1.2, k*1.24, .3), (1.5, k*1.7, .34), (1.1, k*1.7, .34), (0, 0, 1), (.05, .03)); s.skin(m, 'mirageup', 'miragedn')
     leg(m, (4.9, .12, .5), (6.3, .34, .84), .03); return speckle(m, 'mirageup', ('mirageup', 'rafalegrey'), 1.8)
 
-def harrier2():
+def harrier2(radar=True):
     """The Harrier II Plus: a round radar nose, great half-round mouths, a thick wing that droops, and four nozzles."""
-    m = jet('harrier', 'harrier', [(5.6, -.1, .44, .44, .44), (4.8, -.02, .58, .62, .56), (3.4, .06, .68, .82, .66), (1.8, .06, .82, .9, .72), (-.6, .06, .86, .8, .7), (-3, .06, .62, .66, .56), (-5.4, .14, .36, .44, .36), (-7.2, .24, .16, .2, .16)], (6.6, -.12), [(5.0, .1, .64), (4.4, .44, 1.12), (3.6, .56, 1.5), (2.8, .56, 1.58), (1.9, .44, 1.34)], [(2.1, .5, 1.36), (.8, .56, 1.12), (-1.4, .46, .94), (-4, .3, .74)], (3.9,), T=[(2.5, 1.06, .06, .5, .8), (1.6, 1.08, .06, .54, .82), (-.2, .98, .02, .46, .72), (-2.2, .68, .06, .3, .54)], rake=.1, tsq=2.2, wings=[(1.6, -2.5, .6, .92, -1.7, -3.0, 4.62, .28, (.34, .1), .6), (-4.8, -6.5, .3, .3, -5.8, -7.1, 2.1, -.14, (.14, .05))], fins=[(-3.8, -6.2, 0, .5, -5.6, -7.0, 0, 2.5, (.18, .06))], base=.56, tx=(.8,), pitot=False)
+    m = jet('harrier', 'harrier', [(5.6, -.1, *((.44,)*3 if radar else (.34, .3, .34))), (4.8, -.02, .58, .62, .56), (3.4, .06, .68, .82, .66), (1.8, .06, .82, .9, .72), (-.6, .06, .86, .8, .7), (-3, .06, .62, .66, .56), (-5.4, .14, .36, .44, .36), (-7.2, .24, .16, .2, .16)], (6.6, -.12) if radar else (6.75, -.16), [(5.0, .1, .64), (4.4, .44, 1.12), (3.6, .56, 1.5), (2.8, .56, 1.58), (1.9, .44, 1.34)], [(2.1, .5, 1.36), (.8, .56, 1.12), (-1.4, .46, .94), (-4, .3, .74)], (3.9,), T=[(2.5, 1.06, .06, .5, .8), (1.6, 1.08, .06, .54, .82), (-.2, .98, .02, .46, .72), (-2.2, .68, .06, .3, .54)], rake=.1, tsq=2.2, wings=[(1.6, -2.5, .6, .92, -1.7, -3.0, 4.62, .28, (.34, .1), .6), (-4.8, -6.5, .3, .3, -5.8, -7.1, 2.1, -.14, (.14, .05))], fins=[(-3.8, -6.2, 0, .5, -5.6, -7.0, 0, 2.5, (.18, .06))], base=.56, tx=(.8,), pitot=False)
     for k in (1, -1):
         f = Surf((-4.4, k*.1, -.2), (-6.0, k*.1, -.1), (-5.2, k*.1, -1.0), (-6.0, k*.1, -.9), (0, 1, 0), (.06, .03)); f.skin(m, 'harrier', 'harrier'); m.box((-2.0, k*.62-.05, -.82), (1.6, k*.62+.05, -.6), 'harrier'); loft(m, [oval(x, k*2.7, .5, r, r, r, 8, 2) for x, r in ((-1.5, .03), (-2, .12), (-3.4, .1))], 'harrier')
-    star(m, (-.4, -2.9, .74), (1, 0, 0), (0, 1, 0), .3); [star(m, (.2, k*1.36, .0), (1, 0, 0), (0, 0, 1), .22) for k in (1, -1)]; return speckle(m, 'harrier', ('dragon', 'harrier'), 1.5)
+    star(m, (-1.3, -2.9, .6), (1, 0, 0), (0, 1, 0), .3); [star(m, (.2, k*1.36, .0), (1, 0, 0), (0, 0, 1), .22) for k in (1, -1)]; return speckle(m, 'harrier', ('dragon', 'harrier'), 1.5)
 def nozzles():
-    """The four nozzles of a Harrier on their axles, pointing back; view.rs turns them down."""
-    m = Model()
-    for x, y in ((.9, 1.42), (-1.5, 1.12)):
-        for k in (1, -1): loft(m, [oval(x+a, k*y, -.22, r, r, r, 10, 2.6) for a, r in ((.3, .2), (0, .3), (-.75, .24))], 'bare', [oval(x-.7, k*y, -.22, .2, .2, .2, 10, 2)])
+    """One of the four nozzles of a Harrier on its axle, pointing back; view.rs places them and turns them down."""
+    m = Model(); loft(m, [oval(a, 0, 0, r, r, r, 10, 2.6) for a, r in ((.3, .2), (0, .3), (-.75, .24))], 'bare', [oval(-.7, 0, 0, .2, .2, .2, 10, 2)]); return m
+def knee35(): m = Model(); c = lambda x, r: oval(x, 0, 0, r, r, r, 16, 2); loft(m, [c(.12, .6), c(0, .66), c(-.55, .65), c(-.8, .52)], lambda i, n: 'petal' if i % 2 else 'soot'); return m
+def pipe35():
+    """The end of the F-35B's jet pipe, on its bearing; view.rs swings it down behind knee35."""
+    m = Model(); nozzle(m, 0, 0, [(.2, .5), (0, .64), (-.35, .62), (-.95, .42)]); return m
+def fan35():
+    """The lift fan in its well, seen when the door behind the cockpit is open."""
+    m = Model(); c = lambda z, r: [(r*math.cos(i*math.tau/16), r*math.sin(i*math.tau/16), z) for i in range(16)]; loft(m, [c(-.45, .56), c(0, .56)], 'light2dk'); m.poly(c(.0, .54), 'hole'); m.poly(c(.03, .13), 'bare')
+    for i in range(12): a, b = i*math.tau/12, i*math.tau/12+.2; m.poly([(.13*math.cos(a), .13*math.sin(a), .02), (.52*math.cos(a), .52*math.sin(a), .02), (.52*math.cos(b), .52*math.sin(b), .02)], 'bare')
     return m
+def door35(): m = Model(); m.box((0, -.56, -.03), (1.4, .56, .03), 'light2'); return m
 def shar():
     """The Sea Harrier FRS.1: smaller, with a pointed radar nose, a high canopy and a short drooping wing."""
     m = jet('seaharr', 'snowy', [(5.5, .02, .4, .4, .4), (4.6, .06, .56, .62, .54), (3.3, .08, .68, .8, .62), (1.8, .06, .8, .84, .66), (-.6, .06, .8, .72, .64), (-3, .06, .58, .6, .52), (-5.4, .14, .32, .4, .32), (-7.2, .22, .14, .18, .14)], (7.2, .02), [(4.7, .1, .66), (4.1, .42, 1.08), (3.4, .52, 1.4), (2.7, .52, 1.46), (1.9, .4, 1.22)], [(2.1, .46, 1.24), (.8, .5, 1.02), (-1.4, .42, .84), (-4, .26, .68)], (3.7,), T=[(2.4, 1.02, .04, .48, .74), (1.6, 1.04, .04, .52, .76), (-.2, .94, .0, .42, .66), (-2.2, .64, .04, .28, .5)], rake=.1, tsq=2.1, wings=[(1.1, -2.3, .6, .78, -1.8, -2.9, 3.85, .1, (.3, .08), .6), (-4.9, -6.5, .3, .26, -6.0, -7.1, 2.1, -.3, (.13, .04))], fins=[(-3.9, -6.2, 0, .46, -5.6, -7.0, 0, 2.3, (.17, .06))], base=.52, tx=(.8,))
@@ -204,12 +211,13 @@ def strike():
     m = PALE(without(eagle(), ('canopy',)), dict(eagle='strikegrey', eagledn='strikegrey', viper='strikegrey')); U = 'strikegrey'
     cockpit(m, [(7.5, .12, .64), (6.9, .4, 1.02), (6.1, .53, 1.38), (5.2, .55, 1.54), (4.2, .55, 1.58), (3.2, .5, 1.5), (2.5, .38, 1.26)], .5, [(2.7, .42, 1.28), (1.6, .6, 1.06), (0, .6, .88), (-2.5, .5, .68)], (6.3, 2.7), U)
     for k in (1, -1): loft(m, [oval(x, k*1.72, -.2, w, h, h, 14, 2.6) for x, w, h in ((3.0, .05, .1), (2.2, .32, .36), (-.5, .42, .46), (-3.4, .4, .42), (-5.4, .14, .18))], U); [m.box((x-.5, k*2.12-.05, -.42), (x+.5, k*2.12+.05, -.34), 'seam') for x in (.8, -1.4)]
-    [m.box((4.0, k*1.2-.12, -1.0), (5.6, k*1.2+.12, -.76), 'store') for k in (1, -1)]; return m
+    for k, a, b in ((1, 4.4, 2.3), (-1, 4.7, 2.2)): loft(m, [oval(x, k*1.2, -1.02, r, r, r, 12, 2.) for x, r in ((a, .07), (a-.12, .15), (a-.35, .19), (b+.3, .19), (b, .1))], U); m.ball((a-.1, k*1.2, -1.02), .13, 'seam'); m.box((2.7, k*1.2-.05, -.9), (3.7, k*1.2+.05, -.72), U)      # the two pods for flying and aiming at night, under the intakes
+    return m
 def hump(kind):
     """The later Skyhawks: electronics in a hump behind the canopy."""
     m = skyhawk(); up = dict(f=('dove', 'snowy'), m=('rhino', 'rhinodn'), k=('kiwi', 'kiwi'))[kind]
     loft(m, [oval(x, 0, z, w, h, h, 12, 2.2) for x, z, w, h in ((1.0, .78, .1, .1), (.4, .86, .3, .3), (-1.4, .84, .34, .32), (-3.0, .7, .24, .22), (-3.8, .6, .08, .08))], 'dove'); return m if kind == 'f' else PALE(m, dict(dove=up[0], snowy=up[1], linewhite=up[1], scarlet=up[0], starblue='mark'))
-MODELS = dict(f22=f22, f35a=f35, f35b=lambda: f35('b'), f35c=lambda: f35('c'), f18e=superbug, f18f=lambda: superbug(True), f18a=hornet_a, f16v=viperv, fck1=fck1, mirage=mirage, av8b=harrier2, shar=shar, jets4=nozzles, j20=j20, j35ch=j35, j10=j10, j16=lambda: flanker('j16grey', 'j16grey', 'dragon', True), j15t=lambda: flanker('j15grey', 'j15grey', 'dragon', False, True),
+MODELS = dict(f22=f22, f35a=f35, f35b=lambda: f35('b'), f35c=lambda: f35('c'), f18e=superbug, f18f=lambda: superbug(True), f18a=hornet_a, f16v=viperv, fck1=fck1, mirage=mirage, av8b=harrier2, shar=shar, jets4=nozzles, knee35=knee35, pipe35=pipe35, fan35=fan35, door35=door35, j20=j20, j35ch=j35, j10=j10, j16=lambda: flanker('j16grey', 'j16grey', 'dragon', True), j15t=lambda: flanker('j15grey', 'j15grey', 'dragon', False, True),
     su35=lambda: flanker('flanker35', 'flank34dn', 'flanker35', mark=star5), su30=lambda: flanker('flank34', 'flank34dn', 'felondk', True, True, mark=star5), su34=su34, su57=su57, eurofighter=typhoon, rafale=rafale, gripen=gripen, tornado=tornado, torr=lambda: tornadowing(1), torl=lambda: tornadowing(-1), f16d=twoviper, f15e=strike, a4f=lambda: hump('f'), a4m=lambda: hump('m'), a4k=lambda: hump('k'),
     gear22=lambda: legs(5.0, -.9, 1.7, .46, -.4, 'light2dn', 1.4), gear35x=lambda: legs(4.0, -1.2, 1.8, .42, -.4, 'light2', 1.4), gear18e=lambda: legs(5.8, -1.3, 1.65, .42, -.3, 'rhinodn', 1.1, True), gearfck=lambda: legs(3.4, -1.0, 1.1, .34, -.4, 'viperdn', .8), gearmir=lambda: legs(3.4, -1.2, 1.7, .36, -.4, 'miragedn', 1.4, True), gearhar=lambda: legs(3.2, -1.9, .24, .4, -.5, 'harrier', .2), gear20=lambda: legs(5.8, -1.8, 1.8, .46, -.4, 'dragondn', 1.4, True), gear35c=lambda: legs(4.6, -1.4, 1.7, .42, -.4, 'firebird', 1.3, True),
     gear10=lambda: legs(3.6, -1.4, 1.3, .38, -.5, 'dragondn', .9, True), gear57=lambda: legs(5.4, -1.8, 2.6, .5, -.3, 'felondn', 2.3, True), gearef=lambda: legs(3.6, -1.6, 2.0, .38, -.4, 'typhoongrey', 1.4), gearraf=lambda: legs(3.6, -1.5, 1.4, .4, -.5, 'rafalegrey', 1.0, True), geargrip=lambda: legs(3.2, -1.4, 1.2, .34, -.4, 'gripengrey', .9, True), geartor=lambda: legs(4.0, -1.4, 1.5, .4, -.5, 'tonka', 1.0, True))

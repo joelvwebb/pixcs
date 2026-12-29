@@ -2,6 +2,7 @@
 # Builds dist/pixcs_<version>_amd64.deb. All game assets are embedded in the binary.
 set -eu
 cd "$(dirname "$0")/.."
+python3 website/changes.py deb > /dev/null      # stops here when the notes for this version are missing
 . pkg/env.sh
 cargo test
 # The downloads must not carry the paths of the computer they were built on. The odd separator allows spaces in them.
@@ -13,12 +14,18 @@ T=$(mktemp -d); trap 'rm -rf "$T"' EXIT; chmod 755 "$T"
 install -Dm755 target/release/pixcs "$T/usr/games/pixcs"
 install -Dm644 pkg/pixcs.desktop "$T/usr/share/applications/pixcs.desktop"
 install -Dm644 pkg/pixcs.png "$T/usr/share/icons/hicolor/256x256/apps/pixcs.png"
-install -Dm644 pkg/pixcs.metainfo.xml "$T/usr/share/metainfo/pixcs.metainfo.xml"
+grep -q '<id>pixcs.desktop</id>' pkg/pixcs.metainfo.xml || { echo "The store entry must be named like the menu entry, or the store shows no license"; exit 1; }
+mkdir -p "$T/usr/share/metainfo"
+{ grep -v "</component>" pkg/pixcs.metainfo.xml; python3 website/changes.py xml; echo "</component>"; } > "$T/usr/share/metainfo/pixcs.metainfo.xml"
+chmod 644 "$T/usr/share/metainfo/pixcs.metainfo.xml"
+mkdir -p "$T/usr/share/doc/pixcs"
+{ printf 'Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/\nUpstream-Name: PixCS\nSource: https://github.com/joelvwebb/pixcs\n\nFiles: *\nCopyright: %s\nLicense: Expat\n' "$(sed -n 's/^Copyright (c) //p' LICENSE)"; tail -n +5 LICENSE | sed 's/^$/./;s/^/ /'; } > "$T/usr/share/doc/pixcs/copyright"
+chmod 644 "$T/usr/share/doc/pixcs/copyright"
 mkdir -p "$T/DEBIAN" dist
-# -1 is the package revision: raise it when only the package changes, because the game and the server compare the version before it.
+# -2 is the package revision: raise it when only the package changes, because the game and the server compare the version before it.
 cat > "$T/DEBIAN/control" <<C
 Package: pixcs
-Version: $V-1
+Version: $V-2
 Architecture: amd64
 Maintainer: PixCS developers <noreply@localhost>
 Installed-Size: $(du -sk "$T/usr" | cut -f1)
@@ -44,10 +51,11 @@ Description: Pixel-art combat flight simulator, alone or with others
   * A complete flight manual, in the menu and in the air
   * PixCS Companion, an app with your switches and map on a phone or tablet
  .
- This version has a hundred and thirty-two aircraft, from the Spitfire and the Bf 109 to
- the F-35 and the J-20, and twelve campaigns: Battle of Britain 1940, Solomons
- 1943, Normandy 1944, Germany 1945, Vietnam 1966 and 1972, Arctic 1975, Taiwan Strait 1998,
+ This version has a hundred and thirty-nine aircraft, from the Spitfire and the Bf 109 to
+ the F-35 and the J-20, and thirteen campaigns: Battle of Britain 1940, Solomons
+ 1943, Normandy 1944, Germany 1945, Vietnam 1966 and 1972, Arctic 1975, Gulf 1991, Taiwan Strait 1998,
  Korea 1951, and Taiwan, the Arctic and Korea in 2030. It plays offline unless
  you join a server.
+$(python3 website/changes.py deb)
 C
 dpkg-deb --root-owner-group --build "$T" "dist/pixcs_${V}_amd64.deb"

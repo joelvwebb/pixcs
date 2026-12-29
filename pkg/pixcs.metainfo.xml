@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Lets the Software app list the game and uninstall it. The file name must match the id. -->
+<!-- Tells the Software app what the game is and that it is under the MIT license. The id must be the full name of the menu entry: the app finds a .deb by that name, and says "unknown license" when nothing here matches it. -->
 <component type="desktop-application">
-  <id>pixcs</id>
+  <id>pixcs.desktop</id>
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>MIT</project_license>
   <name>PixCS</name>
@@ -9,6 +9,10 @@
   <description>
     <p>PixCS, the Pixel Combat Simulator, puts you in the cockpit of a fighter in a war that carries on around you. The aircraft and their systems are realistic enough to be worth learning, and simple enough to enjoy on the first evening.</p>
   </description>
+  <developer id="io.github.joelvwebb"><name>PixCS developers</name></developer>
+  <url type="homepage">https://pixcs.joelvwebb.com</url>
+  <url type="bugtracker">https://github.com/joelvwebb/pixcs/issues</url>
+  <url type="vcs-browser">https://github.com/joelvwebb/pixcs</url>
   <launchable type="desktop-id">pixcs.desktop</launchable>
   <icon type="stock">pixcs</icon>
   <categories>

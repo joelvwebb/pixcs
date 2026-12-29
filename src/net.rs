@@ -15,7 +15,7 @@ pub type Place = (usize, usize, usize);
 /// An aircraft: its row, position, speed, nose and top, power, health, what it does (see `flags`), whose wingman it is and which one, and what it is.
 pub type Row = (usize, [f32; 12], f32, f32, u16, usize, usize, usize);
 /// A missile or bomb: kind, position and speed, aircraft and ground target, age, whether it is theirs and by radar, and the jet guiding it.
-pub type Flying = (Arm, [f32; 6], Option<usize>, Option<usize>, f32, bool, bool, Option<usize>);
+pub type Flying = (Arm, [f32; 6], Option<usize>, Option<usize>, f32, bool, bool, Option<usize>, Option<usize>);     // the last is who fired it, if that was an aircraft
 /// Something on the ground or at sea: kind, position, health, whether a task wants it, speed, heading, and whom it watches, how long and whether it has just fired.
 pub type Mark = (Kind, [f32; 3], f32, bool, f32, f32, usize, f32, bool);
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -55,7 +55,7 @@ pub fn heed(j: &mut Jet, r: &Row) {
 }
 /// Everything that flies, in a server's fight. Wingmen still waiting on the ground are left out.
 pub fn air(f: &mut Fight) -> Down {
-    let fly = |m: &Missile| (m.arm, six(m.pos, m.vel), m.target, m.mark, cut(m.t, 100.), m.enemy, m.radar, m.by); let drop = |b: &Bomb| (b.arm, six(b.pos, b.vel), None, b.mark, 0., false, false, None);
+    let n = f.jets.len(); let fly = |m: &Missile| (m.arm, six(m.pos, m.vel), m.target, m.mark, cut(m.t, 100.), m.enemy, m.radar, m.by, Some(m.from).filter(|i| *i < n)); let drop = |b: &Bomb| (b.arm, six(b.pos, b.vel), None, b.mark, 0., false, false, None, Some(b.from));
     Down::Air { t: f.t, sea: f.decks.first().map_or(0., |d| d.begun()), n: f.jets.len(), jets: f.jets.iter().enumerate().filter(|(_, j)| !j.dead && !(j.ground && j.lead.is_some())).map(|(i, j)| row(i, j)).collect(), missiles: f.missiles.iter().filter(|m| m.pos.is_finite() && m.vel.is_finite()).map(fly).collect(), bombs: f.bombs.iter().filter(|b| b.pos.is_finite() && b.vel.is_finite()).map(drop).collect(), booms: std::mem::take(&mut f.flashes).into_iter().map(|p| three(p, 1.)).collect() }
 }
 pub fn ground(f: &Fight) -> Down { Down::Ground(f.targets.iter().map(|q| (q.kind, three(q.pos, 10.), cut(q.hp, 10.), q.must, cut(q.drive, 100.), cut(q.heading, 10.), q.eye, cut(q.track, 10.), q.cool > 0.)).collect()) }
@@ -136,8 +136,8 @@ impl Client {
         let mine = f.jets[0].enemy; let mut seen = vec![false; n]; seen[0] = true; for r in jets { if r.0 == self.row || r.0 == 0 || r.0 >= n || !sound(r) || f.merge && merge::bout(r.0) != merge::bout(self.row.max(1)) { continue } let k = r.0; seen[k] = true; let j = &mut f.jets[k]; let on = |b: u16| r.4 >> b & 1 == 1; heed(j, r); j.big = ((r.4 >> 8 & 127) as usize).checked_sub(1); (j.enemy, j.kind, j.probe, j.raid, j.guest, j.gone, j.rounds) = (on(0), r.7 & 255, on(1), on(2), on(7), false, 500.); if f.merge { j.enemy = (merge::side(k) == merge::side(self.row.max(1))) == mine } (j.boss, j.lead) = (0, (self.row > 0 && r.5 == self.row && r.6 > 0).then_some(r.6)) }
         for (k, j) in f.jets.iter_mut().enumerate() { if !seen[k] && !j.dead { (j.dead, j.gone) = (true, true) } }
         let real = |a: &[f32; 6]| a.iter().all(|v| v.is_finite()); let jet = |t: &Option<usize>| t.map(|t| self.swap(t)).filter(|t| *t < n); let spot = |m: &Option<usize>| m.filter(|m| *m < f.targets.len());
-        let v: Vec<Missile> = missiles.iter().filter(|m| real(&m.1)).map(|m| Missile { arm: m.0, pos: vec(&m.1, 0), vel: vec(&m.1, 1), target: jet(&m.2), mark: spot(&m.3), t: m.4, enemy: m.5, radar: m.6, by: m.7.map(|b| self.swap(b)), from: 0 }).collect();
-        let b: Vec<Bomb> = bombs.iter().filter(|m| real(&m.1)).map(|m| { let mut b = Bomb::new(&f.jets[0], m.0, spot(&m.3), Vec3::ZERO); (b.pos, b.vel) = (vec(&m.1, 0), vec(&m.1, 1)); b }).collect(); (f.missiles, f.bombs) = (v, b);
+        let v: Vec<Missile> = missiles.iter().filter(|m| real(&m.1)).map(|m| Missile { arm: m.0, pos: vec(&m.1, 0), vel: vec(&m.1, 1), target: jet(&m.2), mark: spot(&m.3), t: m.4, enemy: m.5, radar: m.6, by: m.7.map(|b| self.swap(b)), from: jet(&m.8).unwrap_or(usize::MAX) }).collect();
+        let b: Vec<Bomb> = bombs.iter().filter(|m| real(&m.1)).map(|m| { let mut b = Bomb::new(&f.jets[0], m.0, spot(&m.3), Vec3::ZERO); (b.pos, b.vel, b.from) = (vec(&m.1, 0), vec(&m.1, 1), jet(&m.8).unwrap_or(1).min(n - 1)); b }).collect(); (f.missiles, f.bombs) = (v, b);
         f.pals = self.crew.iter().filter(|p| p.row > 0 && p.row != self.row && f.jets.get(p.row).is_some_and(|j| !j.dead && j.enemy == f.red())).map(|p| (p.row, p.name.clone())).collect();
     }
     fn fill_ground(&self, f: &mut Fight) {

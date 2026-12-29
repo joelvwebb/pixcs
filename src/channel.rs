@@ -72,7 +72,7 @@ pub fn chatter(red: bool, a: f32, b: f32, news: Option<String>) -> String {
         _ => match pick(a, 7) { 0 => format!("{who}: fighter-bombers everywhere. Stay under the trees."), 1 => format!("Control: {n} plus Thunderbolts over {place}."), 2 => format!("Ground, {place}: we cannot move by day. Where are our fighters?"), 3 => format!("{who}: Mustangs behind us, down to the ground!"), 4 => format!("{who}: a Fortress is falling out of the formation."), 5 => format!("{who}: the field is under fire. Landing at Chartres."), _ => last("airborne.", "Command to all") } }
 }
 pub fn duty(d: Duty, red: bool) -> &'static str { if here().reich() { return crate::reich::duty(d, red) } match (here().year, d, red) {
-    (_, Duty::Roam, _) => "",
+    (_, Duty::Roam | Duty::Scud, _) => "",
     (1940, Duty::Support, true) => "British tanks and guns hold up our landing. Break them so that the army can go on to London.", (1940, Duty::Support, _) => "They are ashore. Bomb and strafe the tanks and guns in front of our line before it gives way.",
     (1940, Duty::Column, true) => "British reserves are driving down to the coast. Stop them on the road.", (1940, Duty::Column, _) => "A German column is driving inland from the beach. Stop it on the road.",
     (1940, Duty::Strike, true) => "Bomb the airfield: hangars and fuel. Every field put out of action costs the RAF aircraft and pilots. Heavy guns stand round it.", (1940, Duty::Strike, _) => "Hit the airfield or the docks on the other side. Go in low and come home fast.",

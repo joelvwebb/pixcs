@@ -1,11 +1,12 @@
-"""Bakes a map into assets/: `python world.py` for Taiwan and the Fujian coast, `python world.py vietnam` for Da Nang to Hanoi, `python world.py pacific` for Rabaul to Guadalcanal, `python world.py channel` for southern England and northern France, `python world.py arctic` for the far north, `python world.py korea` for Korea, `python world.py reich` for Germany, `python world.py nevada` for the training grounds. Bases and cities are read from src/land.rs, src/vietnam.rs, src/pacific.rs, src/channel.rs, src/arctic.rs, src/korea.rs, src/reich.rs or src/nevada.rs."""
+"""Bakes a map into assets/: `python world.py` for Taiwan and the Fujian coast, `python world.py vietnam` for Da Nang to Hanoi, `python world.py pacific` for Rabaul to Guadalcanal, `python world.py channel` for southern England and northern France, `python world.py arctic` for the far north, `python world.py korea` for Korea, `python world.py reich` for Germany, `python world.py nevada` for the training grounds, `python world.py gulf` for Iraq and the Gulf. Bases and cities are read from src/land.rs, src/vietnam.rs, src/pacific.rs, src/channel.rs, src/arctic.rs, src/korea.rs, src/reich.rs, src/nevada.rs or src/gulf.rs."""
+from concurrent.futures import ThreadPoolExecutor
 import math, os, re, sys
 import numpy as np
 from PIL import Image, ImageDraw
 from render import h2
-HERE = os.path.dirname(os.path.abspath(__file__)); PAC = 'pacific' in sys.argv; CHAN = 'channel' in sys.argv; ARC = 'arctic' in sys.argv; KOR = 'korea' in sys.argv; REI = 'reich' in sys.argv; NEV = 'nevada' in sys.argv; NAM = 'vietnam' in sys.argv or PAC or CHAN or ARC or KOR or REI or NEV; N = 2048 if REI or NEV else 1024; CELL, CX, CY = (264., 16500., 79000.) if NEV else (500., 139500., 36700.) if REI else (900., 43300., 78900.) if KOR else (1100., 364000., 71000.) if ARC else (1000., -34000., 129000.) if PAC else (650., 22577., -114700.) if CHAN else (650., -184400., 296000.) if NAM else (500., -63000., -29000.)
-def at(lon, lat): return ((lon+115.034)*89060, (lat-36.236)*110980) if NEV else ((lon-5.590)*69400, (lat-51.070)*111250) if REI else ((lon-127.007)*87850, (lat-37.239)*110990) if KOR else ((lon-18.540)*39890, (lat-69.056)*111570) if ARC else ((lon-156.707)*110615, (lat+7.917)*110590) if PAC else ((lon-.0325)*71110, (lat-51.331)*111230) if CHAN else ((lon-108.199)*105443, (lat-16.044)*110650) if NAM else ((lon-120.620)*101616, (lat-24.264)*110770)
-OUT = HERE+'/../assets/'+('pac_' if PAC else 'chan_' if CHAN else 'arc_' if ARC else 'kor_' if KOR else 'rei_' if REI else 'nev_' if NEV else 'nam_' if NAM else ''); src = open(HERE+('/../src/pacific.rs' if PAC else '/../src/channel.rs' if CHAN else '/../src/arctic.rs' if ARC else '/../src/korea.rs' if KOR else '/../src/reich.rs' if REI else '/../src/nevada.rs' if NEV else '/../src/vietnam.rs' if NAM else '/../src/land.rs')).read()
+HERE = os.path.dirname(os.path.abspath(__file__)); PAC = 'pacific' in sys.argv; CHAN = 'channel' in sys.argv; ARC = 'arctic' in sys.argv; KOR = 'korea' in sys.argv; REI = 'reich' in sys.argv; NEV = 'nevada' in sys.argv; GUL = 'gulf' in sys.argv; NAM = 'vietnam' in sys.argv or PAC or CHAN or ARC or KOR or REI or NEV or GUL; N = 2048 if REI or NEV or GUL else 1024; CELL, CX, CY = (580., -21765., 341307.) if GUL else (264., 16500., 79000.) if NEV else (500., 139500., 36700.) if REI else (900., 43300., 78900.) if KOR else (1100., 364000., 71000.) if ARC else (1000., -34000., 129000.) if PAC else (650., 22577., -114700.) if CHAN else (650., -184400., 296000.) if NAM else (500., -63000., -29000.)
+def at(lon, lat): return ((lon-45.528)*95460, (lat-27.901)*110850) if GUL else ((lon+115.034)*89060, (lat-36.236)*110980) if NEV else ((lon-5.590)*69400, (lat-51.070)*111250) if REI else ((lon-127.007)*87850, (lat-37.239)*110990) if KOR else ((lon-18.540)*39890, (lat-69.056)*111570) if ARC else ((lon-156.707)*110615, (lat+7.917)*110590) if PAC else ((lon-.0325)*71110, (lat-51.331)*111230) if CHAN else ((lon-108.199)*105443, (lat-16.044)*110650) if NAM else ((lon-120.620)*101616, (lat-24.264)*110770)
+OUT = HERE+'/../assets/'+('pac_' if PAC else 'chan_' if CHAN else 'arc_' if ARC else 'kor_' if KOR else 'rei_' if REI else 'nev_' if NEV else 'gulf_' if GUL else 'nam_' if NAM else ''); src = open(HERE+('/../src/pacific.rs' if PAC else '/../src/channel.rs' if CHAN else '/../src/arctic.rs' if ARC else '/../src/korea.rs' if KOR else '/../src/reich.rs' if REI else '/../src/nevada.rs' if NEV else '/../src/gulf.rs' if GUL else '/../src/vietnam.rs' if NAM else '/../src/land.rs')).read()
 BASES = [(n, *at(float(a), float(b)), float(z)) for n, a, b, z in re.findall(r'base\("([^"]+)", (-?[\d.]+), (-?[\d.]+), [\d.]+, ([\d.]+)', src)]
 CITIES = [(n, *at(float(a), float(b)), float(r)*1000) for n, a, b, r in re.findall(r'city\("([^"]+)", (-?[\d.]+), (-?[\d.]+), ([\d.]+)', src)]
 assert len(BASES) > 9 and len(CITIES) > 12
@@ -50,9 +51,10 @@ if PAC:
     from pacific_land import COAST, ISLES, RIDGES, FLATS, RIVERS, WAYS, ROADS
     # what Japan still holds, for the colour of the chart
     BORDER = Image.new('1', (N, N)); ImageDraw.Draw(BORDER).polygon([((at(a, b)[0]-CX)/CELL+N/2, (at(a, b)[1]-CY)/CELL+N/2) for a, b in [(150,-2),(162,-2),(162,-7.4),(158.4,-7.62),(157.0,-7.55),(156.2,-7.22),(155.4,-7.22),(154,-7.3),(150,-7.6)]], fill=1)
-if CHAN or KOR or REI or NEV:
+if CHAN or KOR or REI or NEV or GUL:
     if KOR: from korea_land import COAST, ISLES, RIDGES, FLATS, RIVERS, WAYS, ROADS, HELD
     elif NEV: from nevada_land import COAST, ISLES, RIDGES, FLATS, RIVERS, WAYS, ROADS, HELD, shape
+    elif GUL: from gulf_land import COAST, ISLES, RIDGES, FLATS, RIVERS, WAYS, ROADS, HELD, IRAN, shape; ASIDE = Image.new('1', (N, N)); ImageDraw.Draw(ASIDE).polygon([((at(a, b)[0]-CX)/CELL+N/2, (at(a, b)[1]-CY)/CELL+N/2) for a, b in IRAN], fill=1)
     elif REI: from reich_land import COAST, ISLES, RIDGES, FLATS, RIVERS, WAYS, ROADS, HELD
     else: from channel_land import COAST, ISLES, RIDGES, FLATS, RIVERS, WAYS, ROADS, HELD
     BORDER = Image.new('1', (N, N)); ImageDraw.Draw(BORDER).polygon([((at(a, b)[0]-CX)/CELL+N/2, (at(a, b)[1]-CY)/CELL+N/2) for a, b in HELD], fill=1)
@@ -66,7 +68,8 @@ def noise(x, y, k, wrap=0):
     """Value noise; with `wrap` it repeats after that many cells."""
     i, j = np.floor(x).astype(int), np.floor(y).astype(int); a, b = x-i, y-j; a, b = a*a*(3-2*a), b*b*(3-2*b); w = (lambda v: v % wrap) if wrap else (lambda v: v)
     return (h2(w(i), w(j), k)*(1-a)+h2(w(i+1), w(j), k)*a)*(1-b)+(h2(w(i), w(j+1), k)*(1-a)+h2(w(i+1), w(j+1), k)*a)*b
-def fbm(x, y, k): return noise(x, y, k)*.55+noise(x*2.1, y*2.1, k+1)*.3+noise(x*4.3, y*4.3, k+2)*.15
+POOL = ThreadPoolExecutor(3)
+def fbm(x, y, k): return sum(POOL.map(lambda q: noise(x*q[0], y*q[0], k+q[1])*q[2], ((1, 0, .55), (2.1, 1, .3), (4.3, 2, .15))))
 def seg(px, py, a, b):
     """Distance to a segment, how far along it, and which side."""
     dx, dy = b[0]-a[0], b[1]-a[1]; t = np.clip(((px-a[0])*dx+(py-a[1])*dy)/(dx*dx+dy*dy), 0, 1); return np.hypot(px-a[0]-t*dx, py-a[1]-t*dy), t, (px-a[0])*dy-(py-a[1])*dx
@@ -88,7 +91,7 @@ def window(a, b, pad):
 if __name__ == '__main__':
     j, i = np.mgrid[0:N, 0:N]; X, Y = (i-N/2)*CELL+CX, (j-N/2)*CELL+CY
     shore = np.full((N, N), -1e9)
-    for poly in COAST if PAC or CHAN or ARC or KOR or REI or NEV else (TAIWAN, CHINA)+((HAINAN,) if NAM else ()):
+    for poly in COAST if PAC or CHAN or ARC or KOR or REI or NEV or GUL else (TAIWAN, CHINA)+((HAINAN,) if NAM else ()):
         p = [at(*q) for q in poly]; im = Image.new('1', (N*4, N*4)); ImageDraw.Draw(im).polygon([(((x-CX)/CELL+N/2+.5)*4, ((y-CY)/CELL+N/2+.5)*4) for x, y in p], fill=1); inside = np.array(im)[2::4, 2::4]
         d = ring(X, Y, p)
         shore = np.maximum(shore, np.where(inside, d, -d))
@@ -99,7 +102,7 @@ if __name__ == '__main__':
     dry = shore.copy()                                                                                                      # how far inland, before the rivers cut in
     U, V = X+(fbm(X/5000, Y/5000, 23)-.5)*2600, Y+(fbm(X/5000, Y/5000, 27)-.5)*2600
     for line, half in RIVERS:
-        q = [at(*p) for p in line]; k = min(half/1500, 1) if NEV else 1      # a river in a canyon stays on its floor
+        q = [at(*p) for p in line]; k = min(half/1500, 1) if NEV else (1.8 if half > 3000 else 0) if GUL else 1      # a river in a canyon stays on its floor
         for a, b in zip(q, q[1:]): w = window(a, b, half+4000); shore[w] = np.minimum(shore[w], seg(X[w]+(U[w]-X[w])*k, Y[w]+(V[w]-Y[w])*k, a, b)[0]-half)
     pools = np.zeros((N, N), bool)
     if ARC:                 # Lapland's lakes, thousands of them, each a mile or two long
@@ -133,10 +136,10 @@ if __name__ == '__main__':
             q = [at(*p) for p in line]
             for a, b in zip(q, q[1:]): ice = np.maximum(ice, seg(X, Y, a, b)[0] < half+6000)
         ice = np.maximum(ice, (lat < 66.6) & (lon > 17) & (lon < 28)); ice = np.maximum(ice, smooth(-.25, .45, (68.1-lat)+(lon-38)*.0+ragged*1.2)*(lon > 31.5)); ice = np.maximum(ice, smooth(0, 1.5, (lat-73.6)+(lon-30)*.16+ragged*3.4))
-    if NEV: h, big, rough, ice, town = shape(X, Y, shore, globals())
+    if NEV or GUL: h, big, rough, ice, town = shape(X, Y, shore, globals())
     h = np.clip(h, 1, 4090); v = (h*16).astype(int); b = np.clip(shore/1000*.5+.5, 0, 1)*255
     Image.fromarray(np.stack([v >> 8, v & 255, b, rough*255], -1).astype(np.uint8), 'RGBA').save(OUT+'land.png')
-    Image.fromarray((np.stack([town, np.clip(big/4000, 0, 1), ice if ARC or NEV else np.where(main & (not NAM), 1., 0.)], -1)*255).astype(np.uint8), 'RGB').save(OUT+'cover.png')
+    Image.fromarray((np.stack([town, np.clip(big/4000, 0, 1), ice if ARC or NEV or GUL else np.where(main & (not NAM), 1., 0.)], -1)*255).astype(np.uint8), 'RGB').save(OUT+'cover.png')
     # relief too fine for the map: a 20 km tile that repeats, scaled by the roughness of the country
     M = 512; j, i = np.mgrid[0:M, 0:M]/M; tot = np.zeros((M, M)); amp = 1.
     for o, n in enumerate((4, 9, 19, 41, 83)): tot += amp*(1-np.abs(noise(i*n, j*n, 70+o, n)*2-1)**.8*1.0); amp *= .46
@@ -144,12 +147,13 @@ if __name__ == '__main__':
     woods = noise(i*34, j*34, 81, 34)*.55+noise(i*71, j*71, 82, 71)*.3+noise(i*143, j*143, 83, 143)*.15; fine = noise(i*60, j*60, 91, 60)*.6+noise(i*128, j*128, 92, 128)*.4
     if not NAM: Image.fromarray(np.stack([v >> 8, v & 255, woods*255, fine*255], -1).astype(np.uint8), 'RGBA').save(HERE+'/../assets/relief.png')
     # the chart in the cockpit and the ready room: 250 m to the pixel, north up
-    K = 1 if REI or NEV else 2; B = K*N; big_ = lambda v: np.asarray(Image.fromarray(np.float32(v)).resize((B, B), Image.BICUBIC)); hh, sh, tw, ro, mn = big_(h), big_(shore), big_(town), big_(rough), big_(main*1.)
+    K = 1 if REI or NEV or GUL else 2; B = K*N; big_ = lambda v: np.asarray(Image.fromarray(np.float32(v)).resize((B, B), Image.BICUBIC)); hh, sh, tw, ro, mn = big_(h), big_(shore), big_(town), big_(rough), big_(main*1.)
     q, p = np.mgrid[0:B, 0:B]; x, y = (p-B/2)*CELL/K+CX, (q-B/2)*CELL/K+CY; hh = hh+ro*480*(tot[np.floor(y/40).astype(int) % M, np.floor(x/40).astype(int) % M]-.3); sh = sh+(noise(x/700, y/700, 95)-.5)*260
     gy, gx = np.gradient(hh, 250.); lit = np.clip((gx*-.7+gy*-.7)*2.2, -1, 1)*-1; band = np.floor(np.clip(hh, 0, 3999)/500); step = np.clip(band/7, 0, 1)[..., None]
     tai = np.array([44, 82, 46.])*(1-step)+np.array([150, 142, 104.])*step; chi = np.array([92, 72, 44.])*(1-step)+np.array([168, 146, 110.])*step; c = np.where(mn[..., None] > .5, chi, tai)*(1+.42*lit[..., None])
     if ARC: tai = np.array([150, 164, 158.])*(1-step)+np.array([232, 236, 238.])*step; chi = np.array([176, 158, 140.])*(1-step)+np.array([238, 230, 222.])*step; neu = np.array([188, 184, 142.])*(1-step)+np.array([238, 236, 220.])*step; c = np.where(mn[..., None] > .5, chi, np.where(big_(np.array(ASIDE)*1.)[..., None] > .5, neu, tai))*(1+.6*lit[..., None])
     if NEV: tai = np.array([178, 146, 108.])*(1-step)+np.array([226, 208, 176.])*step; chi = np.array([164, 128, 104.])*(1-step)+np.array([214, 188, 164.])*step; red = smooth(-114.4, -113.4, x/89060-115.034+(fbm(x/30000, y/30000, 131)-.5)*.9)[..., None]; tai = tai*(1-red)+red*(np.array([176, 112, 78.])*(1-step)+np.array([220, 176, 134.])*step); pine = smooth(1450, 1900, hh)[..., None]; tai = tai*(1-pine*.6)+np.array([96, 120, 78.])*pine*.6; c = np.where(mn[..., None] > .5, chi, tai)*(1+.75*lit[..., None]); c = np.where((big_(ice) > .5)[..., None], np.array([236, 228, 208.]), c)
+    if GUL: tai = np.array([196, 172, 128.])*(1-step)+np.array([224, 208, 176.])*step; chi = np.array([172, 132, 92.])*(1-step)+np.array([206, 176, 140.])*step; neu = np.array([168, 164, 140.])*(1-step)+np.array([214, 210, 194.])*step; c = np.where(mn[..., None] > .5, chi, np.where(big_(np.array(ASIDE)*1.)[..., None] > .5, neu, tai)); c = (c+(np.array([112, 124, 66.])-c)*np.clip(big_(ice), 0, 1)[..., None]*.7)*(1+.7*lit[..., None])
     edge = np.zeros((B, B), bool)
     for dq, dp in ((0, 1), (1, 0)): edge |= band != np.roll(band, -1, 0 if dq else 1)
     c[edge & (hh > 450)] *= .78; c[tw > .5] = (176, 138, 92); c[(tw > .5) & ((p+q) % 3 == 0)] = (120, 92, 64)
@@ -162,7 +166,7 @@ if __name__ == '__main__':
         g.line(out+[px(*pts[-1])], fill=col, width=w)
     for r in WAYS or ([(121.2, 23.95), (120.9, 23.82), (120.6, 23.8), (120.2, 23.85)], [(120.72, 23.15), (120.6, 22.9), (120.48, 22.7), (120.41, 22.44)], [(121.25, 24.27), (120.95, 24.2), (120.72, 24.32), (120.55, 24.36)], [(120.95, 23.98), (120.68, 24.06), (120.46, 24.2)], [(121.35, 24.75), (121.45, 24.98), (121.51, 25.07), (121.41, 25.2)], [(120.7, 23.3), (120.35, 23.17), (120.03, 23.06)], [(121.35, 24.46), (121.6, 24.66), (121.86, 24.72)], [(121.25, 23.1), (121.32, 23.4), (121.53, 23.47)], [(118.2, 26.6), (118.8, 26.2), (119.3, 26.03), (119.6, 26.07)], [(118.0, 25.3), (118.45, 25.0), (118.72, 24.86)], [(117.2, 24.9), (117.6, 24.53), (117.96, 24.44)]): way(r, (58, 116, 146), 2, 26)
     for r, col in ROADS or (([(121.73, 25.12), (121.53, 25.05), (121.3, 24.98), (120.98, 24.79), (120.82, 24.55), (120.68, 24.2), (120.56, 24.05), (120.5, 23.75), (120.45, 23.48), (120.28, 23.2), (120.24, 23.0), (120.34, 22.68), (120.33, 22.6)], (222, 178, 92)), ([(120.36, 22.64), (120.49, 22.67), (120.58, 22.4), (120.72, 22.2), (120.88, 22.3), (121.0, 22.62), (121.13, 22.75), (121.3, 23.05), (121.4, 23.5), (121.58, 23.98), (121.72, 24.3), (121.83, 24.6), (121.75, 24.74), (121.72, 24.95), (121.55, 25.04)], (186, 150, 96)), ([(120.67, 24.15), (120.95, 24.2), (121.3, 24.18), (121.6, 24.0)], (186, 150, 96)), ([(119.3, 26.6), (119.3, 26.07), (119.37, 25.72), (119.01, 25.43), (118.6, 24.9), (118.15, 24.68), (117.66, 24.51), (117.4, 24.0), (117.1, 23.7)], (222, 178, 92)), ([(119.3, 26.07), (118.5, 26.35), (117.8, 26.9)], (186, 150, 96))): way(r, col, 1, 12)
-    c = np.array(im).astype(float); deep = np.floor(np.clip(-sh/9000, 0, 5))/5; sea = np.array([52, 118, 146.])*(1-deep[..., None])+np.array([24, 62, 92.])*deep[..., None]; wet = sh <= 0; sea = np.where((big_(ice)*ARC > .5)[..., None], np.array([186, 206, 214.])-deep[..., None]*14, sea); c = np.where(wet[..., None], sea, c); rim = wet ^ (np.roll(wet, 1, 0) & np.roll(wet, -1, 0) & np.roll(wet, 1, 1) & np.roll(wet, -1, 1)); c[rim & wet] = (64, 122, 150) if REI or NEV else (24, 40, 48)
+    c = np.array(im).astype(float); deep = np.floor(np.clip(-sh/9000, 0, 5))/5; sea = np.array([52, 118, 146.])*(1-deep[..., None])+np.array([24, 62, 92.])*deep[..., None]; wet = sh <= 0; sea = np.where((big_(ice)*ARC > .5)[..., None], np.array([186, 206, 214.])-deep[..., None]*14, sea); c = np.where(wet[..., None], sea, c); rim = wet ^ (np.roll(wet, 1, 0) & np.roll(wet, -1, 0) & np.roll(wet, 1, 1) & np.roll(wet, -1, 1)); c[rim & wet] = (64, 122, 150) if REI or NEV or GUL else (24, 40, 48)
     Image.fromarray(np.clip(c, 0, 255).astype(np.uint8)[::-1]).quantize(96, dither=Image.Dither.NONE).save(OUT+'chart.png', optimize=True)
     # a picture for checking
     land = shore > 0; pic = np.where(land[..., None], np.stack([60+h/22, 105+h/30-rough*30, 60+h/26], -1), np.array([34, 74, 104.])); pic[(town > .5) & land] = (190, 150, 120); im = Image.fromarray(np.clip(pic, 0, 255).astype(np.uint8)[::-1]); g = ImageDraw.Draw(im)

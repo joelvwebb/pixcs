@@ -1,5 +1,6 @@
 """Other air forces and their squadrons. Works on the finished models: finds where the national markings and the fin are, and lays new ones there."""
 import json, math
+from functools import partial
 from multiprocessing import Pool
 import numpy as np
 from render import ramp, add_ramps
@@ -8,9 +9,9 @@ flat = lambda c: ramp(c, c)
 add_ramps(**{'p'+k: flat(v) for k, v in dict(red='b3262b', blue='2b55a0', navy='1c2748', gold='e2b43a', green='2f6b3a', white='e9e8e0', black='1a1a20', orange='d9762c', grey='6d767c', pale='a9b1b4', sky='7fb2d6', maroon='6b2230', purple='56407f', teal='2f7f86').items()})
 # colours of whole aircraft that the makers' own schemes do not have
 add_ramps(low36=ramp('3d454b', '7b868c', 'a3acb0', 'c9cfd0'), low35=ramp('363f48', '66737d', '8b989f', 'b3bdc0'), norsk=ramp('3a4247', '737d81', '979f9f', 'bcc2bf'), dansk=ramp('232a22', '4a5443', '69735c', '8f977d'), rafgreen=ramp('20291f', '3d4b37', '586850', '7f8d70'), rafgrey=ramp('2a3138', '535e66', '758189', '9ba6aa'), extra=ramp('1d242c', '36424d', '4f5d69', '73818b'), kiwi=ramp('242b1f', '46523a', '647050', '8a946f'), sand=ramp('4b3a2a', '94785a', 'bba07c', 'dcc8a4'), brun=ramp('33261d', '66503d', '8a7054', 'b29a78'), azure=ramp('2b4257', '5a7f9a', '84a8bf', 'b2cdd9'), black1=ramp('0c0d12', '1d2027', '33373f', '555a62'), hafblue=ramp('26333f', '4a6071', '6d8493', '96a9b3'))
-DECAL = set('mark royal gold2 scarlet starblue linewhite plagold plared rocblue rocwhite hinowhite hino rafblue rafred rafwhite rafyellow kreuz swedeyellow swedecrown acered'.split())
+DECAL = set('mark starlow royal gold2 scarlet starblue linewhite plagold plared rocblue rocwhite hinowhite hino rafblue rafred rafwhite rafyellow kreuz swedeyellow swedecrown acered'.split())
 STRIPED = {'rafwhite', 'kreuz'}       # also the stripes of June 1944, which stay
-PARTS = dict(f14=('f14r', 'f14l'), mig23=('f23r', 'f23l'), f14a=('f14ar', 'f14al'), f111=('f111r', 'f111l'), su24=('su24r', 'su24l'), su17=('su17r', 'su17l'), tornado=('torr', 'torl'))
+PARTS = dict(f111f=('f111r', 'f111l'), f14=('f14r', 'f14l'), mig23=('f23r', 'f23l'), f14a=('f14ar', 'f14al'), f111=('f111r', 'f111l'), su24=('su24r', 'su24l'), su17=('su17r', 'su17l'), tornado=('torr', 'torl'))
 
 # ---- flat pictures: a list of (points, material), later ones on top, within a circle of radius 1
 def disc(r, mat, x=0, y=0, n=16): return ([(x+r*math.cos(i*math.tau/n), y+r*math.sin(i*math.tau/n)) for i in range(n)], mat)
@@ -45,7 +46,7 @@ def stripes(*mats): k = len(mats); return [bar(-1, 1-2*i/k*1, 1, 1-2*(i+1)/k, c)
 def upright(*mats): k = len(mats); return [bar(-1+2*i/k, -1, -1+2*(i+1)/k, 1, c) for i, c in enumerate(mats)]
 def barred(edge, inner, middle=()): return [bar(-2.1, -.36, 2.1, .36, edge), bar(-2, -.27, 2, .27, inner), *([bar(-2, -.09, 2, .09, middle)] if middle else [])]
 def sectors(*mats): k = len(mats); return [([(0, 0)]+[(math.sin(math.tau*(i+j/6)/k), math.cos(math.tau*(i+j/6)/k)) for j in range(7)], c) for i, c in enumerate(mats)]
-MARKS = dict(
+MARKS = dict(saudi=[disc(1, 'pwhite'), disc(.86, 'pgreen'), bar(-.5, -.42, .5, -.3, 'pwhite'), bar(-.07, -.1, .07, .55, 'pwhite'), bar(-.34, .28, .34, .42, 'pwhite')], 
     usa=barred('starblue', 'linewhite', 'scarlet')+[disc(1.06, 'starblue')]+star(.95, 'linewhite'), usalow=[bar(-1.9, -.28, 1.9, .28, 'mark'), disc(1, 'mark')], usa44=barred('starblue', 'linewhite')+[disc(1.06, 'starblue')]+star(.95, 'linewhite'),
     norway=[disc(1, 'pnavy'), disc(.76, 'pwhite'), ([(-.62, .42), (-.62, .14), (.5, .1)], 'pred'), ([(-.62, -.14), (-.62, -.42), (.5, -.1)], 'pred'), bar(-.72, -.09, .7, .09, 'pnavy')], denmark=[disc(1, 'pred'), disc(.5, 'pwhite')], finland=[disc(1, 'pwhite'), disc(.72, 'pblue'), disc(.36, 'pwhite')],
     canada=[disc(1, 'pnavy'), disc(.74, 'pwhite')]+pixels(LEAF, {'#': 'pred'}, 1.15), canadalow=[disc(1, 'mark'), disc(.74, 'low36')]+pixels(LEAF, {'#': 'mark'}, 1.15), holland=sectors('pred', 'pwhite', 'pblue')+[disc(.26, 'porange')], belgium=ringed('pred', 'pgold', 'pblack'), spain=[disc(1, 'pred'), disc(.62, 'pgold'), disc(.24, 'pred')], italy=ringed('pred', 'pwhite', 'pgreen'),
@@ -53,11 +54,11 @@ MARKS = dict(
     australia=[disc(1, 'pnavy'), disc(.72, 'pwhite')]+pixels(ROO, {'#': 'pred'}, 1.2), newzealand=[disc(1, 'pnavy'), disc(.72, 'pwhite')]+pixels(KIWI, {'#': 'pred'}, 1.05), brazil=star(1.2, 'pgreen')+star(.95, 'pgold')+[disc(.56, 'pwhite'), disc(.46, 'pnavy')], argentina=ringed('psky', 'pwhite', 'psky'), kuwait=ringed('pgreen', 'pwhite', 'pred', 'pblack'),
     israel=[disc(1, 'pwhite'), ([(-.62, -.36), (.62, -.36), (0, .72)], 'pblue'), ([(-.62, .36), (.62, .36), (0, -.72)], 'pblue')], japan=[disc(1.08, 'pwhite'), disc(1, 'pred')], korea=barred('pwhite', 'pred', 'pblue')+[disc(1.05, 'pwhite'), ([(math.cos(i*math.pi/10), math.sin(i*math.pi/10)) for i in range(11)], 'pred'), ([(-math.cos(i*math.pi/10), -math.sin(i*math.pi/10)) for i in range(11)], 'pblue')],
     germany=[bar(-1, -.36, 1, .36, 'pwhite'), bar(-.36, -1, .36, 1, 'pwhite'), bar(-1, -.24, 1, .24, 'pblack'), bar(-.24, -1, .24, 1, 'pblack')], greece=ringed('pblue', 'pwhite', 'pblue'), czech=[disc(1, 'pblue')]+[([(0, 0)]+[(math.cos(a+j*math.pi/12), math.sin(a+j*math.pi/12)) for j in range(9)], c) for a, c in ((math.pi*.0, 'pwhite'), (-math.pi*2/3, 'pred'))],
-    britain=[disc(1, 'pnavy'), disc(.68, 'pwhite'), disc(.36, 'pred')], britainlow=[disc(1, 'pnavy'), disc(.45, 'pred')], taiwan=[disc(1, 'rocblue')]+spike(12, .86, .5, 'rocwhite')+[disc(.52, 'rocblue'), disc(.42, 'rocwhite')], ussr=star(1.15, 'pwhite')+star(.95, 'pred'), russia=star(1.2, 'pred')+star(1.02, 'pwhite')+star(.86, 'pblue')+star(.7, 'pred'), china=[bar(-1.75, -.3, 1.75, .3, 'plagold'), bar(-1.66, -.2, 1.66, .2, 'plared')]+star(1.12, 'plagold')+star(.92, 'plared'),
+    britain=[disc(1, 'pnavy'), disc(.68, 'pwhite'), disc(.36, 'pred')], britainlow=[disc(1, 'pnavy'), disc(.45, 'pred')], taiwan=[disc(1, 'rocblue')]+spike(12, .86, .5, 'rocwhite')+[disc(.52, 'rocblue'), disc(.42, 'rocwhite')], iraq=[([(0, 1.05), (-1.1, -.78), (1.1, -.78)], 'pblack'), ([(0, .8), (-.88, -.66), (.88, -.66)], 'pgreen'), ([(0, .5), (.17, .2), (0, -.1), (-.17, .2)], 'pred'), ([(0, -.05), (.2, -.33), (0, -.6), (-.2, -.33)], 'pred'), ([(0, -.18), (.11, -.33), (0, -.48), (-.11, -.33)], 'pwhite')], ussr=star(1.15, 'pwhite')+star(.95, 'pred'), russia=star(1.2, 'pred')+star(1.02, 'pwhite')+star(.86, 'pblue')+star(.7, 'pred'), china=[bar(-1.75, -.3, 1.75, .3, 'plagold'), bar(-1.66, -.2, 1.66, .2, 'plared')]+star(1.12, 'plagold')+star(.92, 'plared'),
     ukraine=[disc(1, 'pblue'), disc(.6, 'pgold')], vietnam=[bar(-1.8, -.34, 1.8, .34, 'plagold'), bar(-1.7, -.22, 1.7, .22, 'plared'), disc(1.08, 'plagold'), disc(.98, 'plared')]+star(.8, 'plagold'), pakistan=[disc(1, 'pgreen'), disc(.62, 'pwhite')], sweden=[disc(1, 'swedeyellow'), disc(.86, 'swedeblue')]+[disc(.24, 'swedeyellow', x, y, 8) for x, y in ((-.36, .25), (.36, .25), (0, -.35))], sealow=[disc(1, 'pnavy'), disc(.45, 'pred')],
     japan44=[disc(1.12, 'hinowhite'), disc(1, 'hino')], anzac44=[bar(-1.9, -.3, 1.9, .3, 'pwhite'), disc(1, 'pnavy'), disc(.66, 'pwhite'), disc(.32, 'psky')])
 MARKS['france44'] = MARKS['france']; MARKS['southviet'] = [bar(-2.1, -.36, 2.1, .36, 'pred'), bar(-2, -.27, 2, .27, 'pgold'), disc(1.06, 'pblue')]+star(.95, 'pwhite')
-CROSSY = dict(denmark=[bar(-1.3, -1, 1.3, 1, 'pred'), bar(-1.3, -.16, 1.3, .16, 'pwhite'), bar(-.56, -1, -.24, 1, 'pwhite')], norway=[bar(-1.3, -1, 1.3, 1, 'pred'), bar(-1.3, -.24, 1.3, .24, 'pwhite'), bar(-.64, -1, -.16, 1, 'pwhite'), bar(-1.3, -.12, 1.3, .12, 'pnavy'), bar(-.52, -1, -.28, 1, 'pnavy')], canada=[bar(-1.4, -.8, 1.4, .8, 'pwhite'), bar(-1.4, -.8, -.75, .8, 'pred'), bar(.75, -.8, 1.4, .8, 'pred')]+pixels(LEAF, {'#': 'pred'}, 1.1), swiss=[bar(-1, -1, 1, 1, 'pred'), bar(-.65, -.2, .65, .2, 'pwhite'), bar(-.2, -.65, .2, .65, 'pwhite')],
+CROSSY = dict(saudi=[bar(-1.3, -.9, 1.3, .9, 'pgreen'), bar(-.8, .1, .8, .4, 'pwhite'), bar(-.6, -.4, .6, -.25, 'pwhite')], iraq=[bar(-1.4, .33, 1.4, 1, 'pred'), bar(-1.4, -.33, 1.4, .33, 'pwhite'), bar(-1.4, -1, 1.4, -.33, 'pblack')]+[(([(x+dx, y) for x, y in q]), m) for dx in (-.75, 0, .75) for q, m in star(.26, 'pgreen')], denmark=[bar(-1.3, -1, 1.3, 1, 'pred'), bar(-1.3, -.16, 1.3, .16, 'pwhite'), bar(-.56, -1, -.24, 1, 'pwhite')], norway=[bar(-1.3, -1, 1.3, 1, 'pred'), bar(-1.3, -.24, 1.3, .24, 'pwhite'), bar(-.64, -1, -.16, 1, 'pwhite'), bar(-1.3, -.12, 1.3, .12, 'pnavy'), bar(-.52, -1, -.28, 1, 'pnavy')], canada=[bar(-1.4, -.8, 1.4, .8, 'pwhite'), bar(-1.4, -.8, -.75, .8, 'pred'), bar(.75, -.8, 1.4, .8, 'pred')]+pixels(LEAF, {'#': 'pred'}, 1.1), swiss=[bar(-1, -1, 1, 1, 'pred'), bar(-.65, -.2, .65, .2, 'pwhite'), bar(-.2, -.65, .2, .65, 'pwhite')],
     belgium=upright('pblack', 'pgold', 'pred'), france=upright('pblue', 'pwhite', 'pred'), italy=upright('pgreen', 'pwhite', 'pred'), britain=upright('pred', 'pwhite', 'pnavy'), germany=stripes('pblack', 'pred', 'pgold'), spain=[bar(-1, -1, 1, 1, 'pwhite'), ([(-1, -.8), (-.8, -1), (1, .8), (.8, 1)], 'pblack'), ([(-1, .8), (-.8, 1), (1, -.8), (.8, -1)], 'pblack')], kuwait=stripes('pgreen', 'pwhite', 'pred'), australia=upright('pred', 'pwhite', 'pnavy'), argentina=stripes('psky', 'pwhite', 'psky'), brazil=upright('pgreen', 'pgold'), taiwan=stripes(*['pblue', 'pwhite']*3), greece=upright('pblue', 'pwhite', 'pblue'), pakistan=upright('pwhite', 'pgreen'))
 
 # ---- where things are on a model
@@ -69,7 +70,9 @@ class Hull:
         """Where the line along `axis` through (u, v) meets the hull: positions and slants."""
         i, j = [k for k in range(3) if k != axis]; a, b, c = (s.t[:, q][:, [i, j]] for q in range(3)); d = (b[:, 1]-c[:, 1])*(a[:, 0]-c[:, 0])+(c[:, 0]-b[:, 0])*(a[:, 1]-c[:, 1]); ok = abs(d) > 1e-9; d = np.where(ok, d, 1)
         p = ((b[:, 1]-c[:, 1])*(u-c[:, 0])+(c[:, 0]-b[:, 0])*(v-c[:, 1]))/d; q = ((c[:, 1]-a[:, 1])*(u-c[:, 0])+(a[:, 0]-c[:, 0])*(v-c[:, 1]))/d; k = ok & (p >= -1e-6) & (q >= -1e-6) & (p+q <= 1+1e-6); return (p*s.t[:, 0, axis]+q*s.t[:, 1, axis]+(1-p-q)*s.t[:, 2, axis])[k], abs(s.n[:, axis])[k]
-    def side(s, k, x, z): y, n = s.hit(1, x, z); y = y[y*k > 0] if len(y) else y; return None if not len(y) else k*max(k*y)
+    def side(s, k, x, z):
+        y = np.sort(k*s.hit(1, x, z)[0]); y = y[y > 0]; gap = np.nonzero(np.diff(y) > 1.2)[0]      # what stands apart is an engine or a wing tip, not the body
+        return None if not len(y) else k*y[gap[0] if len(gap) else -1]
     def level(s, up, x, y, near=None): z, n = s.hit(2, x, y); z = z if near is None else z[abs(z-near) < .5]; return None if not len(z) else up*max(up*z)
 def fin(h):
     """The upright tail: straight lines for its front and back edge, and from where to where it goes."""
@@ -107,7 +110,7 @@ class Coat:
             i += mat != last; last = mat; o = .04+.01*min(i, 5); q = []
             for x, y in pts:
                 p, w = (x*r*sign*up, y*r) if axis == 1 else (y*r, x*r); f = m+p*da+w*db
-                real = see(a+p, b+w); f = real if real is not None and abs(real-f) < .12 else f; q.append((a+p, f+sign*o, b+w) if axis == 1 else (a+p, b+w, f+sign*o))
+                real = see(a+p, b+w); f = real if real is not None and -.4 < sign*(real-f) < .12 else f; q.append((a+p, f+sign*o, b+w) if axis == 1 else (a+p, b+w, f+sign*o))
             s.lay(q, mat, o)
     def at(s, c, z, k, lift, inner=False):
         """A place on the fin: `c` from its front edge to its back edge, `z` from its foot to its top."""
@@ -141,6 +144,52 @@ def groups(faces, idx):
         for g in hits: lo, hi = np.minimum(lo, g[0]), np.maximum(hi, g[1])
         ids = [i]+[k for g in hits for k in g[2]]; out = [g for g in out if not any(g is q for q in hits)]+[[lo, hi, ids]]
     return out
+
+def cut(p, axis, step):
+    """A flat convex piece in strips no wider than `step`."""
+    out = []; lo, hi = p[:, axis].min(), p[:, axis].max(); n = max(1, int(np.ceil((hi-lo)/step-1e-6)))
+    for i in range(n):
+        q = p
+        for at, k in ((lo+(hi-lo)*i/n, 1), (lo+(hi-lo)*(i+1)/n, -1)):
+            r = []
+            for a, b in zip(q, np.roll(q, -1, 0)):
+                u, v = (a[axis]-at)*k, (b[axis]-at)*k
+                if u >= -1e-9: r.append(a)
+                if (u > 1e-9 and v < -1e-9) or (u < -1e-9 and v > 1e-9): r.append(a+(b-a)*u/(u-v))
+            q = np.array(r)
+            if len(q) < 3: break
+        if len(q) > 2: out.append(q)
+    return out
+def press(F):
+    """The markings of a model laid on its skin, where they were flat plates that sank into a curve or stood off it."""
+    idx = [i for i, f in enumerate(F) if f['m'] in DECAL]
+    if not idx: return F
+    h = Hull(F, set(idx)); gone = set(); new = []
+    for lo, hi, ids in groups(F, idx):
+        big = max(ids, key=lambda i: np.prod(np.sort(np.ptp(np.array(F[i]['p']), 0))[1:])); p = np.array(F[big]['p']); n = np.cross(p[1]-p[0], p[2]-p[0]); l = np.linalg.norm(n)
+        if l < 1e-9: continue
+        n = n/l; k = int(np.argmax(abs(n))); c = (lo+hi)/2
+        if k == 0 or abs(n[k]) < .8 or (hi-lo)[k] > .35: continue
+        a, b = [i for i in range(3) if i != k]; z, _ = h.hit(k, c[a], c[b]); z = z[abs(z-c[k]) < .4]
+        if not len(z): continue
+        s = (1 if c[1] > 0 else -1) if k == 1 else (1 if c[2] > z.mean() else -1); roof = max(s*z)+(.1 if k == 1 else .3); mid = np.mean(np.concatenate([np.array(F[i]['p'])@n for i in ids])); laid = []
+        for i in ids:
+            p = np.array(F[i]['p']); o = (p@n-mid)[0]*np.sign(n[k])*s
+            if o < -1e-6: continue      # the copy that faces inwards
+            for q in cut(p, b if k == 1 else a, .16):
+                for r in cut(q, a if k == 1 else b, .4):
+                    for v in r:
+                        for t in (0, .1, .2, .3, .45, .6):      # a corner past the edge of the skin stays level with the edge
+                            z, _ = h.hit(k, v[a]+(c[a]-v[a])*t, v[b]+(c[b]-v[b])*t); z = z[(abs(z-v[k]) < .45) & (s*z < roof)]      # not the engine beside the body
+                            if len(z): break
+                        if not len(z): break
+                        v[k] = s*max(s*z)+s*(.03+o)
+                    else: laid.append((F[i], r)); continue
+                    laid = None; break
+                if laid is None: break
+            if laid is None: break
+        if laid: gone |= set(ids); new += [dict(f, p=[[round(float(x), 3) for x in v] for v in r]) for f, r in laid]
+    return [f for i, f in enumerate(F) if i not in gone]+new
 
 # ---- the squadrons
 T, V6, V7, P, B, N, A = 'taiwan', 'vietnam66', 'vietnam72', 'pacific43', 'britain40', 'normandy44', 'arctic75'
@@ -295,8 +344,8 @@ add('j11', 'russia', 'Russian Knights, Kubinka', (), stripes and bands((.7, .97,
 add('j11', 'russia', '159th Regiment, Besovets', (), [('badge', MARKS['russia'], .5, .55, .5)])
 add('j11', 'ukraine', '831st Brigade, Myrhorod', (), [('badge', MARKS['ukraine'], .5, .55, .4)], dict(flank='low36', flankdn='low36'))
 add('su33', 'russia', '279th Regiment, Admiral Kuznetsov', (), [('badge', MARKS['russia'], .5, .66, .4), ('badge', pic(BIRD, 'pwhite'), .5, .3, .4)])
-add('jf17', 'pakistan', '26 Squadron Black Spiders, Peshawar', (), [('band', .7, .97, 'pblack'), ('flag', 'pakistan', .5, .46, .2)], body_at=(-2.2, .1, .3))
-add('jf17', 'pakistan', '16 Squadron Black Panthers, Kamra', (), [('badge', pic(CAT, 'pblack'), .5, .7, .3), ('flag', 'pakistan', .5, .4, .2)], body_at=(-2.2, .1, .3))
+add('jf17', 'pakistan', '26 Squadron Black Spiders, Peshawar', (), [('band', .7, .97, 'pblack'), ('flag', 'pakistan', .5, .46, .2)], body_at=(-3.5, .22, .28))
+add('jf17', 'pakistan', '16 Squadron Black Panthers, Kamra', (), [('badge', pic(CAT, 'pblack'), .5, .7, .3), ('flag', 'pakistan', .5, .4, .2)], body_at=(-3.5, .22, .28))
 add('mig19', 'pakistan', '23 Squadron Talons', (), [('flag', 'pakistan', .5, .66, .22)], body_at=(-2.6, .1, .32))
 add('mig17', 'ussr', 'Soviet Air Force', (), [('badge', MARKS['ussr'], .5, .55, .36)], dict(nvgreen='silver', nvdark='silver'))
 # the Pacific
@@ -388,7 +437,7 @@ team('eurofighter', 'britainlow', [('1 Squadron, Lossiemouth', bands((.84, .97, 
 RA = (-2.6, .15, .3), (-2.9, 2.6, .5)
 team('rafale', 'francelow', [('Escadron 1/7 Provence, Saint-Dizier', [text('7-HB', .5, .4, .18, 'mark'), ('badge', pic(BOLT, 'pred'), .5, .74, .26)], M3), ('Escadron 2/30 Normandie-Niemen', [text('30-IA', .5, .4, .16, 'mark'), ('badge', pic(CAT, 'pgold'), .5, .74, .26)], M3)], (), *RA); team('rafale', 'greece', [('332 Falcon Squadron, Tanagra', [('flag', 'greece', .5, .76, .18), text('401', .5, .44, .2, 'pblack')])], (), *RA)
 TO = (-3., .2, .34), (-1.4, 1.5, .3)
-team('tornado', 'britainlow', [('31 Squadron Goldstars, Marham', [('badge', star(1, 'pgold'), .5, .74, .24), text('ZA453', .5, .4, .12, 'mark')]), ('617 Squadron Dambusters', [('band', .7, .97, 'pblack'), ('badge', pic(BOLT, 'pred'), .5, .83, .2)]), ('IX Squadron Bats', [('badge', pic(BIRD, 'pgreen'), .5, .74, .3)])], (), *TO); team('tornado', 'germany', [('TLG 51 Immelmann, Schleswig', [text('46+36', .5, .44, .14, 'pblack'), ('badge', pic(BIRD, 'pblack'), .5, .74, .26)], M3), ('Marineflieger 2, Eggebek', [('flag', 'germany', .5, .74, .2)], ())], (), *TO); team('tornado', 'italy', [('6 Stormo Diavoli Rossi, Ghedi', [text('6-31', .5, .5, .2, 'pblack')])], (), *TO); team('tornado', 'britain', [('Gulf War, 1991', [text('ZA465', .5, .5, .16, 'pblack')])], (), *TO, dict(tonka='sand'))
+team('tornado', 'britainlow', [('31 Squadron Goldstars, Marham', [('badge', star(1, 'pgold'), .5, .74, .24), text('ZA453', .5, .4, .12, 'mark')]), ('617 Squadron Dambusters', [('band', .7, .97, 'pblack'), ('badge', pic(BOLT, 'pred'), .5, .83, .2)]), ('IX Squadron Bats', [('badge', pic(BIRD, 'pgreen'), .5, .74, .3)])], (), *TO); team('tornado', 'germany', [('TLG 51 Immelmann, Schleswig', [text('46+36', .5, .44, .14, 'pblack'), ('badge', pic(BIRD, 'pblack'), .5, .74, .26)], M3), ('Marineflieger 2, Eggebek', [('flag', 'germany', .5, .74, .2)], ())], (), *TO); team('tornado', 'italy', [('6 Stormo Diavoli Rossi, Ghedi', [text('6-31', .5, .5, .2, 'pblack')])], (), *TO); team('tornado', 'britain', [('15 Squadron, Muharraq', [text('ZA465', .5, .5, .16, 'pblack')]), ('617 Squadron, Tabuk', [text('ZD744', .5, .5, .16, 'pblack'), ('badge', pic(BOLT, 'pred'), .5, .8, .2)]), ('31 Squadron, Dhahran', [text('ZA492', .5, .5, .16, 'pblack')])], 'gulf91', *TO, dict(tonka='jafsand')); team('tornado', 'italy', [('6 Stormo, Al Dhafra', [text('6-12', .5, .5, .2, 'pblack')])], 'gulf91', *TO, dict(tonka='jafsand')); team('tornado', 'saudi', [('7 Squadron, Dhahran', [('flag', 'saudi', .5, .76, .18)])], 'gulf91', *TO, dict(tonka='sand'))
 for b, units in dict(su35=[('159th Guards Regiment, Besovets', 'RF-95', M3), ('23rd Regiment, Dzyomgi', '07', ())], su57=[('23rd Regiment, Dzyomgi', '51', M3), ('929th Test Centre, Akhtubinsk', '511', M3)], su34=[('47th Regiment, Baltimor', '21', M3), ('277th Regiment, Khurba', '08', M3)], su30=[('279th Regiment, Severomorsk', '61', M3), ('14th Guards Regiment, Khalino', '35', M3)]).items():
     for u, n, w in units: add(b, None, u, w, [text(n, .5, .36, .24 if len(n) < 4 else .16, 'pblack')])
 add('su35', 'china', '6th Brigade, Suixi', T3, [text('61270', .5, .36, .16, 'pblack')]); add('mig31', 'russia', '98th Guards Regiment, Monchegorsk', M3, [('badge', MARKS['russia'], .5, .55, .46)]); add('su33', 'russia', '100th Regiment, Severomorsk', M3, [('badge', MARKS['russia'], .5, .66, .4)]); add('f18', 'finlandlow', 'Fighter Squadron 31, Rissala', M3, [text('HN-448', .5, .5, .14, 'mark')])
@@ -426,7 +475,27 @@ team('fa50', 'korea', [('103 Squadron, Wonju', [text('13-006', .5, .5, .15, 'pbl
 team('su25', 'nkorea', [('55th Assault Regiment, Sunchon', [], K3), ('55th Assault Regiment, second flight', [('band', .9, .97, 'pred')], K3)]); SCHEMES[-2].update(letters('41', '', 'pred', .9)); SCHEMES[-1].update(letters('58', '', 'pred', .9)); add('su25', 'russia', '18th Assault Regiment, Chernigovka', (), [('badge', MARKS['russia'], .5, .5, .4)]); add('su25', 'ukraine', '299th Brigade, Mykolaiv', (), [('badge', [bar(-.7, -.7, .7, 0, 'pgold'), bar(-.7, 0, .7, .7, 'pblue')], .5, .5, .36)])
 for b, n in (('mig29', '415'), ('mig23', '125'), ('bis21', '46'), ('f13', '512')): add(b, 'nkorea', {'mig29': '57th Regiment, Sunchon', 'mig23': '60th Regiment, Pukchang', 'bis21': '56th Regiment, Hwangju', 'f13': '86th Regiment, Uiju'}[b], K3, [], **letters(n, '', 'pred', .8))
 
-REDS = {'j11', 'f21', 'mig29', 'jf17', 'su33', 'mig19', 'mig23', 'mig31', 'mig21pf', 'mig21mf', 'mig19s', 'mig17', 'f13', 'mig25', 'su15', 'su24', 'su17', 'bis21', 'j20', 'j35ch', 'j16', 'j10', 'j15t', 'su35', 'su57', 'su34', 'su30', 'mig15', 'yak9', 'la11', 'il10', 'su25'}
+# the Gulf War of 1991
+W = 'gulf91'
+team('a10', None, [('74th TFS Flying Tigers, England AFB', usaf('EL', 'pblue')), ('76th TFS Vanguards, England AFB', usaf('EL', 'pred')), ('354th TFW, 353rd TFS Black Panthers', usaf('MB', 'pred')), ('511th TFS Vultures, Alconbury', usaf('AR', 'pblack')), ('706th TFS Cajuns, New Orleans', usaf('NO', 'pgreen')), ('23rd TASS, the OA-10 of the spotters', usaf('NF', None))], W)
+team('a10', None, [('355th TFS Falcons, grey of today', usaf('AK', 'pgreen', 'pblack'))], (), swap=dict(hoggreen='low36', hogdark='low35', hoggrey='low36'))
+team('f4g', None, [('81st TFS Panthers, Spangdahlem', usaf('SP', 'pgold')), ('561st TFS Black Knights, George', usaf('WW', 'pblack')), ('480th TFS Warhawks, Spangdahlem', usaf('SP', 'pred'))], W)
+team('f111f', None, [('492nd TFS Madhatters, Lakenheath', usaf('LN', 'pblue', 'pblack')), ('493rd TFS Roosters, Lakenheath', usaf('LN', 'pgold', 'pblack')), ('494th TFS Panthers, Lakenheath', usaf('LN', 'pred', 'pblack')), ('495th TFS Aardvarks, Lakenheath', usaf('LN', 'pgreen', 'pblack'))], W)
+team('av8b91', None, [('VMA-311 Tomcats', navy('WL', .4, c=.45)+cap(.9, 'pblack')), ('VMA-542 Flying Tigers', navy('CR', .4, c=.45)+cap(.9, 'pgold')), ('VMA-231 Ace of Spades', navy('CG', .4, c=.45)+[('badge', pic(SPADE, 'pblack'), .5, .8, .22)]), ('VMA-331 Bumblebees, USS Nassau', navy('VL', .4, c=.45)+cap(.9, 'pblue'))], W)
+team('f18', None, [('VFA-82 Marauders, USS America', bands((.8, .97, 'pblue'))+navy('AB', c=.36)), ('VFA-86 Sidewinders, USS America', bands((.8, .97, 'pgold'), (.72, .79, 'pblack'))+navy('AB', c=.36)), ('VFA-81 Sunliners, USS Saratoga', bands((.76, .97, 'porange'))+navy('AA', c=.36)+[('badge', [disc(.9, 'pgold')], .5, .86, .2)]), ('VMFA-212 Lancers', bands((.8, .97, 'pnavy'))+navy('WD', c=.36))], W)
+team('f18a', None, [('VFA-15 Valions, USS Theodore Roosevelt', bands((.8, .97, 'pgold'))+navy('AJ', c=.36)), ('VFA-87 Golden Warriors, USS Theodore Roosevelt', bands((.8, .97, 'pblack'), (.72, .79, 'pgold'))+navy('AJ', c=.36)), ('VMFA-314 Black Knights', bands((.7, .97, 'pblack'))+navy('VW', c=.36)), ('VMFA-333 Shamrocks', bands((.8, .97, 'pgreen'))+navy('DN', c=.36)), ('VMFA-451 Warlords', bands((.8, .97, 'pblue'))+navy('VM', c=.36))], W)
+team('f18a', 'canada', [('439 Squadron, Doha', [('flag', 'canada', .5, .8, .17)])], W)
+team('f14a', None, [('VF-41 Black Aces, USS Theodore Roosevelt', bands((.76, .97, 'pred'))+[('badge', pic(SPADE, 'pblack'), .5, .86, .2)]+navy('AJ', .34)), ('VF-84 Jolly Rogers, USS Theodore Roosevelt', bands((.5, .97, 'pblack'))+[('badge', pic(SKULL, 'pwhite'), .5, .74, .3)]+navy('AJ', .24, z=.28)), ('VF-102 Diamondbacks, USS America', bands((.78, .97, 'pred'))+navy('AB', .34)), ('VF-33 Starfighters, USS America', bands((.78, .97, 'pnavy'))+[('badge', star(1, 'pgold'), .5, .87, .2)]+navy('AB', .34))], W, swap=dict(gull='cat', snowy='lower', black='cat'))
+team('a6', None, [('VA-36 Roadrunners, USS Theodore Roosevelt', bands((.8, .97, 'pnavy'))+navy('AJ')), ('VA-65 Tigers, USS Theodore Roosevelt', bands((.78, .97, 'porange'))+navy('AJ')), ('VA-85 Black Falcons, USS America', bands((.78, .97, 'pblack'))+[('badge', pic(BIRD, 'pwhite'), .5, .87, .2)]+navy('AB'))], W)
+team('a7', None, [('VA-46 Clansmen, USS John F. Kennedy', bands((.78, .97, 'pblue'))+navy('AC', .34, 'pblack')), ('VA-72 Blue Hawks, USS John F. Kennedy', bands((.78, .97, 'pnavy'))+[('badge', pic(BIRD, 'pwhite'), .5, .87, .2)]+navy('AC', .34, 'pblack'))], W, swap=dict(dove='low35', snowy='low36'))
+team('f15', None, [('58th TFS Gorillas, Tabuk', usaf('EG', 'pblue')), ('71st TFS Ironmen, Dhahran', usaf('FF', 'pred')), ('27th TFS Fighting Eagles, Dhahran', usaf('FF', 'pgold')), ('53rd TFS Tigers, Al Kharj', usaf('BT', 'porange'))], W); team('f15', 'saudi', [('13 Squadron, Dhahran', [('flag', 'saudi', .5, .72, .2)])], W)
+team('f15e', None, [('335th TFS Chiefs, Al Kharj', usaf('SJ', 'pgreen')), ('336th TFS Rocketeers, Al Kharj', usaf('SJ', 'pgold'))], W)
+team('f16', None, [('17th TFS Hooters, Al Dhafra', usaf('SW', 'pwhite')), ('33rd TFS Falcons, Al Dhafra', usaf('SW', 'pblue')), ('4th TFS Fuujins, Al Minhad', usaf('HL', 'pgold')), ('421st TFS Black Widows, Al Minhad', usaf('HL', 'pred')), ('10th TFS, Hahn', usaf('HR', 'pblue'))], W)
+IQ = lambda n, z=.5: [('flag', 'iraq', .5, .74, .2), text(n, .5, .36, .16, 'pblack')]
+for body, at, sw, units in (('miragef1', (-3.4, .15, .3), {}, (('79 Squadron, Qayyarah', '4004'), ('91 Squadron, Qayyarah', '4622'), ('89 Squadron, Tallil', '4570'))), ('mig29', (-1, .1, .3), {}, (('6 Squadron, Al Taqaddum', '29040'), ('39 Squadron, Al Taqaddum', '29062'))), ('mig23', None, dict(seatan='iraqsand', seagreen='iraqbrown', flankdn='iraqsky'), (('63 Squadron, MiG-23', '23162'), ('73 Squadron, MiG-23', '23271'))), ('bis21', (-2.5, .5, .28), dict(silver='iraqsand', belly='iraqsky'), (('9 Squadron, MiG-21', '21178'), ('47 Squadron, MiG-21', '21302'))), ('mig25', None, {}, (('96 Squadron, Al Asad', '25211'), ('97 Squadron, Qadessiya', '25105'))), ('su17', None, dict(seatan='iraqsand', seagreen='iraqbrown', seadark='seagreen', flankdn='iraqsky'), (('44 Squadron, Su-22', '22540'), ('69 Squadron, Su-22', '22571'))), ('su24', None, {}, (('8 Squadron, Su-24', '24246'),)), ('su25', None, dict(frogsky='iraqsky', frogsand='iraqsand', frogleaf='iraqbrown'), (('109 Squadron, Su-25', '25590'), ('114 Squadron, Su-25', '25616')))): team(body, 'iraq', [(u, IQ(n)) for u, n in units], W, at, (-2.4, 2.7, .42) if body == 'miragef1' else None, sw)
+team('mig29', 'iraq', [('6 Squadron, desert paint', IQ('29038'))], W, (-1, .1, .3), swap=dict(fulcrum='iraqsand', fulcrumdn='iraqsky'))
+team('miragef1', 'france', [('EC 1/30 Alsace, Reims', [('flag', 'france', .5, .74, .18)])], (), (-3.4, .15, .3), (-2.4, 2.7, .42), dict(iraqsand='low35', iraqbrown='extra', iraqsky='low36')); team('miragef1', 'spain', [('Ala 14, Albacete', [('flag', 'spain', .5, .74, .18)])], (), (-3.4, .15, .3), (-2.4, 2.7, .42), dict(iraqsand='sand', iraqbrown='rafgreen')); team('miragef1', 'kuwait', [('18 Squadron, Free Kuwait Air Force', [('flag', 'kuwait', .5, .74, .18)])], (), (-3.4, .15, .3), (-2.4, 2.7, .42))
+REDS = {'miragef1', 'j11', 'f21', 'mig29', 'jf17', 'su33', 'mig19', 'mig23', 'mig31', 'mig21pf', 'mig21mf', 'mig19s', 'mig17', 'f13', 'mig25', 'su15', 'su24', 'su17', 'bis21', 'j20', 'j35ch', 'j16', 'j10', 'j15t', 'su35', 'su57', 'su34', 'su30', 'mig15', 'yak9', 'la11', 'il10', 'su25'}
 US_WAY = {'usa', 'usa44', 'usalow', None}
 def coat(models, q, hulls):
     """What changes on the parts of an aircraft: {part: (faces to leave out, new faces)}."""
@@ -465,7 +534,7 @@ def coat(models, q, hulls):
                 for sg in (1, -1):
                     for t, w in ((a, 1), (b, -1)):       # the first letters stand towards the nose on the left side, and towards the tail on the right
                         if not t: continue
-                        p, wide = words(t, mat); w *= 1 if sg < 0 else -1 if b else 1; off = (r*(2.05 if q['body'] in ('f4u', 'f6f', 'f4f', 'sbd', 'sb2c', 'tbf', 'p38', 'p51d', 'p47d', 'p38j', 'f51', 'f4u4', 'f82', 'ad4', 'seafury', 'yak9', 'la11', 'il10') else 1.1)+.12+wide*size)*w; x = dict(me262=3.4, me163=1.55).get(q['body'], c[0]+off); tall = [z for z in np.arange(c[2]-1, c[2]+1, .06) if h.side(sg, x, z) is not None and abs(h.side(sg, x, z)) > .12]; C.flat(p, (x, 0, (tall[0]+tall[-1])/2 if tall else c[2]), 1, sg, min(size, (tall[-1]-tall[0])*.36) if tall else size)
+                        p, wide = words(t, mat); w *= 1 if sg < 0 else -1 if b else 1; off = (r*(2.75 if q['body'] == 'b17' else 2.05 if q['body'] in ('f4u', 'f6f', 'f4f', 'sbd', 'sb2c', 'tbf', 'p38', 'p51d', 'p47d', 'p38j', 'f51', 'f4u4', 'f82', 'ad4', 'seafury', 'yak9', 'la11', 'il10', 'b24') else 1.1)+.12+wide*size)*w; x = dict(me262=3.4, me163=1.55, he162=2.3).get(q['body'], c[0]+off); tall = [z for z in np.arange(c[2]-1, c[2]+1, .06) if h.side(sg, x, z) is not None and abs(h.side(sg, x, z)) > .12]; C.flat(p, (x, 0, (tall[0]+tall[-1])/2 if tall else c[2]), 1, sg, min(size, (tall[-1]-tall[0])*.36) if tall else size)
             if q.get('cowl'): nose = max(p[0] for f in F for p in f['p']); [C.flat(q['cowl'], (nose-1.15, 0, .05), 1, sg, .34) for sg in (1, -1)]
             if q.get('nose'): p, w = words(q['nose'], 'mark'); [C.flat(p, (4.4, 0, .1), 1, sg, .13) for sg in (1, -1)]
             for it in q['fin'] if tail and tail[4] > 3 else ():
@@ -476,14 +545,17 @@ def coat(models, q, hulls):
                 elif k == 'badge': C.badge(*v)
                 elif k == 'flag': C.badge(CROSSY[v[0]], *v[1:])
                 elif k == 'text':
-                    s, c, z, size, mat = v; p, w = words(s, mat); chord = (np.polyval(tail[1], tail[2]+(tail[3]-tail[2])*z)-np.polyval(tail[0], tail[2]+(tail[3]-tail[2])*z)); size = min(size, chord*.44/w); C.k += 1
-                    x = np.polyval(tail[0], tail[2]+(tail[3]-tail[2])*z)+chord*(1-c); [C.flat(p, (x, 0, tail[2]+(tail[3]-tail[2])*z), 1, sg, size) for sg in (1, -1)]
+                    s, c, z, size, mat = v; p, w = words(s, mat); chord = (np.polyval(tail[1], tail[2]+(tail[3]-tail[2])*z)-np.polyval(tail[0], tail[2]+(tail[3]-tail[2])*z)); size = min(size, chord*.44/w, chord*.94/(2*w+abs(tail[0][0])+abs(tail[1][0]))); C.k += 1
+                    back = np.polyval(tail[0], tail[2]+(tail[3]-tail[2])*z); x = np.clip(back+chord*(1-c), back+(w+max(0, -tail[0][0]))*size, back+chord-(w+max(0, -tail[1][0]))*size);       # the corners of the letters stay on a swept fin
+                    [C.flat(p, (x, 0, tail[2]+(tail[3]-tail[2])*z), 1, sg, size) for sg in (1, -1)]
         out[part] = (sorted(gone), C.out)
     return out
-def scheme(k):
-    q = SCHEMES[k]; parts = coat(BARE, q, HULLS); return dict(body=q['body'], nat=q['nat'] or '', unit=q['unit'].replace('\u2019', "'"), wars=q['wars'], swap=q['swap'], parts={k: dict(gone=g, new=[dict(m=m, p=[[round(float(v), 3) for v in p] for p in pts]) for m, pts, _ in n]) for k, (g, n) in parts.items()})
+def scheme(k, keep):
+    q = SCHEMES[k]; old = keep.get((q['body'], q['unit'].replace('\u2019', "'")))
+    if old: return old
+    parts = coat(BARE, q, HULLS); return dict(body=q['body'], nat=q['nat'] or '', unit=q['unit'].replace('\u2019', "'"), wars=q['wars'], swap=q['swap'], parts={k: dict(gone=g, new=[dict(m=m, p=[[round(float(v), 3) for v in p] for p in pts]) for m, pts, _ in n]) for k, (g, n) in parts.items()})
 BARE, HULLS = {}, {}
-def sheet(models):
-    """Every scheme, ready for the game."""
+def sheet(models, keep={}):
+    """Every scheme, ready for the game. Those in `keep`, by body and unit, are taken as they are."""
     BARE.update(models)
-    with Pool(3) as p: return p.map(scheme, range(len(SCHEMES)), 6)
+    with Pool(3) as p: return p.map(partial(scheme, keep=keep), range(len(SCHEMES)), 6)

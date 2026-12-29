@@ -6,10 +6,10 @@ A combat flight simulator in pixels, for Windows, Linux and Android tablets. Sta
 
 **[Download the game](https://pixcs.joelvwebb.com/download.html)** | **[Website and video](https://pixcs.joelvwebb.com)** | **[Flight manual](https://pixcs.joelvwebb.com/manual.html)** | **[Changes](https://pixcs.joelvwebb.com/changes.html)**
 
-This is version 2.1.0. PixCS is free, plays offline, and is written in Rust.
+This is version 2.2.0. PixCS is free, plays offline, and is written in Rust.
 
-- **132 aircraft**, from the Spitfire and the Bf 109 to the F-35 and the J-20, each with its own cockpit and its own way of flying
-- **12 campaigns** in real time: Battle of Britain 1940, Solomons 1943, Normandy 1944, Germany 1945, Korea 1951, Vietnam 1966 and 1972, Arctic 1975, Taiwan 1998, and Taiwan, the Arctic and Korea in 2030, from either side
+- **139 aircraft**, from the Spitfire and the Bf 109 to the F-35 and the J-20, each with its own cockpit and its own way of flying
+- **13 campaigns** in real time: Battle of Britain 1940, Solomons 1943, Normandy 1944, Germany 1945, Korea 1951, Vietnam 1966 and 1972, Arctic 1975, Gulf War 1991, Taiwan 1998, and Taiwan, the Arctic and Korea in 2030, from either side
 - **Your own pilot and paint**, for every air force and time, with the markings of real squadrons
 - **Full-size maps** with airfields, carrier groups that sail, weather, and day and night
 - **A new look, still in pixels**: deep clouds that throw shadows, sun and shade on everything that flies, floats or drives, vapour trails and wakes, and aircraft with plates, rivets, hatches and worn paint. One switch goes back to the classic look
@@ -127,6 +127,16 @@ There is no moving map either. You have a compass, a clock and a paper chart. Ev
 </tr></table>
 
 **Arctic 1975.** The Cold War turns hot in the north of Norway, over a map from Bodo to the White Sea. Fly for the US, Norway, Canada or Denmark, or for the Soviet Union. Sweden and Finland are neutral and guard their borders.
+
+**Gulf War 1991.** The first night over Baghdad, Scud launchers that hide in the western desert, the Republican Guard on the road to Kuwait, and oil wells that burn under black smoke. Fly one of fourteen aircraft for the coalition, from the Hornet to the A-10 and the F-117. Or fly the Mirage F1 and the MiGs of Iraq against far too many.
+
+<table><tr>
+<td width="50%"><img src="website/shots/gulf-night.png" alt="In the Nighthawk over Baghdad"><br><sub>In the Nighthawk over Baghdad</sub></td>
+<td width="50%"><img src="website/shots/gulf-scud.png" alt="A Scud leaves its launcher at dusk"><br><sub>A Scud leaves its launcher at dusk</sub></td>
+</tr><tr>
+<td width="50%"><img src="website/shots/gulf-wells.png" alt="The burning oil wells of Kuwait"><br><sub>The burning oil wells of Kuwait</sub></td>
+<td width="50%"><img src="website/shots/gulf-a10.png" alt="An A-10 finds trucks on the road"><br><sub>An A-10 finds trucks on the road</sub></td>
+</tr></table>
 
 **Korea 1951.** The Chinese army attacks towards Seoul. Sabres and MiG-15s meet over the Yalu, where the MiGs have fields nobody may bomb, while Mustangs, Corsairs and the first jets hunt trains and trucks behind the front. Guns only.
 
@@ -319,6 +329,20 @@ The Cold War turns hot in the north of Norway. The Phantom, the Corsair, the Int
 | <img src="website/shots/jet-su17.png" width="150" alt="Su-17M"> | **Su-17M** | the Soviet Union | The Fitter: a tough bomber for the front, with two 30 mm cannons, rockets and guided missiles. Only the outer wings swing. It has no radar. | Guided missiles, bombs, rockets, two cannons |
 | <img src="website/shots/jet-mig21bis.png" width="150" alt="MiG-21bis"> | **MiG-21bis** | the Soviet Union | The last and best MiG-21: a stronger engine, a better radar, and radar missiles as well as heat missiles. Still short on fuel. | K-13, R-3R, bombs, rockets, cannon |
 
+### Gulf War 1991
+
+The Hornet, Tomcat, Intruder, Corsair, Eagle, Strike Eagle and Falcon fly here in the paint and with the weapons of 1991, and for Iraq the MiG-29, MiG-25, MiG-23, MiG-21, Su-17, Su-24 and Su-25. These seven are new.
+
+| | Aircraft | Flies for | What it is like | Weapons |
+|---|---|---|---|---|
+| <img src="website/shots/jet-a10.png" width="150" alt="A-10A Thunderbolt II"> | **A-10A Thunderbolt II** | US Air Force | The Warthog: an armoured cannon with wings. Slow, patient and very hard to bring down. A television screen shows what its Mavericks see. | 30 mm cannon, Maverick, bombs, cluster bombs, rockets, AIM-9M |
+| <img src="website/shots/jet-f117.png" width="150" alt="F-117A Nighthawk"> | **F-117A Nighthawk** | US Air Force | Radar hardly sees it, so it goes alone, over the middle of Baghdad, and only in the dark. | Two 2,000 lb laser bombs. No gun |
+| <img src="website/shots/jet-f111f.png" width="150" alt="F-111F"> | **F-111F** | US Air Force | The strongest Aardvark, with an infrared camera under its belly. At night it picks tanks out of the sand, one bomb for each. | Laser bombs, bombs, cluster bombs, AIM-9 |
+| <img src="website/shots/jet-f4g.png" width="150" alt="F-4G Wild Weasel"> | **F-4G Wild Weasel** | US Air Force | A Phantom without a gun and with ears for every radar. It goes in first and keeps the missiles quiet. | HARM, Maverick, AIM-7, AIM-9 |
+| <img src="website/shots/jet-av8b91.png" width="150" alt="AV-8B Harrier II"> | **AV-8B Harrier II** | US Marines | The first Harrier of the Marines, with a television eye in the nose. It flies from short strips close to the front. | 25 mm cannon, bombs, cluster bombs, Maverick, rockets, AIM-9M |
+| <img src="website/shots/jet-tornado1.png" width="150" alt="Tornado GR.1"> | **Tornado GR.1** | Britain | In the pink paint of the desert. Two hundred feet over the runway in the dark, or laser bombs from higher up. | JP233, bombs, laser bombs, ALARM, AIM-9L, two cannons |
+| <img src="website/shots/jet-miragef1.png" width="150" alt="Mirage F1EQ"> | **Mirage F1EQ** | Iraq | Iraq's best: quick, easy to land, with radar missiles for the bombers and an Exocet for the ships. | Super 530, Magic, Exocet, AS-30L, bombs, rockets, two cannons |
+
 ### Korea 1951
 
 Guns only. The first jets meet over the Yalu, and the last fighters with propellers work in the valleys.
@@ -460,6 +484,7 @@ For your first flight, choose Single missions, then First flight. The game tells
 | M | Kneeboard map |
 | / | Radio: tower, deck, tanker and crew |
 | F2 | Outside view |
+| F8 | Missile view: go along with your last missile or bomb |
 | P | Pause and large map |
 | F1 | Flight manual, with all the other keys |
 
@@ -499,7 +524,7 @@ The game is written with [macroquad](https://macroquad.rs). `src/sim.rs` holds t
 
 ## What comes next
 
-The Gulf War comes next. Nothing here has a date.
+The Eastern Front comes next. Nothing here has a date.
 
 ## Report a problem
 

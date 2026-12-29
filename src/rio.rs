@@ -1,4 +1,4 @@
-//! The second voice in the cockpit: the radar officer of the F-14, the back-seaters of the F-4, F-101 and MiG-31, the men on the right in the F-111 and Su-24, and the bombardier-navigator of the A-6.
+//! The second voice in the cockpit: the radar officer of the F-14, the back-seaters of the F-4, F-101, Tornado and MiG-31, the men on the right in the F-111 and Su-24, and the bombardier-navigator of the A-6.
 //! They answer the questions of the radio menu, speak up when something happens, and can work the decoys.
 use crate::{ramp::Call, sim::{store, Arm, Ctl, Fight, Kind, Mode, FT, KT, NM}};
 use macroquad::math::{Vec3, Vec3Swizzles};
@@ -9,7 +9,7 @@ pub struct Rio { pub open: bool, pub decoys: bool, pub hush: bool, next: f32, lo
 /// Feet above the ground, and what the gunner calls out in a dive.
 const DIVE: [(u32, &str); 7] = [(8000, "eight thousand."), (6000, "six thousand."), (5000, "five."), (4000, "four."), (3000, "three. Stand by!"), (2000, "two thousand. Drop!"), (1300, "pull out! Pull out!")];
 /// Who talks, if anyone does.
-pub fn mate(make: usize) -> Option<&'static str> { match make { 72 | 79 | 84 | 85 | 92 => return Some("WSO"), 88 | 91 => return Some("Navigator"), 56 => return Some("WSO"), 58 | 64 => return Some("Navigator"), _ => {} } match crate::sim::base(make) { 5 => Some("RIO"), 10 | 15 => Some("WSO"), 13 => Some("BN"), 30..=32 | 35 | 36 | 39 | 41..=43 | 53 | 117..=122 => Some("Gunner"), _ => None } }
+pub fn mate(make: usize) -> Option<&'static str> { match make { 72 | 79 | 84 | 85 | 92 => return Some("WSO"), 88 | 91 => return Some("Navigator"), 56 | 137 => return Some("WSO"), 58 | 64 | 138 => return Some("Navigator"), 136 => return Some("EWO"), _ => {} } match crate::sim::base(make) { 5 => Some("RIO"), 10 | 15 => Some("WSO"), 13 => Some("BN"), 30..=32 | 35 | 36 | 39 | 41..=43 | 53 | 117..=122 => Some("Gunner"), _ => None } }
 
 impl Fight {
     /// Degrees right of the nose, seen on the map.
