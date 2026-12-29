@@ -2,7 +2,7 @@
 //! The server owns the war, the computer pilots, everything on the ground and every missile and bomb. Each game flies its own aircraft.
 use crate::sim::places;
 use crate::{land::{here, WORLDS}, sock, sim::{Arm, Deed, Fight, Jet, Kind, Load, Missile, Bomb, News, Order, Snd, Target, AIR, CREW}, war::{Task, War}, wing::Job, merge::{self, Bout}, sim::{Mode, Role}};
-use macroquad::math::{vec3, Vec3};
+use macroquad::math::{vec3, Vec2, Vec3};
 use serde::{Deserialize, Serialize};
 use std::{io::ErrorKind, net::{Ipv4Addr, SocketAddr, TcpStream, UdpSocket}, ops::Range, sync::mpsc, time::{Duration, Instant}};
 
@@ -27,7 +27,7 @@ pub enum Up { Here, /// Take a place in a match of Into the Merge, or change the
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Pilot { pub name: String, pub place: Option<Place>, pub row: usize }
 #[derive(Clone, Debug, Serialize, Deserialize)]
-pub struct Work { pub task: Task, pub jets: Range<usize>, pub targets: Range<usize>, pub leaked: u32, pub closed: bool }
+pub struct Work { pub task: Task, pub jets: Range<usize>, pub targets: Range<usize>, pub leaked: u32, #[serde(default)] pub was: f32, pub closed: bool }
 /// From the server to a pilot. `No` closes the line and says why, `Out` only ends the flight.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub enum Down { No(String), Out(String), Air { t: f32, #[serde(default)] sea: f64, n: usize, jets: Vec<Row>, missiles: Vec<Flying>, bombs: Vec<Flying>, booms: Vec<[f32; 3]> }, Ground(Vec<Mark>), War { server: String, scenario: String, war: War, crew: Vec<Pilot>, work: Vec<Work>, /// The matches, if the server plays Into the Merge.
@@ -144,11 +144,11 @@ impl Client {
         if self.land.len() < f.targets.len() { f.targets.clear(); f.orders.clear(); f.mark = None } for (k, m) in self.land.iter().enumerate() {
             if !m.1.iter().chain([&m.2, &m.4, &m.5, &m.7]).all(|v| v.is_finite()) { continue } if k >= f.targets.len() { let mut q = Target::new(f.land, m.1[0], m.1[1], m.0, m.3); q.gone = true; f.targets.push(q) }
             let q = &mut f.targets[k]; if m.2 <= 0. && q.hp > 0. { q.gone = true } (q.kind, q.pos, q.must, q.drive, q.heading) = (m.0, m.1.into(), m.3, m.4, m.5); q.hp = m.2; (q.eye, q.track, q.cool) = (m.6, if self.row > 0 && m.6 == self.row { m.7 } else { 0. }, m.8 as u8 as f32) }
-        if f.mark.is_some_and(|m| m >= f.targets.len()) { f.mark = None }
+        if f.mark.is_some_and(|m| m >= f.targets.len()) { f.mark = None } for (k, q) in f.targets.iter_mut().filter(|q| q.kind.flat()).enumerate() { if let Some(d) = f.decks.get_mut(k) { q.post = Some((k, Vec2::ZERO)); d.left = q.hp.max(0.) / crate::midway::TOUGH } }      // the server lists the carriers in the order of their decks
     }
     /// The task of this pilot comes first, as in a flight alone.
     fn fill_work(&self, f: &mut Fight) {
-        let fits = |w: &Work| w.jets.end <= f.jets.len() && w.targets.end <= f.targets.len(); let mut v: Vec<(usize, Order)> = self.work.iter().enumerate().filter(|(_, w)| fits(w)).map(|(i, w)| (i, Order { task: w.task.clone(), jets: w.jets.clone(), targets: w.targets.clone(), leaked: w.leaked, closed: w.closed, told: false, idle: 0. })).collect();
+        let fits = |w: &Work| w.jets.end <= f.jets.len() && w.targets.end <= f.targets.len(); let mut v: Vec<(usize, Order)> = self.work.iter().enumerate().filter(|(_, w)| fits(w)).map(|(i, w)| (i, Order { task: w.task.clone(), jets: w.jets.clone(), targets: w.targets.clone(), leaked: w.leaked, was: w.was, closed: w.closed, told: false, idle: 0. })).collect();
         if self.row > 0 { v.sort_by_key(|(i, o)| (*i != self.order, o.closed)); if v.first().is_some_and(|q| q.0 != self.order) { v.clear() } } f.orders = v.into_iter().map(|q| q.1).collect()
     }
     /// Report this aircraft fifteen times a second and what its pilot did at once.

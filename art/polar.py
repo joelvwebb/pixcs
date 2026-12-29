@@ -88,6 +88,16 @@ def f5(U='norgesilver', D='norgesilver'):
         m.box((4.4, k*.3-.03, .34), (5.4, k*.3+.03, .4), 'hole')
     v = Surf((-2.4, 0, .64), (-5.6, 0, .56), (-5.0, 0, 2.6), (-6.1, 0, 2.6), (0, 1, 0), (.16, .06)); v.skin(m, U, U); v.patch(m, .06, .6, .74, .756, 'seam', lift=.02); v.patch(m, .9, .99, .02, .98, 'dielec'); return m
 
+def f5e():
+    """The Tiger II, after photographs of the aircraft of Taiwan in museums: a broader body than the F-5A, a longer nose for the radar, large strakes before the wings, and rails instead of tanks at their tips."""
+    m = Model(); U, D = 'seatan', 'snowy'; ring = body(m, [(5.7, -.1, .36, .34, .36), (4.6, .0, .5, .52, .52), (2.7, .06, .58, .66, .62), (0, .06, .56, .6, .62), (-3, .08, .66, .56, .56), (-5.6, .1, .6, .44, .47)], 18, 2.4, U, D); nose(m, 7.65, ring, 5.7, 'low35', -.22); leg(m, (7.55, 0, -.22), (8.2, 0, -.22), .02); lines(m, ring, (5.66, 4.1, 1.8, -1.6, -4))
+    cockpit(m, [(4.95, .1, .47), (4.35, .33, .88), (3.65, .39, 1.06), (2.85, .39, 1.06), (2.05, .31, .94)], .42, [(2.25, .35, .96), (.6, .35, .88), (-1.6, .27, .79), (-3.6, .2, .7)], (4.25, 3.25, 2.15), U)
+    for k in (1, -1):
+        trunk(m, k, [(1.7, .74, -.02, .24, .37), (.7, .76, -.02, .3, .39), (-1.6, .71, .0, .31, .37), (-4, .48, .04, .3, .34)], U, D, .15, (.4,), 3); w = Surf((.95, k*.74, -.36), (-2.45, k*.74, -.36), (-.75, k*4.0, -.36), (-1.75, k*4.0, -.36), (0, 0, 1), (.18, .07)); w.skin(m, U, D); flaps(w, m, U, .5)
+        Surf((3.0, k*.62, -.28), (.3, k*.62, -.34), (.95, k*1.45, -.36), (.3, k*1.45, -.36), (0, 0, 1), (.05, .05)).skin(m, U, D); loft(m, [oval(x, k*4.05, -.36, r, r, r, 10, 2) for x, r in ((.5, .02), (.3, .06), (-2.0, .06), (-2.1, .02))], lambda i, n: U)
+        t = Surf((-3.9, k*.62, -.1), (-5.7, k*.62, -.1), (-5.4, k*2.15, -.22), (-6.2, k*2.15, -.22), (0, 0, 1), (.12, .04)); t.skin(m, U, D); nozzle(m, k*.32, .04, [(-5.6, .32), (-6.0, .32), (-6.5, .28)], 'bare'); m.box((4.5, k*.3-.03, .36), (5.4, k*.3+.03, .42), 'hole')
+    v = Surf((-2.4, 0, .64), (-5.6, 0, .56), (-5.0, 0, 2.6), (-6.1, 0, 2.6), (0, 1, 0), (.16, .06)); v.skin(m, U, U); v.patch(m, .06, .6, .74, .756, 'seam', lift=.02); v.patch(m, .9, .99, .02, .98, 'dielec'); return speckle(m, U, SEA, 1.5)
+
 def f111():
     """The Aardvark: a wide flat nose with two seats abreast, high swinging wings, quarter-round mouths tucked under them."""
     m = Model(); U, D = 'seatan', 'night'
@@ -142,5 +152,5 @@ def f13():
     return mig21(lambda m, p, u, v, r: star5(m, p, u, v, r), 'pf')
 def bis21(): return mig21(lambda m, p, u, v, r: star5(m, p, u, v, r), 'mf')
 
-MODELS = dict(draken=draken, viggen=viggen, mig25=mig25, su15=su15, voodoo=voodoo, f5=f5, gear35=lambda: legs(4.6, -.9, 1.6, .36, -.4, 'swedeblue', 1.4), gear37=lambda: legs(4.3, -1.6, 2.0, .36, -.4, 'swedeblue', 1.9, True), gear25=lambda: legs(5.6, -1.3, 1.95, .55, -.5, 'pvosilver', 1.5, True), gear15s=lambda: legs(5.0, -1.8, 2.0, .44, -.4, 'pvosilver', 1.9), gear101=lambda: legs(6.0, -1.3, 3.0, .4, -.3, 'voodoo', 2.8, True), gear5=lambda: legs(3.9, -.9, 1.6, .3, -.3, 'norgesilver', 1.5),
+MODELS = dict(draken=draken, viggen=viggen, mig25=mig25, su15=su15, voodoo=voodoo, f5=f5, f5e=f5e, gear35=lambda: legs(4.6, -.9, 1.6, .36, -.4, 'swedeblue', 1.4), gear37=lambda: legs(4.3, -1.6, 2.0, .36, -.4, 'swedeblue', 1.9, True), gear25=lambda: legs(5.6, -1.3, 1.95, .55, -.5, 'pvosilver', 1.5, True), gear15s=lambda: legs(5.0, -1.8, 2.0, .44, -.4, 'pvosilver', 1.9), gear101=lambda: legs(6.0, -1.3, 3.0, .4, -.3, 'voodoo', 2.8, True), gear5=lambda: legs(3.9, -.9, 1.6, .3, -.3, 'norgesilver', 1.5),
               f111=f111, f111r=lambda: f111wing(1), f111l=lambda: f111wing(-1), su24=su24, su24r=lambda: su24wing(1), su24l=lambda: su24wing(-1), su17=su17, su17r=lambda: su17wing(1), su17l=lambda: su17wing(-1), f4j=f4j, f14a=f14a, f14ar=lambda: f14awing(1), f14al=lambda: f14awing(-1), f13=f13, bis21=bis21, gear111=lambda: legs(6.8, -.6, 1.5, .6, -.5, 'night', 1.3, True), gear24=lambda: legs(6.0, -1.6, 1.7, .46, -.5, 'snowy', 1.5, True), gear17s=lambda: legs(5.2, -.9, 1.9, .42, -.3, 'flankdn', 1.8))

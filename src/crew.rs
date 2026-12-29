@@ -1,6 +1,6 @@
 //! The people, trucks and parked aircraft of the flight decks and airfields. Only for the eye: where everyone is follows from the time alone, so nothing has to be stored or sent to other players.
 //! Shirts tell the job, as on the real ships: yellow directs, green runs catapults and hooks, red arms, purple fuels, blue moves aircraft, brown looks after them, white keeps watch.
-use crate::{deck::Deck, land::Base, sim::{Fight, Jet, AIR}};
+use crate::{deck::{Deck, Style}, land::Base, sim::{Fight, Jet, AIR}};
 use macroquad::math::{vec2, Vec2, Vec3};
 
 /// Something to draw: the model, where, and which way it faces.
@@ -17,9 +17,9 @@ const RED: &[Job] = &[Walk('p', v(17., -66.), v(17., -96.)), Walk('b', v(16., -1
 const FIELD: &[Job] = &[Walk('n', v(142., -140.), v(142., -70.)), Walk('p', v(150., 60.), v(188., 84.)), Walk('r', v(146., 30.), v(146., 130.)), Walk('g', v(186., -120.), v(150., -40.)), Walk('w', v(230., 10.), v(160., 6.)), Walk('b', v(196., -240.), v(152., -236.)), Walk('y', v(110., -290.), v(110., -230.)), Walk('n', v(158., -318.), v(158., -270.)), Walk('g', v(228., 210.), v(170., 150.)), Push('r', v(196., -60.), v(150., -100.)), Push('r', v(190., 70.), v(148., 104.)), Push('b', v(200., 160.), v(150., 170.)),
     Drive("bowser", v(205., -200.), v(205., 170.)), Drive("tug", v(192., -320.), v(192., -20.)), Drive("lift", v(222., -84.), v(222., -20.)), Drive("tug", v(180., 200.), v(180., 30.)), Stand("bowser", v(214., 60.), v(214., 100.)), Stand("pallet", v(228., -30.), v(300., -30.)), Stand("pallet", v(228., -26.), v(300., -26.)), Stand("pallet", v(232., -28.), v(300., -28.)), Stand("cart", v(150., -124.), v(120., -124.)), Stand("cart", v(150., 118.), v(120., 118.)), Stand("n_stand", v(148., -120.), v(120., -110.)), Stand("r_stand", v(149., -127.), v(150., -124.)), Stand("g_stand", v(226., -33.), v(228., -30.)), Stand("w_stand", v(284., 12.), v(120., 0.))];
 /// Aircraft that never leave: where they stand on a deck, and what they are.
-pub fn parked(red: bool) -> Vec<(usize, Vec2)> {
+pub fn parked(d: &Deck) -> Vec<(usize, Vec2)> {
     use crate::{land::here, vietnam::*}; let k = if here().modern() { [70, 71, 72] } else if here().gulf() { [54, 13, 16] } else if here().cold() { [crate::arctic::F14A, 13, 16] } else if !here().nam() { [0, 5, 13] } else if here().year < 1970 { [A4, A6A, A1] } else { [A4, A6A, A7] };
-    if crate::deck::old() && !red { vec![] } else if red { { let k = if here().modern() { 81 } else { 9 }; vec![(k, v(27., 12.)), (k, v(27., -106.))] } } else { k.into_iter().zip([v(25., -92.), v(23., -110.), v(21., -129.)]).collect() }
+    if d.style() == Style::Straight { vec![] } else if d.style() == Style::Ski { let k = if d.name.contains("Hermes") { crate::falk::GR3 } else { 94 }; vec![(94, v(12., 52.)), (k, v(12., 66.))] } else if d.red { { let k = if here().modern() { 81 } else { 9 }; vec![(k, v(27., 12.)), (k, v(27., -106.))] } } else { k.into_iter().zip([v(25., -92.), v(23., -110.), v(21., -129.)]).collect() }
 }
 
 fn step(who: char, t: f32) -> &'static str { let k = ((t * 1.8) as i32 & 1) as usize; let v = match who { 'y' => ["y_walk", "y_walk2"], 'g' => ["g_walk", "g_walk2"], 'r' => ["r_walk", "r_walk2"], 'p' => ["p_walk", "p_walk2"], 'b' => ["b_walk", "b_walk2"], 'n' => ["n_walk", "n_walk2"], _ => ["w_walk", "w_walk2"] }; v[k] }
@@ -44,9 +44,9 @@ fn truck(name: &'static str, ours: bool) -> &'static str { match (name, ours) { 
 pub fn hands(f: &Fight, eye: Vec3) -> Vec<Extra> {
     let mut all = vec![]; let me = &f.jets[0];
     for d in f.decks.iter().filter(|d| d.pos.distance(eye) < 1500.) {
-        let jets: Vec<&Jet> = f.jets.iter().filter(|j| j.ground && !j.dead && d.over(j.pos)).collect(); let near: Vec<Vec2> = jets.iter().map(|j| d.local(j.pos)).chain(parked(d.red).iter().map(|p| p.1)).collect();
+        let jets: Vec<&Jet> = f.jets.iter().filter(|j| j.ground && !j.dead && d.over(j.pos)).collect(); let near: Vec<Vec2> = jets.iter().map(|j| d.local(j.pos)).chain(parked(d).iter().map(|p| p.1)).collect();
         let at = |q: Vec2| { let p = d.world(q); p.truncate().extend(p.z + d.high(p).0 - crate::deck::HIGH) }; let mut put = |name, p: Vec2, w: Vec2| if d.over(d.world(p)) { all.push(Extra { name, at: at(p), f: d.world(p + w) - d.world(p) }) };
-        work(if d.red { RED } else { US }, f.t, &near, !d.red, &mut put); launch(d, &jets, f.t, &mut put)
+        work(if d.style() == Style::Ramp { RED } else { US }, f.t, &near, !d.red, &mut put); launch(d, &jets, f.t, &mut put)
     }
     let b = Base::near(eye); if b.at.distance(eye.truncate()) < 1800. {
         let near: Vec<Vec2> = f.jets.iter().filter(|j| j.ground && !j.dead).map(|j| b.local(j.pos)).filter(|q| q.length() < 1500.).collect(); let mut put = |name: &'static str, p: Vec2, w: Vec2| { let at = b.world(p.x, p.y); /* overalls before the days of coloured jerseys */ let name = match name.split_once('_') { Some(("g" | "r" | "p" | "b" | "w", pose)) if crate::land::here().props() => match pose { "stand" => "n_stand", "walk" => "n_walk", "walk2" => "n_walk2", _ => name }, _ => name }; all.push(Extra { name, at, f: b.world(p.x + w.x, p.y + w.y) - at }) }; work(FIELD, f.t, &near, b.ours, &mut put)
@@ -64,7 +64,7 @@ fn launch(d: &Deck, jets: &[&Jet], t: f32, put: &mut dyn FnMut(&'static str, Vec
     }
 }
 /// Which aircraft stand about on an airfield.
-pub fn fleet(ours: bool, i: usize) -> usize { let v: Vec<usize> = (0..AIR.len()).filter(|k| AIR[*k].red != ours && crate::sim::at_war(*k) && (!AIR[*k].sea || !ours && crate::land::here().pac())).collect(); v[i / 2 % v.len()] }
+pub fn fleet(ours: bool, i: usize) -> usize { let v: Vec<usize> = (0..AIR.len()).filter(|k| AIR[*k].red != ours && crate::sim::at_war(*k) && (!AIR[*k].sea || !ours && crate::land::here().pac() || crate::land::here().falk()) && !crate::japan::hauls(*k)).collect(); v[i / 2 % v.len()] }
 
 #[cfg(test)]
 mod tests { use crate::land::here;

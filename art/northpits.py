@@ -24,6 +24,18 @@ def f5a(c):
     plate(p, 134, 214, 60, 50, 'DROP TANKS'); alarm(c, 141, 226, 46, 24, ('JETTISON', 'ALL')); plate(p, 134, 270, 60, 32, 'TACAN'); c.turn('Y', 164, 287, 5.6, ('T', 'B', 'K'))
     c.arms(136, 316, 5, 56, 8.4, 'ARMAMENT'); plate(p, 200, 318, 104, 41, 'SIGHT'); c.flips(GUN, 206, 328, 6, 15.4, 9.4, frame=False); c.turn('9', 220, 348, 4.8, ()); p.text('BOMBS', 238, 347); c.drum('rounds', 274, 345, 4); p.text('ROUNDS', 274, 340); c.stations(312, 344, 5, 44); c.flips(FLY+CARE+['C', 'F', 'O'], 366, 316, 6, 22, 9.6); none(c, ','); [p.toggle(372+i*11, 347, .9, i % 3 > 0) for i in range(12)]
 
+def f5e(c):
+    """Tiger II, after two photographs: a black board in a light cockpit, the radar in the middle below the sight, flight instruments left of it and nine small engine dials in a block on the right."""
+    p = c.p; c.shell(NIGHT, BLACK, 205, 200, WEST, wall=SILVER, bow=(252, 268, 12), lum=4); arch(p, NIGHT, 118, 172, 8, 212); c.sight((92, 110, 90, .14), 40, 86, 196, BLACK); p.box(268, 188, 104, 23, BLACK, 4, r=3, drop=3); c.way(320, 194, 88)
+    p.box(283, 214, 74, 72, BLACK, 4.8, r=6, drop=4); c.scope(320, 249, 26, GLOW, 'green', 4, BLACK); [p.screw(320+a*32, 249+b*32, 1.4) for a in (-1, 1) for b in (-1, 1)]; c.turn('O', 289, 281, 3.6, ()); c.lamps(('LOCK', 'SHOOT', 'RANGE'), 288, 290, 3, 21, 7.6, NIGHT)
+    c.dial('kt', 213, 229, 14, SPEED, 'KNOTS', [(.86, 1, R)], 1); c.ball(254, 232, 18); c.height(213, 262, 14, count=True); c.rose(254, 272, .95); c.dial('aoa', 206, 291, 9.6, (0, 10, 20, 30), 'AOA', [(.66, 1, R)]); c.dial('g', 230, 299, 9.6, (-2, 0, 2, 4, 6, 8), 'G', [(.88, 1, R)], 1); c.dial('kfpm', 256, 303, 10.4, (-6, -4, -2, 0, 2, 4, 6), 'CLIMB', (), 1)
+    c.rwr(377, 243, .62); c.clock(377, 274, 11); c.drum('nm', 377, 292, 3, 'MILES')
+    for i, (k, l, t, a) in enumerate((('rpm', PERC, 'RPM', [(.95, 1, R)]), ('egt', HOT, 'EGT', [(.84, 1, R)]), ('noz', (0, 50, 100), 'NOZ', ()))): [small(c, x, 226+i*23, k, l, t, a, 9.4) for x in (405, 428)]
+    small(c, 451, 226, 'ff', (0, 20, 40, 60, 80), 'FLOW', (), 9.4); small(c, 451, 249, 'oil', (0, 50, 100), 'OIL', [(.3, .8, G)], 9.4); small(c, 451, 272, 'hyd', (0, 1, 2, 3), 'HYD', [(.4, .9, G)], 9.4); c.dial('lb', 416, 299, 13, (0, 1, 2, 3, 4, 5), 'FUEL', [(0, .16, R)], 4); small(c, 445, 297, 'cabin', (0, 5, 10), 'CABIN', (), 9.4)
+    c.lamps(('MISSILE', 'FUEL', 'HIT', 'GEAR', 'BURN', 'BRAKE'), 466, 222, 2, 20, 7.6, NIGHT); c.quad(484, 262, 40)
+    plate(p, 134, 214, 60, 50, 'DROP TANKS'); alarm(c, 141, 226, 46, 24, ('JETTISON', 'ALL')); plate(p, 134, 270, 60, 32, 'TACAN'); c.turn('Y', 164, 287, 5.6, ('T', 'B', 'K'))
+    c.arms(136, 316, 5, 56, 8.4, 'ARMAMENT'); plate(p, 200, 318, 104, 41, 'SIGHT'); c.flips(GUN, 206, 328, 6, 15.4, 9.4, frame=False); c.turn('9', 220, 348, 4.8, ()); p.text('BOMBS', 238, 347); c.drum('rounds', 274, 345, 4); p.text('ROUNDS', 274, 340); c.stations(312, 344, 5, 44); c.flips(FLY+CARE+['C', 'F', 'O'], 366, 316, 6, 22, 9.6); none(c, ','); [p.toggle(372+i*11, 347, .9, i % 3 > 0) for i in range(12)]
+
 def cf101(c):
     """Voodoo: a wide black board, the scope high in the middle that repeats what the navigator behind finds, moving scales for speed and height, and two of everything that belongs to an engine."""
     p = c.p; c.shell(CHAR, BLACK, 206, 206, WEST, wall=GREENISH, bow=(266, 262, 11)); posts(p, GREENISH, 122, 0, 136, 212, 8); c.sight((90, 104, 86, .14), 42, 82, 198, BLACK); p.box(276, 194, 88, 12, BLACK, 4, r=3, drop=2)

@@ -25,7 +25,7 @@ mkdir -p "$T/DEBIAN" dist
 # -2 is the package revision: raise it when only the package changes, because the game and the server compare the version before it.
 cat > "$T/DEBIAN/control" <<C
 Package: pixcs
-Version: $V-2
+Version: $V-1
 Architecture: amd64
 Maintainer: PixCS developers <noreply@localhost>
 Installed-Size: $(du -sk "$T/usr" | cut -f1)
@@ -51,10 +51,11 @@ Description: Pixel-art combat flight simulator, alone or with others
   * A complete flight manual, in the menu and in the air
   * PixCS Companion, an app with your switches and map on a phone or tablet
  .
- This version has a hundred and thirty-nine aircraft, from the Spitfire and the Bf 109 to
- the F-35 and the J-20, and thirteen campaigns: Battle of Britain 1940, Solomons
- 1943, Normandy 1944, Germany 1945, Vietnam 1966 and 1972, Arctic 1975, Gulf 1991, Taiwan Strait 1998,
- Korea 1951, and Taiwan, the Arctic and Korea in 2030. It plays offline unless
+ This version has a hundred and sixty-two aircraft, from the Spitfire and the Zero to
+ the F-35 and the J-20, and sixteen campaigns: Battle of Britain 1940, Midway 1942,
+ Solomons 1943, Normandy 1944, Germany 1945, Japan 1945, Korea 1951, Vietnam 1966 and 1972,
+ Arctic 1975, Falklands 1982, Gulf 1991, Taiwan Strait 1998, and Taiwan, the Arctic
+ and Korea in 2030. It plays offline unless
  you join a server.
 $(python3 website/changes.py deb)
 C

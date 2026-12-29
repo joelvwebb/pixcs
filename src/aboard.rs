@@ -3,14 +3,19 @@ use crate::{haul::BIGS, sim::{Arm, Bullet, Fight, Jet, Mode, Snd}};
 use macroquad::math::{vec2, vec3, Vec2, Vec3};
 
 /// `at` is metres forward, right and up. The guns look `way` degrees right of the nose, turn `wide` to both sides, and reach from `up.0` to `up.1` degrees. `power` counts like `punch` in sim::AIR; without guns it is the bomb aimer.
-pub struct Post { pub name: &'static str, at: (f32, f32, f32), way: f32, wide: f32, up: (f32, f32), pub guns: u8, power: f32 }
+#[derive(Clone, Copy)] pub struct Post { pub name: &'static str, at: (f32, f32, f32), way: f32, wide: f32, up: (f32, f32), pub guns: u8, power: f32 }
 const fn aimer(x: f32, y: f32, z: f32) -> Post { Post { name: "Bomb aimer", at: (x, y, z), way: 0., wide: 0., up: (-89., 5.), guns: 0, power: 0. } }
 const fn gun(name: &'static str, at: (f32, f32, f32), way: f32, wide: f32, up: (f32, f32), guns: u8, power: f32) -> Post { Post { name, at, way, wide, up, guns, power } }
 /// One heavy machine gun, one of rifle calibre, and a German one, which fires faster than ours.
 const M2: f32 = 0.14; const RIFLE: f32 = 0.05; const MG: f32 = 0.055;
 const ALL: f32 = 180.;
 const B17: [Post; 7] = [aimer(8.9, 0., -0.35), gun("Chin turret", (8.6, 0., -1.2), 0., 80., (-46., 27.), 2, 2. * M2), gun("Top turret", (2.9, 0., 1.75), 0., ALL, (0., 85.), 2, 2. * M2), gun("Ball turret", (-2.6, 0., -1.6), 180., ALL, (-88., 0.), 2, 2. * M2), gun("Left waist gun", (-5.1, -1.2, 0.5), -90., 50., (-55., 45.), 1, M2), gun("Right waist gun", (-5.1, 1.2, 0.5), 90., 50., (-55., 45.), 1, M2), gun("Tail gunner", (-14., 0., 0.8), 180., 40., (-40., 40.), 2, 2. * M2)];
+/// The turrets of a B-29 are aimed from windows, by a computer that knows the wind and the speeds, so they hit harder than guns held by hand.
+const B29: [Post; 6] = [aimer(13., 0., -0.5), gun("Upper front turret", (8., 0., 2.), 0., ALL, (0., 85.), 4, 2.6 * M2), gun("Upper rear turret", (-3.2, 0., 2.), 180., ALL, (0., 85.), 2, 2.2 * M2), gun("Lower front turret", (8.2, 0., -1.9), 0., ALL, (-85., 0.), 2, 2.2 * M2), gun("Lower rear turret", (-6.4, 0., -1.9), 180., ALL, (-85., 0.), 2, 2.2 * M2), gun("Tail gunner", (-17.8, 0., 0.8), 180., 40., (-40., 40.), 2, 2.2 * M2)];
+const SILVER: [Post; 2] = [B29[0], B29[5]];
+const G4M: [Post; 6] = [aimer(8.6, 0., -0.45), gun("Nose gun", (9.4, 0., -0.2), 0., 45., (-35., 45.), 1, RIFLE), gun("Top turret", (-0.8, 0., 1.9), 180., ALL, (0., 80.), 1, 2.5 * M2), gun("Left waist gun", (-3.4, -1.3, 0.4), -90., 50., (-55., 45.), 1, RIFLE), gun("Right waist gun", (-3.4, 1.3, 0.4), 90., 50., (-55., 45.), 1, RIFLE), gun("Tail gunner", (-10.7, 0., 0.45), 180., 45., (-40., 40.), 1, 2.5 * M2)];
 const LANC: [Post; 4] = [aimer(8.6, 0., -0.55), gun("Front turret", (7.9, 0., 0.9), 0., 90., (-40., 60.), 2, 2. * RIFLE), gun("Mid-upper turret", (-4.4, 0., 1.75), 180., ALL, (0., 75.), 2, 2. * RIFLE), gun("Rear gunner", (-13., 0., 0.65), 180., 92., (-45., 60.), 4, 4. * RIFLE)];
+const B17E: [Post; 6] = [B17[0], B17[2], B17[3], B17[4], B17[5], B17[6]];
 const HALI: [Post; 4] = [aimer(9.3, 0., -0.3), gun("Nose gun", (9.4, 0., 0.1), 0., 40., (-35., 40.), 1, RIFLE), gun("Mid-upper turret", (0.4, 0., 1.75), 180., ALL, (0., 75.), 4, 4. * RIFLE), gun("Rear gunner", (-12.4, 0., 0.65), 180., 92., (-45., 60.), 4, 4. * RIFLE)];
 const B24: [Post; 7] = [aimer(8.6, 0., -0.6), gun("Nose guns", (8.5, 0., 0.3), 0., 45., (-35., 45.), 2, 2. * M2), gun("Top turret", (3.3, 0., 1.85), 0., ALL, (0., 85.), 2, 2. * M2), gun("Ball turret", (-3.6, 0., -1.6), 180., ALL, (-88., 0.), 2, 2. * M2), gun("Left waist gun", (-5., -1.2, 0.5), -90., 50., (-55., 45.), 1, M2), gun("Right waist gun", (-5., 1.2, 0.5), 90., 50., (-55., 45.), 1, M2), gun("Tail gunner", (-11.7, 0., 0.9), 180., 75., (-40., 70.), 2, 2. * M2)];
 const HE111: [Post; 4] = [aimer(6.6, 0.1, -0.3), gun("Nose gun", (6.8, 0., 0.), 0., 40., (-35., 35.), 1, MG), gun("Upper gun", (-2.6, 0., 1.25), 180., 75., (-3., 80.), 1, MG), gun("Lower gun", (-2.4, 0., -1.2), 180., 45., (-65., 5.), 1, MG)];
@@ -21,9 +26,9 @@ const B25: [Post; 2] = [gun("Top turret", (-3.2, 0., 1.4), 180., ALL, (0., 85.),
 const TBF: [Post; 2] = [gun("Turret", (-1.6, 0., 1.7), 180., 140., (-10., 85.), 1, M2), gun("Tunnel gun", (-3.2, 0., -0.9), 180., 25., (-50., 5.), 1, RIFLE)];
 const REAR: [Post; 1] = [gun("Rear gunner", (-1.6, 0., 1.35), 180., 70., (-8., 75.), 2, 2. * RIFLE)];
 /// The places in one kind of aircraft beside the pilot's.
-pub fn posts(make: usize) -> &'static [Post] { match make { 117 => &B17, 118 => &LANC, 119 => &HALI, 120 => &B24, 121 => &HE111, 122 => &DO17, 43 => &JU88, 39 => &BLEN, 53 => &B25, 32 => &TBF, k if crate::rio::mate(k) == Some("Gunner") => &REAR, _ => &[] } }
+pub fn posts(make: usize) -> &'static [Post] { match make { 117 => &B17, 152 => &B29, 153 => &SILVER, 161 => &G4M, 150 => &B17E, 118 => &LANC, 119 => &HALI, 120 => &B24, 121 => &HE111, 122 => &DO17, 43 => &JU88, 39 => &BLEN, 53 => &B25, 32 => &TBF, k if crate::rio::mate(k) == Some("Gunner") => &REAR, _ => &[] } }
 /// The same for an aircraft of any sort, also the big ones that follow a timetable.
-fn crewed(j: &Jet) -> &'static [Post] { match j.big { Some(k) => match BIGS[k].model { "b17" | "b29" => &B17, "lancaster" => &LANC, "halifax" => &HALI, "b24" => &B24, "he111" => &HE111, "do17" => &DO17, _ => &[] }, None => posts(j.kind) } }
+fn crewed(j: &Jet) -> &'static [Post] { match j.big { Some(k) => match BIGS[k].model { "b17" => &B17, "b29" | "b29s" => &B29, "b29p" => &SILVER, "g4m2" => &G4M, "lancaster" => &LANC, "halifax" => &HALI, "b24" => &B24, "he111" => &HE111, "do17" => &DO17, _ => &[] }, None => posts(j.kind) } }
 /// A way in the aircraft's own metres, forward, right and up, turned into the world.
 fn world(j: &Jet, v: Vec3) -> Vec3 { j.f * v.x + j.r * v.y + j.u * v.z }
 fn way(turn: Vec2) -> Vec3 { let ((b, a), (d, c)) = (turn.x.sin_cos(), turn.y.sin_cos()); vec3(c * a, c * b, d) }
@@ -69,7 +74,7 @@ mod tests {
     fn up(make: usize) -> Fight { crate::land::go(if [32, 53, 120].contains(&make) { "pacific43" } else if AIR[make].red { "britain40" } else { "normandy44" }); let mut f = Fight::plan(Mission::Free, false, 3, starts(make).start, loads(make)[0].1, 1).flying(make); f.jets.truncate(1); let full = f.jets[0].full(); let mut j = Jet::new(vec3(0., -60000., 3000.), 0., 90., AIR[make].red); (j.stores, j.kind, j.fuel, j.easy) = (f.load, make, full * 0.6, true); f.jets[0] = j; f.flew = true; f.cleared = true; f.targets.clear(); f }
     /// Every gun position of every aircraft can be taken in turn, and the last step leads back to the pilot. The aircraft flies on alone.
     #[test] fn the_crew_changes_places() {
-        for make in (0..AIR.len()).filter(|k| !posts(*k).is_empty()) { let mut f = up(make); let n = posts(make).len(); for k in 1..=n { f.move_on(); assert_eq!(f.post, k); let p = f.manned().unwrap(); for _ in 0..120 { let mut c = Ctl { power: f.jets[0].power, ..Default::default() }; f.assist(&mut c); f.step(c, 1. / 60.); f.work(vec2(0.05, 0.05), p.guns > 0, 1. / 60.) } assert!(f.post_eye().unwrap().0.distance(f.jets[0].pos) < 17.); assert_eq!(f.bullets.iter().any(|b| b.from == 0), p.guns > 0, "{} {}", AIR[make].name, p.name); f.bullets.clear() }
+        for make in (0..AIR.len()).filter(|k| !posts(*k).is_empty()) { let mut f = up(make); let n = posts(make).len(); for k in 1..=n { f.move_on(); assert_eq!(f.post, k); let p = f.manned().unwrap(); for _ in 0..120 { let mut c = Ctl { power: f.jets[0].power, ..Default::default() }; f.assist(&mut c); f.step(c, 1. / 60.); f.work(vec2(0.05, 0.05), p.guns > 0, 1. / 60.) } assert!(f.post_eye().unwrap().0.distance(f.jets[0].pos) < 20.); assert_eq!(f.bullets.iter().any(|b| b.from == 0), p.guns > 0, "{} {}", AIR[make].name, p.name); f.bullets.clear() }
             f.move_on(); assert_eq!(f.post, 0); assert!(!f.jets[0].dead && (f.jets[0].pos.z - 3000.).abs() < 250., "{} at {:.0} m", AIR[make].name, f.jets[0].pos.z) }
     }
     /// A fighter dead astern is hit by the tail gun, and one that the mounting cannot reach is left alone.

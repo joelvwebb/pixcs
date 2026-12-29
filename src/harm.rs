@@ -16,7 +16,7 @@ pub struct Chunk { pub pos: Vec3, vel: Vec3, pub f: Vec3, pub u: Vec3, pub kind:
 
 pub fn engines(kind: usize) -> usize { if LOOKS[kind].flames.len() == 2 || AIR[kind].twin || matches!(kind, 13 | 21 | 132 | 133 | 103 | 109 | 116 | 123 | 126 | 131) { 2 } else { 1 } }
 /// Two on each side: the part holds them as a pair, and at half of it the outer one stops.
-pub fn four(kind: usize) -> bool { matches!(kind, 117..=120) }
+pub fn four(kind: usize) -> bool { matches!(kind, 117..=120 | 150 | 152 | 153) }
 /// Half the span, near enough to tell a wing from the body: a propeller aircraft has long narrow wings.
 pub fn half(kind: usize) -> f32 { (AIR[kind].area() * if AIR[kind].prop { 6. } else { 3. }).sqrt() / 2. }
 fn spot(kind: usize, part: usize) -> Vec3 {
@@ -55,12 +55,12 @@ impl Jet {
         let pick = |luck: f32, not: usize| { let mut left = luck * (0..8).filter(|k| *k != not).map(near).sum::<f32>(); (0..8).filter(|k| *k != not).find(|k| { left -= near(*k); left <= 0. }).unwrap_or(TANK) };
         let first = pick(luck[0], 9); let mut news = vec![]; let blast = by > 40.; for (k, by) in [(first, by), (pick(luck[1], first), if blast { by * 0.3 } else { 0. })] { let was = self.harm.part[k]; let now = (was + by / HOLDS[k]).min(1.); self.harm.part[k] = now; if now >= 1. && was < 1. { news.push((k, true)) } else if now >= 0.5 && was < 0.5 { news.push((k, false)) } }
         // the Japanese aircraft of 1943 had tanks without a skin that closes itself
-        let raw = matches!(kind, 34..=36); let odds = match first { TANK => if raw { 0.3 } else { 0.07 }, ENGINE | ENGINE2 => 0.08, _ => 0. } * if blast { 3. } else { 1. }; if luck[2] < odds { self.harm.fire = 25. }
+        let raw = matches!(kind, 34..=36 | 148 | 149 | 156 | 160 | 161); let odds = match first { TANK => if raw { 0.3 } else { 0.07 }, ENGINE | ENGINE2 => 0.08, _ => 0. } * if blast { 3. } else { 1. }; if luck[2] < odds { self.harm.fire = 25. }
         news
     }
     /// What goes on by itself: leaks, a fire, an engine that runs without oil.
     fn suffer(&mut self, dt: f32) {
-        let h = &mut self.harm; if *h == Harm::default() { return } let air = &AIR[self.kind]; if h.part[TANK] > 0.1 { self.fuel = (self.fuel - h.part[TANK] * air.inside * 0.002 * dt).max(0.); if air.prop && !matches!(self.kind, 34..=36) && h.part[TANK] < 0.6 { h.part[TANK] = (h.part[TANK] - dt * 0.01).max(0.) } }
+        let h = &mut self.harm; if *h == Harm::default() { return } let air = &AIR[self.kind]; if h.part[TANK] > 0.1 { self.fuel = (self.fuel - h.part[TANK] * air.inside * 0.002 * dt).max(0.); if air.prop && !matches!(self.kind, 34..=36 | 148 | 149 | 156 | 160 | 161) && h.part[TANK] < 0.6 { h.part[TANK] = (h.part[TANK] - dt * 0.01).max(0.) } }
         for k in [ENGINE, ENGINE2] { if h.part[k] > 0.5 && h.part[k] < 1. && self.spool > 0.75 && !four(self.kind) { h.part[k] = (h.part[k] + dt * 0.004).min(1.) } }
         if h.fire > 0. { h.fire -= dt * if self.power < 0.3 || self.vel.length() > 170. && self.f.z < -0.3 { 4. } else { 1. }; self.hp -= dt * 1.1 }      // an idle engine or a fast dive puts it out
     }

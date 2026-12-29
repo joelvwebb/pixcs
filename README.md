@@ -6,10 +6,10 @@ A combat flight simulator in pixels, for Windows, Linux and Android tablets. Sta
 
 **[Download the game](https://pixcs.joelvwebb.com/download.html)** | **[Website and video](https://pixcs.joelvwebb.com)** | **[Flight manual](https://pixcs.joelvwebb.com/manual.html)** | **[Changes](https://pixcs.joelvwebb.com/changes.html)**
 
-This is version 2.2.0. PixCS is free, plays offline, and is written in Rust.
+This is version 2.3.0. PixCS is free, plays offline, and is written in Rust.
 
-- **139 aircraft**, from the Spitfire and the Bf 109 to the F-35 and the J-20, each with its own cockpit and its own way of flying
-- **13 campaigns** in real time: Battle of Britain 1940, Solomons 1943, Normandy 1944, Germany 1945, Korea 1951, Vietnam 1966 and 1972, Arctic 1975, Gulf War 1991, Taiwan 1998, and Taiwan, the Arctic and Korea in 2030, from either side
+- **162 aircraft**, from the Spitfire and the Bf 109 to the F-35 and the J-20, each with its own cockpit and its own way of flying
+- **16 campaigns** in real time: Battle of Britain 1940, Midway 1942, Solomons 1943, Normandy 1944, Germany and Japan 1945, Korea 1951, Vietnam 1966 and 1972, Arctic 1975, Falklands 1982, Gulf War 1991, Taiwan 1998, and Taiwan, the Arctic and Korea in 2030, from either side
 - **Your own pilot and paint**, for every air force and time, with the markings of real squadrons
 - **Full-size maps** with airfields, carrier groups that sail, weather, and day and night
 - **A new look, still in pixels**: deep clouds that throw shadows, sun and shade on everything that flies, floats or drives, vapour trails and wakes, and aircraft with plates, rivets, hatches and worn paint. One switch goes back to the classic look
@@ -100,6 +100,22 @@ Pick a task from the board, or click on the map and set your own. Or take no ord
 <table><tr>
 <td width="50%"><img src="website/shots/chan-dday.png" alt="The Normandy map in the ready room"><br><sub>The Normandy map in the ready room</sub></td>
 <td width="50%"><img src="website/shots/chan-bocage.png" alt="A Spitfire IX over the hedgerows"><br><sub>A Spitfire IX over the hedgerows</sub></td>
+</tr></table>
+
+**Midway 1942.** Four Japanese carriers against three American ones. Find them before they find you. A carrier can be sunk, and then her aircraft have no deck to come home to.
+
+**Japan 1945.** The last summer of the war, from Okinawa to Osaka. Escort Superfortresses, strike railways and the fleet at Kure, and stop the kamikazes before they reach the ships. In August the American player has to decide about the atomic bomb: fly the Enola Gay to Hiroshima, for which the game gives no points and no medal, or refuse, and then the landing on Kyushu begins in November.
+
+<table><tr>
+<td width="50%"><img src="website/shots/mid-map.png" alt="The map of Midway in the ready room"><br><sub>The map of Midway in the ready room</sub></td>
+<td width="50%"><img src="website/shots/jap-map.png" alt="The map of Japan in the ready room"><br><sub>The map of Japan in the ready room</sub></td>
+</tr></table>
+
+**Falklands 1982.** Harriers from Hermes and Invincible guard the landing in San Carlos Water. Skyhawks and Daggers come over the hills at a hundred feet, and the Super Etendards look for the carriers with the last Exocets. The islands are at full size, and the mainland is 400 miles away.
+
+<table><tr>
+<td width="50%"><img src="website/shots/falk-map.png" alt="The map of the Falklands in the ready room"><br><sub>The map of the Falklands in the ready room</sub></td>
+<td width="50%"><img src="website/shots/jet-gr3.png" alt="Harrier GR.3"><br><sub>Harrier GR.3</sub></td>
 </tr></table>
 
 **Germany 1945.** February, from the fields of Norfolk to Berlin, Munich and Prague. A thousand bombers at a time go for the oil and the railways while the armies stand before the Rhine. Sit in a Fortress, Liberator, Lancaster or Halifax with nine others round you, or guard them in a Mustang, a Tempest or the first Meteors. Or fly the last fighters of the Luftwaffe, the Me 262, and the rocket that guards Leuna.
@@ -267,6 +283,36 @@ Propellers, guns, bombs and torpedoes. No radar and no missiles.
 | <img src="website/shots/jet-val.png" width="150" alt="D3A Val"> | **D3A Val** | Japan | Fixed wheels, a very steady dive, and light enough to fight once the bomb is gone. | One 250 kg bomb, small bombs, two machine guns |
 | <img src="website/shots/jet-kate.png" width="150" alt="B5N Kate"> | **B5N Kate** | Japan | Carries the best torpedo of the war, and no gun for the pilot. Go in low and leave low. | Type 91 torpedo or two 250 kg bombs |
 
+### Midway 1942
+
+Three days in June. The carriers find each other or they do not, and everything else follows from that. The F4F Wildcat and the TBF Avenger fly for America too, and the B5N2 for Japan. These seven are new.
+
+| | Aircraft | Flies for | What it is like | Weapons |
+|---|---|---|---|---|
+| <img src="website/shots/jet-sbd3.png" width="150" alt="SBD-3 Dauntless"> | **SBD-3 Dauntless** | United States | Slow, tough and dead straight in a dive. Come over at 14,000 feet, open the brakes and point it at the deck. | 1,000 lb bomb, small bombs, two guns, rear gunner |
+| <img src="website/shots/jet-tbd.png" width="150" alt="TBD-1 Devastator"> | **TBD-1 Devastator** | United States | The oldest aircraft on the deck. It has to fly low, straight and slow to let its torpedo go. | Torpedo, bombs, one gun, rear gunner |
+| <img src="website/shots/jet-f2a.png" width="150" alt="F2A-3 Buffalo"> | **F2A-3 Buffalo** | United States | What the Marines on Midway had to fight with. One dive from above, then away. | Four heavy machine guns, small bombs |
+| <img src="website/shots/jet-b17e.png" width="150" alt="B-17E Flying Fortress"> | **B-17E Flying Fortress** | United States | Ten men and eleven guns. It searches all day, and bombs ships from high up. | Eight 500 lb or four 1,000 lb bombs, gunners |
+| <img src="website/shots/jet-zero21.png" width="150" alt="A6M2 Zero"> | **A6M2 Zero** | Japan | The light Zero of 1941. Nothing at Midway can turn with it, and one short burst sets it on fire. | Two 20 mm cannons, two machine guns, small bombs |
+| <img src="website/shots/jet-d3a1.png" width="150" alt="Aichi D3A1"> | **Aichi D3A1** | Japan | The dive bomber that Japan began the war with. Fixed wheels, very exact, and nimble once the bomb is gone. | 550 lb bomb, two small bombs, two guns, rear gunner |
+
+### Japan 1945
+
+The last summer of the war, from Okinawa to Osaka. The Mustang, the Corsair, the Helldiver and the Avenger fly for America too. These ten are new.
+
+| | Aircraft | Flies for | What it is like | Weapons |
+|---|---|---|---|---|
+| <img src="website/shots/jet-b29.png" width="150" alt="B-29 Superfortress"> | **B-29 Superfortress** | United States | Pressurised, fast and high, with gun turrets that a computer aims. It begins in the air on the way in from Tinian. | 500 lb bombs, 1,000 lb bombs or fire clusters |
+| <img src="website/shots/jet-silver.png" width="150" alt="B-29 Silverplate"> | **B-29 Silverplate** | United States | The version of the 509th Group: no turrets, one very large bomb bay. The Enola Gay was one of them. | One 10,000 lb pumpkin bomb |
+| <img src="website/shots/jet-p47n.png" width="150" alt="P-47N Thunderbolt"> | **P-47N Thunderbolt** | United States | The long-range Thunderbolt, from Ie Shima to Kyushu and back. | Eight heavy machine guns, rockets, bombs, tanks |
+| <img src="website/shots/jet-f6f5.png" width="150" alt="F6F-5 Hellcat"> | **F6F-5 Hellcat** | United States | The backbone of the carriers, with a gyro sight that shows how far to lead. | Six heavy machine guns, rockets, bombs |
+| <img src="website/shots/jet-zero52.png" width="150" alt="A6M5 Zero"> | **A6M5 Zero** | Japan | The Zero of the end. Still light, still without armour. | Two 20 mm cannons, two machine guns, a bomb |
+| <img src="website/shots/jet-shiden.png" width="150" alt="N1K2-J Shiden-Kai"> | **N1K2-J Shiden-Kai** | Japan | Flaps that move by themselves in a turn, and the best pilots who were left. | Four 20 mm cannons, bombs |
+| <img src="website/shots/jet-hayate.png" width="150" alt="Ki-84 Hayate"> | **Ki-84 Hayate** | Japan | Fast, strong and armoured: the best fighter that Japan built in numbers. | Two 20 mm cannons, two heavy machine guns, bombs |
+| <img src="website/shots/jet-raiden.png" width="150" alt="J2M3 Raiden"> | **J2M3 Raiden** | Japan | A barrel of an engine, made to climb at bombers. | Four 20 mm cannons |
+| <img src="website/shots/jet-suisei.png" width="150" alt="D4Y3 Suisei"> | **D4Y3 Suisei** | Japan | A slim dive bomber with its bomb inside. | One 500 kg bomb, two machine guns |
+| <img src="website/shots/jet-betty.png" width="150" alt="G4M2 Betty"> | **G4M2 Betty** | Japan | A torpedo bomber that can carry the Ohka, a rocket with a pilot in it. | Torpedo, bombs or the Ohka |
+
 ### Taiwan Strait 1998
 
 | | Aircraft | Flies for | What it is like | Weapons |
@@ -277,6 +323,8 @@ Propellers, guns, bombs and torpedoes. No radar and no missiles.
 | <img src="website/shots/jet-f104.png" width="150" alt="F-104G Starfighter"> | **F-104G Starfighter** | Taiwan | Tiny wings, and hardly anything outruns it. Dive in, shoot, and leave. | Sidewinder, bombs, rockets, cannon |
 | <img src="website/shots/jet-f16.png" width="150" alt="F-16C"> | **F-16C** | Taiwan | Small, light and quick to turn. Fights in the air and hits the ground well. | Sidewinder, AIM-120, Maverick, HARM, laser bombs, bombs, rockets, cannon |
 | <img src="website/shots/jet-f15.png" width="150" alt="F-15C Eagle"> | **F-15C Eagle** | Taiwan | Strong engines and a strong radar, made only to win in the air. | Up to eight missiles, Sidewinder and AIM-120, cannon |
+| <img src="website/shots/jet-mirage98.png" width="150" alt="Mirage 2000-5"> | **Mirage 2000-5** | Taiwan | Brand new at Hsinchu. The French delta climbs like nothing else on the island and turns superbly once. | MICA, Magic 2, bombs, two cannons |
+| <img src="website/shots/jet-f5e.png" width="150" alt="F-5E Tiger II"> | **F-5E Tiger II** | Taiwan | Built on the island in hundreds. Small, quick to turn and hard to see, with a short radar. | Sidewinder, Maverick, bombs, rockets, two cannons |
 | <img src="website/shots/jet-j11.png" width="150" alt="J-11"> | **J-11** | China | The heavy Chinese fighter, a Su-27 built under licence. Fuel for the whole strait inside. | R-73, R-27, bombs, cluster bombs, rockets, cannon |
 | <img src="website/shots/jet-mig21.png" width="150" alt="MiG-21"> | **MiG-21** | China | Small, simple and fast, with a short radar. Get close unseen. | Up to four PL-5, bombs, rockets, cannon |
 | <img src="website/shots/jet-mig29.png" width="150" alt="MiG-29"> | **MiG-29** | China | The one to have in a close turning fight. Watch the fuel. | R-73, R-27, bombs, rockets, cannon |
@@ -328,6 +376,21 @@ The Cold War turns hot in the north of Norway. The Phantom, the Corsair, the Int
 | <img src="website/shots/jet-su24.png" width="150" alt="Su-24"> | **Su-24** | the Soviet Union | The Fencer: the Soviet answer to the F-111. Swinging wings, bombs, guided missiles and a cannon with six barrels, and a navigator beside you. | Up to 20 bombs, guided missiles, R-60, cannon |
 | <img src="website/shots/jet-su17.png" width="150" alt="Su-17M"> | **Su-17M** | the Soviet Union | The Fitter: a tough bomber for the front, with two 30 mm cannons, rockets and guided missiles. Only the outer wings swing. It has no radar. | Guided missiles, bombs, rockets, two cannons |
 | <img src="website/shots/jet-mig21bis.png" width="150" alt="MiG-21bis"> | **MiG-21bis** | the Soviet Union | The last and best MiG-21: a stronger engine, a better radar, and radar missiles as well as heat missiles. Still short on fuel. | K-13, R-3R, bombs, rockets, cannon |
+
+### Falklands 1982
+
+Harriers against Skyhawks and Daggers, 8,000 miles from Britain and 400 from Argentina. The Sea Harrier FRS.1 and the A-4C fly here too.
+
+| | Aircraft | Flies for | What it is like | Weapons |
+|---|---|---|---|---|
+| <img src="website/shots/jet-shar.png" width="150" alt="Sea Harrier FRS.1"> | **Sea Harrier FRS.1** | Britain | Two Sidewinders, two cannons and twenty minutes over the Sound. H turns the nozzles down. It takes off over a ski ramp and lands like a helicopter. | AIM-9L, bombs, rockets, two cannons |
+| <img src="website/shots/jet-gr3.png" width="150" alt="Harrier GR.3"> | **Harrier GR.3** | Britain | The bomb truck. No radar, a moving map, and nothing but height to save you from the rifles below. | Bombs, cluster bombs, laser bombs, rockets, two cannons |
+| <img src="website/shots/jet-a4b.png" width="150" alt="A-4B Skyhawk"> | **A-4B Skyhawk** | Argentina | Bought used and flown harder than anyone planned. A tanker on the way, a hill to hide behind, one pass. | Bombs, two cannons |
+| <img src="website/shots/jet-a4c.png" width="150" alt="A-4C Skyhawk"> | **A-4C Skyhawk** | Argentina | The next Skyhawk, with a bit more engine and a small radar for the ground. | Bombs, two cannons |
+| <img src="website/shots/jet-dagger.png" width="150" alt="IAI Dagger"> | **IAI Dagger** | Argentina | A Mirage from Israel without a radar. Fast and straight, with five minutes of fuel over the islands. | Bombs, Shafrir, two cannons |
+| <img src="website/shots/jet-mirage3.png" width="150" alt="Mirage IIIEA"> | **Mirage IIIEA** | Argentina | The fighter that should clear the way. Strong up high, thirsty down low. | R.530, Magic, two cannons |
+| <img src="website/shots/jet-etendard.png" width="150" alt="Super Etendard"> | **Super Etendard** | Argentina | One Exocet, one chance. Climb, look, fire, turn for home. | Exocet, Magic, bombs, two cannons |
+| <img src="website/shots/jet-pucara.png" width="150" alt="IA-58 Pucara"> | **IA-58 Pucara** | Argentina | Two propellers and a grass field on the islands. It hunts helicopters and trucks between the hills. | Two cannons, four machine guns, bombs, rockets |
 
 ### Gulf War 1991
 
@@ -426,11 +489,9 @@ These wait for campaigns of their own. Take them up in free flight over any map.
 | <img src="website/shots/jet-mig31.png" width="150" alt="MiG-31"> | **MiG-31** | Free flight | Huge, very fast, and made to shoot from far away. A weapons officer sits behind you. | Four R-33, R-40, R-60, cannon |
 | <img src="website/shots/jet-tornado.png" width="150" alt="Tornado GR4"> | **Tornado GR4** | | The Tornado: made to go in low, fast and at night. Swinging wings, two seats, Paveways, Brimstones, and ALARM against radars. No match for a fighter in a turn. | Paveway, Brimstone, ALARM, AIM-9L, cannon |
 | <img src="website/shots/jet-f16d.png" width="150" alt="F-16D"> | **F-16D** | | The Falcon with two seats. A little heavier, and an officer behind who works the weapons. | AIM-9M, AIM-120, guided bombs, Maverick, HARM, cannon |
-| <img src="website/shots/jet-shar.png" width="150" alt="Sea Harrier FRS.1"> | **Sea Harrier FRS.1** | | The Sea Harrier of the South Atlantic: two or four Sidewinders, two 30 mm cannons and a small radar. H turns the nozzles down. It takes off short and lands like a helicopter. | AIM-9L, bombs, rockets, two cannons |
 | <img src="website/shots/jet-a4f.png" width="150" alt="A-4F Skyhawk"> | **A-4F Skyhawk** | | The Skyhawk with a stronger engine and a hump of new electronics. Light, small and nimble. Gravity and a good eye are the computer. | AIM-9G, bombs, rockets, two cannons |
 | <img src="website/shots/jet-a4m.png" width="150" alt="A-4M Skyhawk"> | **A-4M Skyhawk** | | The last new Skyhawk, for the Marines: the strongest engine, a real head-up display, Mavericks, and twice the shells. | AIM-9L, Maverick, bombs, rockets, two cannons |
 | <img src="website/shots/jet-a4k.png" width="150" alt="A-4K Kahu"> | **A-4K Kahu** | | New Zealand's Kahu: a Skyhawk with the radar of an F-16, two screens and a head-up display. The best A-4 there ever was. | AIM-9L, Maverick, guided bombs, rockets, two cannons |
-| <img src="website/shots/jet-a4c.png" width="150" alt="A-4C Skyhawk"> | **A-4C Skyhawk** | | The early Skyhawk: lighter, with a weaker engine and only three places to hang things. Argentina's fought at the Falklands in 1982. | AIM-9B, bombs, two cannons |
 
 ## Multiplayer
 

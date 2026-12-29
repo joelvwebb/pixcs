@@ -1,5 +1,5 @@
 //! What stands in the towns of every map: landmarks at their true size, and the blocks that fill the middles. art/london.py (London, Windsor, Dover) and art/cities.py (everywhere else) draw the models; london.py writes their places and solid shapes into assets/london.json.
-use crate::land::{country, h2, here, Base, City};
+use crate::land::{country, h2, here, Base, City, MAPS};
 use macroquad::prelude::{vec2, Vec2, Vec3};
 use std::{collections::HashMap, sync::{LazyLock, OnceLock}};
 
@@ -29,7 +29,7 @@ impl Mark {
     fn covers(&self, p: Vec2, by: f32) -> bool { let s = &TABLE.solids[&self.name]; let q = self.local(p); let (lo, n) = (vec2(s.x as f32, s.y as f32) * 8. - by, vec2(s.w as f32, (s.bits.len() as i32 / s.w) as f32) * 8. + 2. * by); let q = q - lo; q.x > 0. && q.y > 0. && q.x < n.x && q.y < n.y }
     /// Half its length and width, and its corners on the ground.
     fn half(&self) -> Vec2 { let s = &TABLE.solids[&self.name]; vec2(s.w as f32, (s.bits.len() as i32 / s.w) as f32) * 4. }
-    fn afloat(&self) -> bool { matches!(self.name.as_str(), "pier" | "quay" | "brygge" | "montmichel" | "hooverdam") }
+    fn afloat(&self) -> bool { matches!(self.name.as_str(), "pier" | "quay" | "brygge" | "montmichel" | "hooverdam" | "torii") }
     /// Its middle, the way it looks, half its length and width, and its height.
     pub fn shape(&self) -> (Vec3, f32, Vec2, f32) { (self.foot(), self.turn, self.half(), TABLE.solids[&self.name].bits.iter().map(|b| (32 - b.leading_zeros()) as f32 * TABLE.solids[&self.name].tall).fold(0., f32::max)) }
     pub fn foot(&self) -> Vec3 { Vec2::from(self.at).extend(self.z) }
@@ -37,7 +37,7 @@ impl Mark {
     fn stand(&self) -> f32 { let (land, at, d, h) = (country(), Vec2::from(self.at), Vec2::from_angle(self.turn), self.half()); let mid = land.height(at.x, at.y); if self.name.ends_with("bridge") || self.afloat() { 0. } else if matches!(self.name.as_str(), "docks" | "wharf") { mid.max(8.) } else { level(at, d * h.x, d.perp() * h.y) } }
 }
 /// Every landmark of this year.
-pub fn marks() -> impl Iterator<Item = &'static Mark> { static M: [OnceLock<Vec<Mark>>; 9] = [const { OnceLock::new() }; 9]; let w = here(); M[w.map].get_or_init(settle).iter().filter(move |m| m.year == 0 || m.year == w.year) }
+pub fn marks() -> impl Iterator<Item = &'static Mark> { static M: [OnceLock<Vec<Mark>>; MAPS.len()] = [const { OnceLock::new() }; MAPS.len()]; let w = here(); M[w.map].get_or_init(settle).iter().filter(move |m| m.year == 0 || m.year == w.year) }
 /// Whether this is clear of runways, by a margin on either side, and of everything that somebody may be sent to bomb.
 fn free(p: Vec2, by: f32) -> bool { let w = here(); let q = Base::near(p.extend(0.)).local(p.extend(0.)); (q.x.abs() > 500. + by || q.y.abs() > 2100. + by) && !w.depots.iter().chain(w.sites).any(|d| d.1.distance(p) < 230. + by) && !w.bridges.iter().any(|d| d.1.distance(p) < 230. + by) }
 /// The landmarks of this map. Those outside London go to the nearest dry, fairly level and free place; piers go to where the water begins.
@@ -66,6 +66,8 @@ fn manner(c: &City, p: Vec2) -> [&'static [(&'static str, f32)]; 2] { let w = he
     5 => [if c.size > 3.6 { &[("glasstower", 0.10), ("condos", 0.55), ("shoprow", 0.76), ("walkups", 0.93), ("school", 1.)] } else { &[("condos", 0.38), ("shoprow", 0.66), ("walkups", 0.92), ("school", 1.)] }, &[("walkups", 0.34), ("condos", 0.70), ("plant", 0.88), ("school", 0.94), ("shoprow", 1.)]],
     7 => [if c.size > 6. { &[("glasstower", 0.12), ("motel", 0.36), ("stripmall", 0.74), ("condos", 0.86), ("school", 1.)] } else { &[("stripmall", 0.46), ("motel", 0.66), ("suburb", 0.94), ("school", 1.)] }, &[("suburb", 0.74), ("stripmall", 0.90), ("motel", 1.)]],
     8 => [if c.size > 6. { &[("ministry", 0.16), ("saddamflats", 0.52), ("oldtown", 0.78), ("mosqueblock", 0.86), ("villablock", 1.)] } else { &[("oldtown", 0.46), ("mosqueblock", 0.56), ("saddamflats", 0.76), ("villablock", 1.)] }, &[("villablock", 0.56), ("oldtown", 0.86), ("mosqueblock", 0.92), ("saddamflats", 1.)]],
+    11 => [if c.size > 3.4 { &[("trummer", 0.30), ("machiya", 0.76), ("chambers", 0.90), ("school", 0.95), ("works", 1.)] } else { &[("machiya", 0.80), ("chambers", 0.88), ("school", 0.95), ("works", 1.)] }, &[("machiya", 0.84), ("bungalows", 0.90), ("works", 1.)]],
+    10 if c.at.x < -300000. => [&[("stores", 0.40), ("bungalows", 0.74), ("walkups", 0.90), ("school", 0.95), ("works", 1.)], &[("bungalows", 0.80), ("works", 1.)]], 10 => [&[("nordhus", 0.93), ("nordkirke", 1.)], &[("nordhus", 1.)]],
     4 if crate::arctic::soviet(p) => [if c.size > 2.5 { &[("stalinka", 0.42), ("khrush", 0.90), ("kombinat", 1.)] } else { &[("khrush", 0.72), ("stalinka", 0.86), ("kombinat", 1.)] }, &[("khrush", 0.66), ("nordhus", 0.80), ("kombinat", 1.)]],
     4 => [if c.size > 1.8 { &[("nordkontor", 0.46), ("nordhus", 0.96), ("nordkirke", 1.)] } else { &[("nordhus", 0.80), ("nordkontor", 0.95), ("nordkirke", 1.)] }, &[("nordhus", 0.95), ("nordkirke", 1.)]],
     6 if c.at.x > 28000. && !gaul(c.at) => [if c.size > 3.4 { &[("trummer", 0.44), ("kaserne", 0.93), ("eglise", 0.97), ("works", 1.)] } else { &[("fachwerk", 0.66), ("kaserne", 0.82), ("trummer", 0.95), ("eglise", 1.)] }, &[("fachwerk", 0.52), ("trummer", 0.66), ("kaserne", 0.80), ("works", 0.96), ("eglise", 1.)]],
@@ -85,7 +87,7 @@ fn towns(all: &mut Blocks) {
 type Blocks = HashMap<(i32, i32), (&'static str, Vec3, f32)>;
 /// The large buildings that fill whole blocks in the middle of a town: what stands on each, where, and how high it is built.
 pub fn blocks() -> &'static Blocks {
-    static B: [OnceLock<Blocks>; 9] = [const { OnceLock::new() }; 9];
+    static B: [OnceLock<Blocks>; MAPS.len()] = [const { OnceLock::new() }; MAPS.len()];
     B[here().map].get_or_init(|| { let (land, mut all) = (country(), HashMap::new()); if here().map != 3 { towns(&mut all); return all } let [city, west, court, docks] = [vec2(-8500., 20300.), vec2(-12000., 20400.), vec2(-13200., 17900.), vec2(-3400., 18900.)];
         for x in -190..0 { for y in 170..310 { let b = vec2(x as f32, y as f32); let p = b * BLOCK + vec2(57.5, 43.5); let near = |a: Vec2, r: f32| 1. - p.distance(a) / r; let (c, w, k, d) = (near(city, 2600.), near(west, 3600.), near(court, 3200.), near(docks, 4200.)); let full = (c * 1.6).max(w * 1.5).max(k).max(d * 0.55); let (r, s) = (h2(b + 113.), h2(b + 171.));
             if h2(b + 3.) > 0.93 || r > full.min(0.92) || green(p) || [(0., 0.), (-50., -36.), (50., -36.), (50., 36.), (-50., 36.)].iter().any(|q| { let q = p + vec2(q.0, q.1); land.look(q.x, q.y).2 < 34. }) { continue }

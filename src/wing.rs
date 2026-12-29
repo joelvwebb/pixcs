@@ -24,17 +24,17 @@ impl Fight {
     pub fn wingmen(&self) -> impl Iterator<Item = usize> + '_ { (1..self.jets.len()).filter(|i| self.jets[*i].lead.is_some() && !self.jets[*i].dead) }
     /// Stand on the parking place `k` further along than the player's, also when the ship under it moves.
     fn hold_place(&mut self, i: usize, k: usize) {
-        if !self.jets[i].ground { return } if self.role == Role::Host { let b = &self.jets[self.jets[i].boss]; if b.ground { self.jets[i].pos = b.pos } return } let (p, kind) = (self.jets[i].pos, self.jets[i].kind); let n = self.spot + k; let (at, h, v) = if let Some(d) = self.decks.iter().find(|d| d.over(p)) { let q = spot(Some(d.red), kind, n); (d.world(q.0), d.heading + q.1, d.vel()) } else { let b = Base::near(p); let q = spot(None, kind, n); (b.world(q.0.x, q.0.y), b.heading + q.1, Vec3::ZERO) };
+        if !self.jets[i].ground { return } if self.role == Role::Host { let b = &self.jets[self.jets[i].boss]; if b.ground { self.jets[i].pos = b.pos } return } let (p, kind) = (self.jets[i].pos, self.jets[i].kind); let n = self.spot + k; let (at, h, v) = if let Some(d) = self.decks.iter().find(|d| d.over(p)) { let q = spot(Some(d), kind, n); (d.world(q.0), d.heading + q.1, d.vel()) } else { let b = Base::near(p); let q = spot(None, kind, n); (b.world(q.0.x, q.0.y), b.heading + q.1, Vec3::ZERO) };
         let a = h.to_radians(); let j = &mut self.jets[i]; (j.pos, j.vel, j.f, j.u) = (at + Vec3::Z * WHEELS, v, vec3(a.sin(), a.cos(), 0.), Vec3::Z); j.r = j.f.cross(j.u)
     }
     /// Wheels off the ground, from here on it flies.
     pub(crate) fn airborne(&mut self, i: usize) { let j = &mut self.jets[i]; (j.ground, j.gear, j.power, j.spool, j.roll) = (false, false, 1., 1., Roll::default()); let (k, boss) = (j.lead.unwrap_or(0), j.boss); self.tell(boss, &format!("{}: airborne, joining on you.", NAMES[k.min(WING)])) }
     /// Out along the yellow line behind the leader, one after another: hold short, line up, and go when the one before is on its way.
     fn taxi_out(&mut self, i: usize, k: usize, dt: f32) {
-        let (kind, boss) = (self.jets[i].kind, self.jets[i].boss); let mut w = self.jets[i].roll; if w.leg == 0 { w.ship = self.decks.iter().position(|d| d.over(self.jets[i].pos)) } let ship = w.ship.map(|n| &self.decks[n]); let base = Base::near(self.jets[i].pos); let local = |p: Vec3| ship.map_or_else(|| base.local(p), |d| d.local(p)); let red = ship.map(|d| d.red);
-        let lead = &self.jets[boss]; let (q, turn) = spot(red, kind, self.spot + k); let before = self.jets.iter().find(|j| j.lead == Some(k - 1) && j.boss == boss && !j.dead);
+        let (kind, boss) = (self.jets[i].kind, self.jets[i].boss); let mut w = self.jets[i].roll; if w.leg == 0 { w.ship = self.decks.iter().position(|d| d.over(self.jets[i].pos)) } let ship = w.ship.map(|n| &self.decks[n]); let base = Base::near(self.jets[i].pos); let local = |p: Vec3| ship.map_or_else(|| base.local(p), |d| d.local(p));
+        let lead = &self.jets[boss]; let (q, turn) = spot(ship, kind, self.spot + k); let before = self.jets.iter().find(|j| j.lead == Some(k - 1) && j.boss == boss && !j.dead);
         if w.leg == 0 {
-            let gone = if k == 1 { !lead.ground || local(lead.pos).distance(spot(red, kind, self.spot).0) > 12. } else { before.is_none_or(|j| !j.ground || j.roll.leg > 0 && j.roll.at.distance(spot(red, kind, self.spot + k - 1).0) > 12.) };
+            let gone = if k == 1 { !lead.ground || local(lead.pos).distance(spot(ship, kind, self.spot).0) > 12. } else { before.is_none_or(|j| !j.ground || j.roll.leg > 0 && j.roll.at.distance(spot(ship, kind, self.spot + k - 1).0) > 12.) };
             if !gone { return self.hold_place(i, k) } w = Roll { leg: 1, at: q, h: turn, ..w }; self.jets[i].roll = w; if k == 1 { self.tell(boss, "Two: rolling, right behind you.") } return
         }
         let away = |j: &Jet| !j.ground || local(j.pos).x.abs() < 20. && j.speed() > 14.; let c = ship.map_or(Vec2::ZERO, |d| d.cats()[k % 2]); let path = way_out(ship, q, c); let ahead = |h: f32| Vec2::from_angle((90. - h).to_radians()); let mut climb = 0.; let mut spool = 0.3f32;
@@ -46,7 +46,7 @@ impl Fight {
             if if last { d.y < 2. } else { d.length() < if ship.is_some() { 7. } else { 13. } } { w.leg += 1 }
         } else {
             spool = 1.; w.at.x += (path[path.len() - 1].x - w.at.x) * (1.5 * dt).min(1.); w.h -= w.h * (2. * dt).min(1.); let prop = self.jets[i].air().prop; let deck = ship.is_some_and(|d| d.over(self.jets[i].pos)); let off = self.jets[i].air().go as f32 / crate::sim::KT;
-            w.v = if self.jets[i].spool < 0.95 { (w.v - 4. * dt).max(0.) } else { w.v + dt * if deck { if crate::deck::old() { 9. } else { 28. } } else if prop { 3.2 } else { 5.5 } }; w.at.y += w.v * dt; climb = if ship.is_some() { if deck { 0. } else { 6. } } else { ((w.v - off) * 0.4).clamp(0., 9.) }; w.up += climb * dt;
+            w.v = if self.jets[i].spool < 0.95 { (w.v - 4. * dt).max(0.) } else { w.v + dt * if deck { match ship.map(|d| d.style()) { Some(crate::deck::Style::Straight) => 9., Some(crate::deck::Style::Ski) => 14., _ => 28. } } else if prop { 3.2 } else { 5.5 } }; w.at.y += w.v * dt; climb = if ship.is_some() { if deck { 0. } else { 6. } } else { ((w.v - off) * 0.4).clamp(0., 9.) }; w.up += climb * dt;
         }
         let (at, h, v) = ship.map_or_else(|| (base.world(w.at.x, w.at.y), base.heading, Vec3::ZERO), |d| { let p = d.world(w.at); (if d.over(p) { p + Vec3::Z * (d.high(p).0 - p.z) } else { p }, d.heading, d.vel()) }); let tilt = if climb > 0. { 0.14 } else { ship.map_or(0., |d| if d.over(at) { d.high(at).1 } else { 0.14 }) }; let a = (h + w.h).to_radians(); let flat = vec3(a.sin(), a.cos(), 0.);
         let j = &mut self.jets[i]; j.roll = w; j.spool += (spool - j.spool).clamp(-0.6 * dt, 0.6 * dt); let nose = j.f.z + (tilt - j.f.z).clamp(-0.2 * dt, 0.2 * dt); (j.gear, j.gear_at, j.vel) = (true, 1., flat * w.v + v + Vec3::Z * climb); j.pos = at + Vec3::Z * (WHEELS + w.up); j.f = (flat * (1. - nose * nose).sqrt() + Vec3::Z * nose).normalize(); j.r = flat.cross(Vec3::Z); j.u = j.r.cross(j.f); if w.up > 45. { self.airborne(i) }

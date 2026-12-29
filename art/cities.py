@@ -650,6 +650,40 @@ TOWN |= GULFTOWN; MODELS |= GULFTOWN | {k: globals()[k] for k in 'mudhouse tent 
 MODELS |= {k+'_far': (lambda v=v: flatfar(v)) for k, v in dict(oldtown=[(x, -26+17.4*1.5, 7, 34, 9+(i % 3), c, 'win', 'conc') for i, (x, c) in enumerate(((-39, 'adobe'), (-22, 'sandwall'), (-6, 'adobe'), (10, 'sandwall'), (25, 'sandwall'), (39, 'adobe')))], mosqueblock=[(-14, 0, 14, 16, 18, 'sandwall', 'tower', 'turquoise'), (4, 14, 1.6, 1.6, 34, 'sandwall', '', 'turquoise'), (0, 28, 45, 4, 6, 'adobe', 'win', 'conc'), (0, -28, 45, 4, 6, 'adobe', 'win', 'conc')], saddamflats=[(-30, -18, 13, 7, 21, 'sandwall', 'balcony', 'conc'), (2, -18, 13, 7, 21, 'white', 'balcony', 'conc'), (32, 0, 13, 25, 18, 'sandwall', 'balcony', 'conc'), (-14, 18, 29, 7, 20, 'sandwall', 'balcony', 'conc')], ministry=[(-8, 4, 20, 9, 46, 'sandwall', 'tower', 'conc'), (6, -18, 34, 8, 12, 'white', 'win', 'conc')], villablock=[(x-2, y, 8, 7, 7, c, 'win', 'conc') for x, y, c in ((-31, -17, 'sandwall'), (0, -17, 'white'), (31, -17, 'adobe'), (-31, 17, 'white'), (0, 17, 'adobe'), (31, 17, 'sandwall'))]).items()}
 ZERO[8] = (45.528, 27.901, 95460., 110850.)
 PLACES[8] = [('swords',44.3777,33.3056,60),('soldier',44.3880,33.3075,0),('shaheed',44.4467,33.3436,0),('shrine2',44.3380,33.3800,0),('malwiya',43.8800,34.2075,0),('shrine',43.8735,34.1990,0),('shrine',44.0325,32.6164,45),('shrine',44.0400,32.6180,45),('shrine',44.3146,31.9961,30),('ziggurat',46.1030,30.9630,60),('ctesiphon',44.5810,33.0937,0),('kuwaittowers',48.0030,29.3897,0),('watertowers',47.9350,29.3350,0),('watertowers',48.0800,29.1100,0),('refinery',43.4900,34.9950,30),('refinery',47.6700,30.4600,0),('refinery',48.1350,29.0450,0),('refinery',48.1300,28.9800,0),('refinery',50.0500,26.7000,0),('refinery',49.6800,27.0300,0),('refinery',44.4000,33.2600,60),('watertowers',50.2000,26.3000,0)]
+# ---- Japan, summer of 1945: what still stood then. The keeps of Okayama and Nagoya had burnt already, that of Kumamoto in 1877
+def machiya():
+    """Wooden town houses, door to door along the lanes under dark tiles, with a shrine grove or a storehouse in between."""
+    m = Model()
+    for y in (-24, -8, 8, 24):
+        for i, x in enumerate(range(-38, 39, 9)):
+            k = (i*7+y) % 5; hall(m, x, y, 4.3, 5.4+(k == 2), 5.2+(k % 3)*.7, 2., ('jungleplank', 'ochre', 'jungleplank', 'chalkwall', 'jungleplank')[k], 'win', 'slate', .3)
+    return m
+def keep(m, x, y, w, d, n, z, wall='chalkwall', up=4.2):
+    """The tower of a castle: a leaning stone base, then storeys that shrink under curved roofs."""
+    prism(m, [(x-w-3, y-d-3), (x+w+3, y-d-3), (x+w+3, y+d+3), (x-w-3, y+d+3)], [(x-w-.6, y-d-.6), (x+w+.6, y-d-.6), (x+w+.6, y+d+.6), (x-w-.6, y+d+.6)], D, z, 'greywall', 'bags')
+    for i in range(n): k = 1-.62*i/max(n-1, 1); a, b = w*k, d*k; box(m, x, y, a, b, z, z+up, wall, 'win'); eaves(m, x, y, a, b, z+up-.6, 2.2 if i < n-1 else 4.4, 'slate', 1.7); z += up+.7
+    [cyl(m, (x, y+s*d*.24, z+2.6), (x, y+s*d*.3, z+4.6), .35, 'goldleaf', n=5) for s in (1, -1)]; return m
+def bailey(m, r, wall='chalkwall'):
+    slab(m, 0, 0, r, r*.8, 'lawn', .4); [box(m, 0, s*r*.8, r, 1.4, D, 6, 'greywall', 'bags', 'slate') for s in (1, -1)]; [box(m, s*r, 0, 1.4, r*.8, D, 6, 'greywall', 'bags', 'slate') for s in (1, -1)]; [keep(m, s*r, t*r*.8, 5, 5, 2, 6, wall, 3.4) for s, t in ((1, 1), (-1, 1), (1, -1))]; [tree(m, x, y, 7, 7) for x in range(int(-r*.8), int(r*.8), 19) for y in (-r*.62, r*.62)]; return m
+def himeji(): m = bailey(Model(), 74); keep(m, 0, 0, 12.5, 9.5, 5, 14, up=4.6); [keep(m, x, y, 5.5, 5.5, 3, 12) for x, y in ((-26, 2), (-26, -20), (-2, -22))]; [box(m, x, y, a, b, D, 16, 'chalkwall', 'win', 'slate') for x, y, a, b in ((-26, -9, 3, 8), (-14, -21, 9, 3))]; return m
+def osaka(): m = bailey(Model(), 92); keep(m, 0, 0, 16, 14.5, 5, 14, up=5.6); box(m, 0, 0, 7.2, 6.6, 39, 41.4, 'goldleaf', ''); return m
+def shiro(): return keep(bailey(Model(), 52, 'jungleplank'), 0, 0, 10.5, 8.5, 5, 9, 'jungleplank', 3.9)
+def shiro3(): return keep(bailey(Model(), 46), 0, 0, 9, 8, 3, 9)
+def promotionhall():
+    """The Industrial Promotion Hall in Hiroshima by the river, brick under white plaster, with the green dome that is all that was left of it."""
+    m = Model(); slab(m, 0, 0, 34, 24); S = 'stucco'; box(m, 0, 12, 24, 7, D, 13, S, 'win', 'copper'); box(m, -17, 0, 7, 14, D, 13, S, 'win', 'copper'); box(m, 17, 0, 7, 14, D, 13, S, 'win', 'copper'); turned(m, 0, 3, [(8.4, D), (8.4, 17.5), (8.9, 17.6), (8.9, 18.6)], S, 12); [box(m, 8.5*math.cos(a), 3+8.5*math.sin(a), .5, .5, 1, 17, 'limestone', '') for a in (k*math.tau/12 for k in range(12))]; dome(m, 0, 3, 18.6, 7.6, 5.4, 'copper', 12); cyl(m, (0, 3, 24), (0, 3, 26.4), .7, 'copper', n=6); [tree(m, x, -20, 5, 5) for x in (-26, -14, 14, 26)]; return m
+def torii(h=16.6):
+    """The great gate of Miyajima, which stands in the sea at high water."""
+    m = Model(); k = h/16.6; V = 'vermilion'; [cyl(m, (0, s*5.4*k, -4), (0, s*4.9*k, 13.4*k), 1.1*k, V, n=8) for s in (1, -1)]; [cyl(m, (x*3.6*k, s*5.4*k, -4), (x*3.2*k, s*5.2*k, 8*k), .55*k, V, n=6) for s in (1, -1) for x in (1, -1)]; [box(m, 0, s*5.2*k, 3.8*k, .35*k, z*k, (z+.7)*k, V, '') for s in (1, -1) for z in (2.2, 6.4)]
+    box(m, 0, 0, .6*k, 8.2*k, 9.6*k, 10.9*k, V, ''); box(m, 0, 0, 1.1*k, 10.6*k, 13.2*k, 14.8*k, V, ''); eaves(m, 0, 0, 1.2*k, 11.2*k, 14.8*k, 1.5*k, 'straw', .7*k); box(m, 0, 0, .5*k, .9*k, 10.9*k, 13.2*k, V, ''); return m
+def jinja():
+    """A great shrine among tall cedars: the gate, the court, the hall under a heavy bark roof."""
+    m = Model(); slab(m, 0, 0, 60, 30, 'sandwall', .4); [cyl(m, (46, s*3.2, D), (46, s*2.9, 7.4), .5, 'vermilion', n=6) for s in (1, -1)]; box(m, 46, 0, .4, 4.6, 5.2, 5.9, 'vermilion', ''); box(m, 46, 0, .6, 5.6, 7.2, 8.1, 'vermilion', ''); pavilion(m, 20, 0, 4, 9, .4, 5, 4, 'vermilion', 'straw', .5); box(m, -14, 0, 8, 13, .4, 7, 'vermilion', 'win'); eaves(m, -14, 0, 8, 13, 7, 6, 'straw', 3); box(m, -34, 0, 5, 7, .4, 5, 'vermilion', 'win'); eaves(m, -34, 0, 5, 7, 5, 4, 'straw', 2); [box(m, -10, s*22, 20, 2.4, .4, 4, 'vermilion', 'win', 'straw') for s in (1, -1)]
+    [tree(m, x, s*(33+(x % 7)), 8, 12, 'leaf2') for x in range(-58, 60, 13) for s in (1, -1)]; return m
+TOWN['machiya'] = machiya; MODELS |= {k: globals()[k] for k in 'machiya himeji osaka shiro shiro3 promotionhall torii jinja'.split()}
+MODELS['machiya_far'] = lambda: flatfar([(0, y, 41, 6, 6.6, c, 'win', 'slate') for y, c in ((-24, 'jungleplank'), (-8, 'ochre'), (8, 'jungleplank'), (24, 'chalkwall'))])
+ZERO[11] = (130.500, 30.300, 96130., 110860.)
+PLACES[11] = [('promotionhall',132.4531,34.3955,90),('shiro',132.4590,34.4027,-90),('torii',132.3180,34.2973,150),('jinja',132.3240,34.2900,150),('himeji',134.6939,34.8394,-90),('osaka',135.5258,34.6873,-90),('shiro3',133.3611,34.4909,-90),('shiro3',132.7656,33.8456,-90),('shiro3',133.5315,33.5608,-90),('twochurch',129.8683,32.7758,200),('dockyard',129.8550,32.7400,60),('dockyard',132.5550,34.2330,0),('dockyard',129.7130,33.1650,30),('steelworks',130.8000,33.8800,0),('steelworks',131.6900,33.2500,0),('thermal',130.9600,33.9300,0),('jinja',131.3750,33.5250,90),('jinja',131.4240,31.9390,90),('jinja',130.8710,31.8850,-120),('jinja',130.5350,33.5220,-90),('bigstationfr',130.8820,33.8850,0),('bigstationfr',135.4960,34.7020,180),('tempelhof',135.4400,34.7870,0),('refinery',131.8050,34.0400,0),('refinery',132.2350,34.1500,0),('steelworks',135.4400,34.6400,0),('justice',135.5010,34.6930,90),('capitol',130.3990,33.5890,0),('capitol',130.5580,31.5960,120)]
 FIXED = [('hooverdam', 26532., -24400., 0), ('tillmanbridge', 26532., -24940., 0)]      # exactly on the river of the map
 def table():
     out = []; put = lambda k, n, x, y, a, year=0: out.append(dict(map=k, name=n, at=[round(x, 1), round(y, 1)], turn=round(math.radians(a), 3), long=1., year=year))
