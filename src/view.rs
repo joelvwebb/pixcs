@@ -286,6 +286,8 @@ impl View {
     /// The word on a key, made narrower where the key is.
     fn legend(&self, s: &str, x: f32, y: f32, w: f32, c: Color) { let k = (w / self.width(s)).min(2. / 3.); self.big(s, x - self.width(s) * k / 2., y, c, k) }
     fn small(&self, s: &str, x: f32, y: f32, c: Color) { self.big(s, x - self.width(s) / 3., y, c, 2. / 3.) }
+    /// As much of a text as `w` has room for: without what follows its last comma, then without its last words.
+    pub fn fit<'a>(&self, mut s: &'a str, w: f32) -> &'a str { if self.width(s) > w { s = s.rsplit_once(", ").map_or(s, |p| p.0) } while self.width(s) > w { let Some((a, _)) = s.rsplit_once(' ') else { return "" }; s = a.trim_end_matches(',') } s }
     pub fn right(&self, s: &str, x: f32, y: f32, c: Color) { self.text(s, x - self.width(s), y, c) }
     pub fn mid(&self, s: &str, x: f32, y: f32, c: Color) { self.text(s, x - self.width(s) / 2., y, c) }
 

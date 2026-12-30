@@ -133,7 +133,7 @@ fn open(l: &Land, p: Vec2) -> bool { (0..9).all(|i| [-40., -12., 0., 12., 40.].i
 /// Whose side a place to start is on.
 pub fn red(start: usize) -> bool { pad(start).map_or(start >= shore(), pad_red) }
 /// Where an aircraft can start: its fields and ships, and for a helicopter the forward bases of its side as well.
-pub fn places_for(make: usize) -> Vec<usize> { let mut v: Vec<usize> = starts(make).collect(); if of(make).is_some() && !here().sand() { let r = AIR[make].red as usize * 3; v.extend((r..r + 3).map(|k| places() + k)) } v }
+pub fn places_for(make: usize) -> Vec<usize> { let mut v: Vec<usize> = starts(make).collect(); if of(make).is_some() && !here().sand() { let r = crate::sim::is_red(make) as usize * 3; v.extend((r..r + 3).map(|k| places() + k)) } v }
 
 /// Falls faster than this, slides faster than this, or stands on ground steeper than this, and it breaks: m/s, m/s, rise over run.
 const HARD: f32 = 5.; const SKID: f32 = 7.; const STEEP: f32 = 0.27;
@@ -141,7 +141,7 @@ fn ramp(a: f32, b: f32, x: f32) -> f32 { crate::land::smooth(a, b, x) }
 
 /// The helicopters each side has in this war. They fly errands by themselves too; the squadrons of the war are in `crews`.
 pub fn fleet(red: bool) -> &'static [usize] { match (here().id, red) {
-    ("korea51", false) => &[188, 187], ("bering65", false) => &[181, 188, 186, 184, 220, 218], ("bering65", true) => &[206, 207, 223], ("bering30", false) => &[196, 198, 200, 197, 199, 195, 221, 217], ("bering30", true) => &[208, 213, 214, 212, 222], ("vietnam72", false) => &[181, 182, 183, 184, 185, 186], ("vietnam72", true) => &[206, 207], ("yom73", false) => &[181], ("yom73", true) => &[207, 206], ("arctic75", false) => &[181, 184, 186, 217, 218, 219, 220], ("arctic75", true) => &[207, 211, 222, 223],
+    ("korea51", false) => &[188, 187], ("bering65", false) => &[181, 188, 186, 184, 220, 218], ("bering65", true) => &[206, 207, 223], ("bering30", false) => &[196, 198, 200, 197, 199, 195, 221, 217], ("bering30", true) => &[208, 213, 214, 212, 222], ("vietnam66", false) => &[181, 182, 184, 185, 186], ("vietnam66", true) => &[206], ("vietnam72", false) => &[181, 182, 183, 184, 185, 186], ("vietnam72", true) => &[206, 207], ("yom73", false) => &[181], ("yom73", true) => &[207, 206], ("arctic75", false) => &[181, 184, 186, 217, 218, 219, 220], ("arctic75", true) => &[207, 211, 222, 223],
     ("iran80", false) => &[181, 184, 183], ("iran80", true) => &[207, 209, 205], ("falklands82", false) => &[203, 201, 202], ("falklands82", true) => &[204, 220], ("baltic84", false) => &[181, 202, 217], ("baltic84", true) => &[207, 210, 211, 212, 222, 223],
     ("europe85", false) => &[189, 193, 190, 183, 202], ("europe85", true) => &[208, 210, 209, 212], ("gulf91", false) => &[189, 193, 190, 191, 192, 195, 194], ("gulf91", true) => &[207, 209, 205], ("taiwan", false) => &[193, 181, 191, 195, 194, 219, 217, 220], ("taiwan", true) => &[208],
     ("korea30", false) => &[196, 198, 197, 200, 199, 195, 221, 217], ("korea30", true) => &[208, 209], ("taiwan30", false) => &[196, 198, 197, 200, 199, 195, 221, 217], ("taiwan30", true) => &[216, 215, 208, 212], ("arctic30", false) => &[196, 198, 200, 197, 199, 195, 221, 217], ("arctic30", true) => &[208, 213, 214, 212, 222], _ => &[] } }
@@ -150,7 +150,7 @@ pub fn own_way(make: usize) -> bool { of(make).is_some() || crate::asw::hunts(ma
 /// What a helicopter is sent to do: the jobs its cabin is made for, and those its weapons are made for, as far as this war has them.
 pub fn duties(make: usize, red: bool) -> Vec<Duty> { let v = crate::war::duties(red); let arms = |k: usize| loads(make).iter().any(|l| l.1[k] > 0); crate::war::jobs(red).iter().copied().filter(|d| fits(*d, make).is_some()).chain(v.iter().copied().filter(|d| match d { Duty::Support | Duty::Column => arms(6) || arms(9), Duty::Strike => arms(6), Duty::Ships => arms(5), _ => false })).chain((crate::asw::deep() && crate::asw::hunts(make)).then_some(Duty::Subs)).collect() }
 /// Who meets it in a fight: a machine of the other side with weapons like its own.
-pub fn rival(make: usize) -> usize { let armed = |k: usize| AIR[k].rounds > 0.; let far = |k: usize| (HELOS[k - FIRST].top - HELOS[make - FIRST].top).abs() + (AIR[k].old != AIR[make].old) as u8 as f32 * 40. + (armed(k) != armed(make)) as u8 as f32 * 99.; (FIRST..FIRST + HELOS.len()).filter(|k| AIR[*k].red != AIR[make].red).min_by(|a, b| far(*a).total_cmp(&far(*b))).unwrap() }
+pub fn rival(make: usize) -> usize { let armed = |k: usize| AIR[k].rounds > 0.; let far = |k: usize| (HELOS[k - FIRST].top - HELOS[make - FIRST].top).abs() + (AIR[k].old != AIR[make].old) as u8 as f32 * 40. + (armed(k) != armed(make)) as u8 as f32 * 99.; (FIRST..FIRST + HELOS.len()).filter(|k| crate::sim::is_red(*k) != crate::sim::is_red(make)).min_by(|a, b| far(*a).total_cmp(&far(*b))).unwrap() }
 const CALLS: [[&str; PADS / 2]; 2] = [["Dustoff 64", "Rattler 21", "Muleskinner 7"], ["Transport 12", "Transport 27", "Transport 41"]];
 
 impl Jet {
@@ -200,7 +200,10 @@ impl Fight {
 }
 
 /// The standard load for a job, if the helicopter has one that fits.
-pub fn fits(d: Duty, make: usize) -> Option<usize> { let want = need(d)?; loads(make).iter().position(|l| l.1[want] > 0) }
+pub fn fits(d: Duty, make: usize) -> Option<usize> {
+    let worth = |l: &crate::sim::Load| if let Some(w) = need(d) { (l[w] > 0) as u32 } else if !own_way(make) { 0 } else { match d { Duty::Support | Duty::Column | Duty::Strike => l[6] as u32 * 10 + l[9] as u32, Duty::Ships => l[5] as u32, Duty::Subs => l[14] as u32, _ => 0 } };
+    let v = loads(make); let best = v.iter().map(|l| worth(&l.1)).max().filter(|w| *w > 0)?; v.iter().position(|l| worth(&l.1) == best)
+}
 /// Only a helicopter can do it. Pilots are also saved by covering them, so that one is not among them.
 pub fn cabin_job(d: Duty) -> bool { need(d).is_some() && d != Duty::Rescue }
 /// The row of STORES a job cannot do without.

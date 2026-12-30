@@ -136,7 +136,7 @@ impl Client {
         let mut f = Fight::visit(self.war.as_ref().unwrap(), start, load, self.row as u32 * 77 + 1).flying(kind); if let Some(Down::Air { t, sea, .. }) = &self.sky { f.t = *t; for d in &mut f.decks { d.begin(*sea); d.sail(*t); d.sail(*t) } } f.park(start, n); f.under(self.war.as_ref().unwrap()); self.fill(&mut f); f
     }
     /// A round of Into the Merge, for this pilot in the aircraft `kind`.
-    pub fn round(&self, kind: usize) -> Fight { let mut f = Fight::arena(self.war.as_ref().unwrap(), Role::Guest); f.jets[0] = merge::jet(f.land, self.row, kind, AIR[kind].red); (f.flew, f.cleared, f.master, f.mode, f.arm) = (true, true, true, Mode::Air, Arm::Gun); f.say(&self.call); self.fill(&mut f); f }
+    pub fn round(&self, kind: usize) -> Fight { let mut f = Fight::arena(self.war.as_ref().unwrap(), Role::Guest); f.jets[0] = merge::jet(f.land, self.row, kind, crate::sim::is_red(kind)); (f.flew, f.cleared, f.master, f.mode, f.arm) = (true, true, true, Mode::Air, Arm::Gun); f.say(&self.call); self.fill(&mut f); f }
     /// Put the world as last heard into a fight that was just set up.
     pub fn fill(&self, f: &mut Fight) { self.fill_ground(f); if let Some(m) = &self.sky { self.fill_air(f, m) } self.fill_work(f) }
     fn fill_air(&self, f: &mut Fight, m: &Down) {

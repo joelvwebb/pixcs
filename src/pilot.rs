@@ -98,8 +98,8 @@ pub struct Look { pub kit: usize, who: [u8; PERSON], gear: [u8; GEARS] }
 fn at<T>(v: &[T], n: u8) -> &T { &v[n as usize % v.len()] }
 /// The uniform for an aircraft in this war, by the country of its paint, then by what it is, then by its side.
 pub fn wears(w: &World, make: usize, nat: &str) -> usize {
-    if w.sand() { let flown = |k: &Kit| k.flown.iter().any(|f| f.1.contains(&make)); return KITS.iter().position(|k| k.nats.contains(&nat)).or_else(|| KITS.iter().position(flown)).or_else(|| KITS.iter().position(|k| k.red == AIR[make].red)).unwrap_or(0) }      // whoever flew it anywhere
-    let here = |k: &Kit| k.flown.iter().find(|f| f.0 == w.id).map(|f| f.1); let red = if w.crews.concat().contains(&make) { w.crews[1].contains(&make) } else { AIR[make].red };
+    if w.sand() { let flown = |k: &Kit| k.flown.iter().any(|f| f.1.contains(&make)); return KITS.iter().position(|k| k.nats.contains(&nat)).or_else(|| KITS.iter().position(flown)).or_else(|| KITS.iter().position(|k| k.red == crate::sim::is_red(make))).unwrap_or(0) }      // whoever flew it anywhere
+    let here = |k: &Kit| k.flown.iter().find(|f| f.0 == w.id).map(|f| f.1); let red = if w.crews.concat().contains(&make) { w.crews[1].contains(&make) } else { crate::sim::is_red(make) };
     KITS.iter().position(|k| here(k).is_some() && k.nats.contains(&nat)).or_else(|| KITS.iter().position(|k| here(k).is_some_and(|m| m.contains(&make)))).or_else(|| KITS.iter().position(|k| k.red == red && here(k).is_some_and(|m| m.is_empty()))).unwrap_or(0)
 }
 impl Look {

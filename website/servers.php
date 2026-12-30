@@ -23,7 +23,8 @@ function look(array $all): array {
     return $out;
 }
 function tidy(mixed $i, string $at): ?array {
-    if (!is_array($i) || ($i['at'] ?? '') !== $at) return null;
+    // the port of a server at home has no https, though many hosts write it: the same name and port is the same server
+    $bare = fn ($s) => is_string($s) ? preg_replace('~^https?://~', '', $s) : null; if (!is_array($i) || $bare($i['at'] ?? null) !== $bare($at)) return null;
     foreach (['version' => 12, 'name' => 40, 'scenario' => 20] as $k => $n) if (!is_string($i[$k] ?? null) || !preg_match("~^[ -\\~]{1,$n}$~D", $i[$k])) return null;
     foreach (['pilots', 'most'] as $k) if (!is_int($i[$k] ?? null) || $i[$k] < 0 || $i[$k] > 24) return null;
     return ['version' => $i['version'], 'name' => $i['name'], 'scenario' => $i['scenario'], 'merge' => !empty($i['merge']), 'pilots' => $i['pilots'], 'most' => $i['most'], 'locked' => !empty($i['locked']), 'at' => $at];
@@ -37,9 +38,10 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     $who = change(function (&$d) use ($now) { $w = substr(hash('sha256', $d['salt'].$_SERVER['REMOTE_ADDR']), 0, 16); $d['asks'] = array_filter($d['asks'], fn ($t) => $t > $now - 5); if (isset($d['asks'][$w])) return null; $d['asks'][$w] = $now; return $w; });
     if (!$who) reply('text/plain', 'One moment. Try again in a few seconds.', 429);
     if (!place($at)) reply('text/plain', 'That address cannot be reached from the internet.', 400);
-    $i = look([$at])[$at] ?? null; if (!$i) reply('text/plain', 'The website could not reach your server at that address, so it is not in the list yet. Check the tunnel or the port of your router.', 400);
+    $both = [$at]; if (preg_match('~^https://.+:\d+$~D', $at)) $both[] = 'http'.substr($at, 5); $got = look($both); foreach ($both as $a) if ($i = $got[$a] ?? null) { $at = $a; break; }
+    if (!$i) reply('text/plain', 'The website could not reach your server at that address, so it is not in the list yet. Check the tunnel or the port of your router.', 400);
     $full = change(function (&$d) use ($at, $i, $who, $now) { $mine = count(array_filter($d['servers'], fn ($s, $k) => $s['who'] == $who && $k != $at, ARRAY_FILTER_USE_BOTH)); if ($mine >= PER_VISITOR || count($d['servers']) >= MOST && !isset($d['servers'][$at])) return true; $d['servers'][$at] = ['info' => $i, 'seen' => $now, 'on' => true, 'who' => $who]; return false; });
-    reply('text/plain', $full ? 'The list is full.' : 'Your server is in the list.', $full ? 400 : 200);
+    reply('text/plain', $full ? 'The list is full.' : "Your server is in the list as $at.", $full ? 400 : 200);
 }
 $old = change(function (&$d) use ($now) { if ($d['looked'] > $now - FRESH) return []; $d['looked'] = $now; return array_keys($d['servers']); });
 if ($old) { $new = look($old); change(function (&$d) use ($old, $new, $now) { foreach ($old as $at) { if (!isset($d['servers'][$at])) continue; $s = &$d['servers'][$at]; if (isset($new[$at])) [$s['info'], $s['seen'], $s['on']] = [$new[$at], $now, true]; else { $s['on'] = false; if ($s['seen'] < $now - KEEP) unset($d['servers'][$at]); } unset($s); } }); }

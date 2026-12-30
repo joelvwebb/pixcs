@@ -169,7 +169,7 @@ const SIGHT: f32 = 18000.;
 #[cfg(test)]
 mod tests {
     use super::*; use macroquad::prelude::vec3; use crate::{land::{country, go}, sim::{loads, starts, Ctl, AIR}, war::duties};
-    fn flight(w: &War, d: Duty, make: usize) -> Fight { let red = AIR[make].red; let t = w.own(d, crate::land::here().north, red); Fight::war(w, &t, None, starts(make).start, loads(make)[0].1, 9).flying(make) }
+    fn flight(w: &War, d: Duty, make: usize) -> Fight { let red = crate::sim::is_red(make); let t = w.own(d, crate::land::here().north, red); Fight::war(w, &t, None, starts(make).start, loads(make)[0].1, 9).flying(make) }
     #[test] fn the_atoll_is_where_the_map_says() { go("midway42"); let l = country(); for y in [-1200., -600., 0., 600., 1200.] { let p = BASES[0].world(0., y); assert!(!l.sea(p.x, p.y) && (l.height(p.x, p.y) - 4.).abs() < 2.5, "{y}: {}", l.height(p.x, p.y)) } for (x, y) in [(250., 330.), (380., 160.), (-300., -900.)] { let p = BASES[0].world(x, y); assert!(!l.sea(p.x, p.y), "{x} {y} is in the sea") } for k in 0..7 { let p = spot(&War::new(5, 1), k); assert!(l.sea(p.x, p.y)) } }
     /// Nobody strikes a fleet that has not been found, and finding it opens the way for everybody.
     #[test] fn first_search_then_strike() { go("midway42"); let mut w = War::new(77, 1); for _ in 0..40 { for red in [false, true] { assert!(w.task(Duty::Ships, red).is_none() && duties(red).contains(&Duty::Search)) } }

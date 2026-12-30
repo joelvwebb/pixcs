@@ -83,7 +83,7 @@ impl Shelf {
     pub fn at(&self, i: usize) -> Option<usize> { let n = first(self.pick, self.list.len(), SHOWN) + i; (i < SHOWN && n < self.list.len()).then_some(n) }
     pub fn show(&self, v: &View, book: &Log, note: &str, mouse: Vec2) {
         shade(v, "Own missions"); v.panel(36., 48., 230., 264., "Yours first, then the examples"); for i in 0..SHOWN { let Some(k) = self.at(i) else { break }; let ((p, m), r) = (&self.list[k], Shelf::row(i)); row(r, k == self.pick, mouse); v.text(&m.name, r.x + 6., r.y + 3., if k == self.pick { AMBER } else { PALE }); if let Some(n) = book.best.get(&format!("Own: {}", m.name)) { v.right(&n.to_string(), r.right() - 6., r.y + 3., GREEN) } else if p.is_none() { v.right("Example", r.right() - 6., r.y + 3., DIM) } }
-        let (p, m) = &self.list[self.pick]; v.panel(278., 48., 338., 264., &m.name); v.text(name_of(&m.war), 288., 70., GREEN); v.right(&m.make, 606., 70., GREEN); let y = v.wrap(if m.text.is_empty() { "No briefing." } else { &m.text }, 288., 86., 318., PALE) + 8.; let me = AIR[m.make()].red;
+        let (p, m) = &self.list[self.pick]; v.panel(278., 48., 338., 264., &m.name); v.text(name_of(&m.war), 288., 70., GREEN); v.right(&m.make, 606., 70., GREEN); let y = v.wrap(if m.text.is_empty() { "No briefing." } else { &m.text }, 288., 86., 318., PALE) + 8.; let me = crate::sim::is_red(m.make());
         let mut y = y; for (title, own) in [("Against you", false), ("On your side", true)] { let s: Vec<String> = m.things.iter().filter(|t| (t.red == me) == own).map(|t| format!("{}{}{}", if t.goal { "*" } else { "" }, t.what.name(t.red, me).to_lowercase().replace(' ', "_"), if t.n > 1 { format!("_x{}", t.n) } else { String::new() })).collect(); if s.is_empty() { continue } v.text(title, 288., y, AMBER); y = v.wrap(&s.join(", "), 288., y + 11., 318., PALE) + 6. } if m.things.iter().any(|t| t.goal) { v.wrap("* is what it is about: destroy the enemy's, keep your own.", 288., y, 318., DIM); }
         let s = if !note.is_empty() { note.to_string() } else if self.bad > 0 { format!("{} files in the missions folder could not be used.", self.bad) } else { "Copy puts a mission in the clipboard as text. Send it to a friend, who copies it and presses Paste here.".into() }; v.wrap(&s, 288., 288., 318., if note.is_empty() { DIM } else { AMBER });
         buttons(v, &["Enter  Fly", if p.is_some() { "E  Edit" } else { "E  Edit a copy" }, "N  New", "C  Copy", "V  Paste", if p.is_some() { "Del  Delete" } else { "" }, "Esc  Back"], mouse); if self.sure { crate::room::ask(v, "Delete this mission?", &format!("{} is removed from this computer. This cannot be undone.", m.name), &["Enter  Delete", "Esc  Keep it"], mouse) }
@@ -104,7 +104,7 @@ pub fn tool_row(i: usize) -> Rect { Rect::new(8. + (i % 2) as f32 * 98., 157. + 
 pub fn part_row(i: usize) -> Rect { Rect::new(8., 266. + i as f32 * 12., 196., 12.) }
 impl Desk {
     pub fn new(made: Made, path: Option<PathBuf>) -> Desk { let w = crate::room::whole(); let mid = if made.things.is_empty() { w } else { let n = made.things.len() as f32; (made.things.iter().map(|t| t.at()).sum::<Vec2>() / n, 500.) }; Desk { made, path, row: 0, ours: false, hand: Hand::Free, pick: None, map: mid } }
-    pub fn red(&self) -> bool { AIR[self.made.make()].red }
+    pub fn red(&self) -> bool { crate::sim::is_red(self.made.make()) }
     /// The side whose things the palette offers.
     fn side(&self) -> bool { self.red() == self.ours }
     pub fn tools(&self) -> Vec<What> { WHATS.into_iter().filter(|w| w.fits(self.side())).collect() }
@@ -115,7 +115,7 @@ impl Desk {
         let m = &mut self.made; let on = |n: usize, all: usize| (n as i32 + by).rem_euclid(all as i32) as usize; let make = m.make();
         match self.row {
             2 => { if !m.things.is_empty() || m.air.is_some() { return Err("Another country needs an empty map. Remove everything first, or make a new mission.".into()) } let w = &crate::land::wars()[on(crate::land::wars().iter().position(|w| w.id == m.war).unwrap_or(0), crate::land::wars().len())]; (m.war, m.make, m.start, m.load) = (w.id.into(), AIR[w.crews[0][0]].name.into(), 0, 0); return Ok(Some(w.id)) }
-            3 => { let all = crews(m.world()); let red = AIR[make].red; let at = all.iter().position(|k| *k == make).unwrap_or(0); let k = all[on(at, all.len())]; (m.make, m.load) = (AIR[k].name.into(), 0); if AIR[k].red != red { m.start = sim::starts(k).start } else if !sim::starts(k).contains(&m.start) { m.start = sim::starts(k).start } }
+            3 => { let all = crews(m.world()); let red = crate::sim::is_red(make); let at = all.iter().position(|k| *k == make).unwrap_or(0); let k = all[on(at, all.len())]; (m.make, m.load) = (AIR[k].name.into(), 0); if crate::sim::is_red(k) != red { m.start = sim::starts(k).start } else if !sim::starts(k).contains(&m.start) { m.start = sim::starts(k).start } }
             4 => { let r = sim::starts(make); let n = r.len() + 1; let at = if m.air.is_some() { n - 1 } else { m.start.clamp(r.start, r.end - 1) - r.start }; let k = on(at, n); if k == n - 1 { let p = self.map.0; m.air = Some((p.x as i32, p.y as i32)); self.hand = Hand::Start } else { (m.air, m.start) = (None, r.start + k); self.hand = Hand::Free } }
             5 => m.load = on(m.load, sim::loads(make).len() + 1), 6 => m.time = on(m.time, times), 7 => m.weather = on(m.weather, crate::made::WEATHERS), _ => {}
         } Ok(None)
@@ -137,7 +137,7 @@ impl Desk {
     pub fn change(&mut self, i: usize, by: i32) -> Result<(), String> {
         let Some(k) = self.pick else { return Ok(()) }; let name = self.parts().get(i).map_or("", |p| p.0); let all = crews(self.made.world()); let t = self.made.things[k].clone();
         match name { "How many" => { let n = (t.n as i32 + by).clamp(1, 8) as u32; if n > t.n && t.what.flies() && !self.made.room(t.what, n - t.n) { return Err("There is no room for more aircraft.".into()) } self.made.things[k].n = n }
-            "Aircraft" => { let v: Vec<&str> = [""].into_iter().chain(all.iter().filter(|m| AIR[**m].red == t.red).map(|m| AIR[*m].name)).collect(); let at = v.iter().position(|n| *n == t.make).unwrap_or(0) as i32; self.made.things[k].make = v[(at + by).rem_euclid(v.len() as i32) as usize].into() } "Must be destroyed" | "Must not be lost" => self.made.things[k].goal = !t.goal, "" => {} _ => self.hand = Hand::To(k) } Ok(())
+            "Aircraft" => { let v: Vec<&str> = [""].into_iter().chain(all.iter().filter(|m| crate::sim::is_red(**m) == t.red).map(|m| AIR[*m].name)).collect(); let at = v.iter().position(|n| *n == t.make).unwrap_or(0) as i32; self.made.things[k].make = v[(at + by).rem_euclid(v.len() as i32) as usize].into() } "Must be destroyed" | "Must not be lost" => self.made.things[k].goal = !t.goal, "" => {} _ => self.hand = Hand::To(k) } Ok(())
     }
     pub fn remove(&mut self) { if let Some(i) = self.pick.take() { self.made.things.remove(i); self.hand = Hand::Free } }
     pub fn show(&self, v: &View, f: &sim::Fight, times: &[&str], weather: &[&str], note: &str, mouse: Vec2) {

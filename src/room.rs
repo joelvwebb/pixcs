@@ -318,18 +318,20 @@ pub const ABOUT: [(&str, &str); 224] = [
     ("US Navy patrol squadrons", "A Boeing 737 with a bomb bay. It drops its buoys from high up and listens to 120 of them at a time, where the Orion had to go down to the waves."),
     ("Soviet Naval Aviation", "The Il-18 airliner with the wing moved forward, a radar in a dome under the chin and a computer that places the buoys itself. The Soviet Orion, flown from the far north and the Pacific coast."),
     ("Soviet Naval Aviation", "The Seagull: a flying boat with wheels. The wings are bent to hold the propellers out of the spray. It works near its own coast, where the submarines of the enemy wait for those of the fleet.")];
-/// The aircraft a campaign can be flown in: the defenders first, then the PLA.
-pub fn crews() -> Vec<usize> { here().crews.concat() }
-/// How many of the cards belong to the defenders.
-pub fn blues() -> usize { here().crews[0].len() }
-pub fn card(i: usize) -> Rect { let (side, row) = if i < blues() { (0, i) } else { (1, i - blues()) }; let step = 168. / blues().max(8) as f32; Rect::new(48. + side as f32 * 277., 62. + row as f32 * step, 267., step - 2.) }
+/// The aircraft a campaign can be flown in, the defenders and then the others: the squadrons on one page, helicopters and patrol aircraft on the `other`.
+pub fn crews(other: bool) -> [&'static [usize]; 2] { if other { [false, true].map(crate::helo::fleet) } else { here().crews } }
+/// The card of an aircraft, with `blues` cards on the left side.
+pub fn card(i: usize, blues: usize) -> Rect { let (side, row) = if i < blues { (0, i) } else { (1, i - blues) }; let step = 168. / blues.max(8) as f32; Rect::new(48. + side as f32 * 277., 62. + row as f32 * step, 267., step - 2.) }
+/// The button between the two pages.
+pub const SWAP: Rect = Rect::new(460., 306., 132., 15.);
 /// A new war starts with the aircraft you fly, which decides the side as well. `choice` is a row of AIR.
 pub fn pilot(v: &View, choice: usize, w: &War, online: Option<String>, mouse: Vec2) {
     draw_rectangle(0., 0., W, H, Color::new(0.04, 0.05, 0.09, 0.45)); v.mid("What do you fly? Arrows choose, or click one", 320., 24., PALE); if let Some(s) = online { v.mid(&s, 320., 328., GREEN) } else if w.started() { v.mid(&format!("A new campaign takes the place of the saved one ({}, {} sorties).", w.clock(), w.flown), 320., 328., RED) }
-    for (i, s) in here().words.sides.iter().enumerate() { v.mid(s, card(i * blues()).center().x, 48., [BLUE, RED][i]) }
-    for (i, k) in crews().into_iter().enumerate() { let r = card(i); let on = k == choice; draw_rectangle(r.x, r.y, r.w, r.h, Color::new(0.10, 0.11, 0.14, if on { 0.95 } else { 0.7 })); draw_rectangle(r.x, r.y, 3., r.h, if i < blues() { BLUE } else { RED }); if on || r.contains(mouse) { draw_rectangle_lines(r.x - 2., r.y - 2., r.w + 4., r.h + 4., 3., if on { AMBER } else { PALE }) } v.text(sim::AIR[k].name, r.x + 12., r.y + (r.h / 2. - 4.).min(8.), if on { AMBER } else { PALE }); v.right(&whose(k), r.x + r.w - 10., r.y + (r.h / 2. - 4.).min(8.), PALE) }
+    let other = crate::helo::own_way(choice); let cards = crews(other); let blues = cards[0].len();
+    for (i, s) in here().words.sides.iter().enumerate() { v.mid(s, card(i * blues, blues).center().x, 48., [BLUE, RED][i]) }
+    for (i, k) in cards.concat().into_iter().enumerate() { let r = card(i, blues); let on = k == choice; draw_rectangle(r.x, r.y, r.w, r.h, Color::new(0.10, 0.11, 0.14, if on { 0.95 } else { 0.7 })); draw_rectangle(r.x, r.y, 3., r.h, if i < blues { BLUE } else { RED }); if on || r.contains(mouse) { draw_rectangle_lines(r.x - 2., r.y - 2., r.w + 4., r.h + 4., 3., if on { AMBER } else { PALE }) } v.text(sim::AIR[k].name, r.x + 12., r.y + (r.h / 2. - 4.).min(8.), if on { AMBER } else { PALE }); v.right(v.fit(&whose(k), r.w - 32. - v.width(sim::AIR[k].name)), r.x + r.w - 10., r.y + (r.h / 2. - 4.).min(8.), PALE) }
     v.panel(48., 236., 544., 60., &format!("{}, {}", sim::AIR[choice].name, whose(choice))); v.wrap(if let Some(s) = here().script() { s.note(choice).map(|n| n.1) } else if here().falk() { crate::falk::note(choice) } else if here().euro() { crate::europe::note(choice).map(|n| n.1) } else if here().gulf() { crate::gulf::note(choice) } else { None }.unwrap_or(ABOUT[choice].1), 58., 258., 524., PALE);
-    button(v, 190., 306., 80., "Esc  Back", mouse); button(v, 370., 306., 80., "Enter  Fly it", mouse);
+    button(v, 190., 306., 80., "Esc  Back", mouse); button(v, 370., 306., 80., "Enter  Fly it", mouse); if !crews(true).concat().is_empty() { button(v, SWAP.x, SWAP.y, SWAP.w, if other { "Tab  Airplanes" } else { "Tab  Helicopters and patrol" }, mouse) }
 }
 
 /// The ready room: steel walls, the strategic map on the board and the backs of the chairs in front of it.
