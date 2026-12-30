@@ -4,6 +4,11 @@ python3 website/changes.py deb: the notes of this version for the package descri
 import datetime, re, sys, textwrap
 from html import escape
 from pathlib import Path
+# What comes next, in this order; the website shows it, and python3 website/changes.py plan prints it for the README. Take a release out when it goes into the log below.
+plan = [('3.1', 'Start-up, ground crews and Canada', ['Start the engine yourself when you begin on a parking place, with an external power unit beside the aircraft that needed one.', 'Ground crews that work differently on a carrier and on an airfield.', 'The Canadian CF-5 for Arctic 1975, and bare metal or camouflage for the CF-5 and the CF-104.', 'The right Starfighter squadrons on every map.', 'A question before Esc leaves a mission or a campaign.', 'Multiplayer opens with the list of servers, with a star for your favourites and separate buttons for the local network and for typing an address.', 'Repairs to the look of the Huey, the Chickasaw, the Apache, the F-100 and the Starfighter, and a better A-10 cockpit.']),
+    ('3.2', 'North Atlantic, Israel and Sinai', ['North Atlantic, a new map from Scotland to Iceland and Norway: the Battle of the Atlantic in 1943, the Iceland Gap in 1991 and an invented crisis in 2030.', 'The High Arctic, a second map for 1991 and 2030, with CFB Alert, Thule and the North Pole.', 'Three more campaigns on the map of Israel and Sinai: 1948, 1967 and an invented one in 2030.', 'New landmarks there, among them Masada and the Old City of Jerusalem.']),
+    ('3.3', 'Cockpits and large aircraft', ['Look around the whole cockpit, also behind you.', 'More detail in every cockpit, the largest aircraft first, and both seats in bombers with two pilots.', 'The helmet of the F-35 shows what is below the aircraft.', 'Better models of the helicopters, the bombers and the other large aircraft.']),
+    ('3.4', 'The Balkans and Korea 1994', ['The Balkans, a new map: Bosnia in 1995, Kosovo in 1999 and an invented crisis in 2030.', 'Korea in 1994, where the talks about the reactor at Yongbyon fail.'])]
 log = [('3.0.1', [('New', ['Helicopters and submarine hunters can be your own aircraft in every campaign that has them, and on servers, for either side: from the Mi-4 and the Hind to the Ka-52, the Z-10 and the Il-38. Press Tab where you choose what to fly.', 'Vietnam 1966 has its helicopters: Hueys and gunships, the Chinook, the Jolly Green Giant and the Sea King, and the Mi-4 for the North.']),
     ('Better', ['On a server, the board shows each pilot only work that the aircraft can do.', 'Helicopters on land report to a forward base close to the front at the start of a campaign.']),
     ('Fixed', ['The A-4C of Argentina fights for Argentina in the Falklands. It signed up with the British before.', 'A helicopter gets a load that suits an attack task, and the ready room shows the right distance from a forward base.', 'A server listed with https in front of its address is found when its port only answers http.', 'Long unit names no longer run into the name of the aircraft where you choose what to fly.', 'Choosing a server with a password in the server browser gives you time to type it.'])]),
@@ -44,6 +49,7 @@ log = [('3.0.1', [('New', ['Helicopters and submarine hunters can be your own ai
         ('0.6.0', [('New', ['The companion app for Android phones and tablets.'])])]
 
 if __name__ == '__main__':
+    if sys.argv[1:] == ['plan']: print('\n\n'.join(f'**{v}: {t}**\n\n'+'\n'.join('- '+x for x in l) for v, t, l in plan)); sys.exit()
     v = re.search(r'^version = "(.*)"', (Path(__file__).resolve().parent.parent/'Cargo.toml').read_text(), re.M)[1]; notes = dict(log).get(v) or sys.exit(f'website/changes.py says nothing about {v}')
     if sys.argv[1] == 'deb':
         print(f' .\n New in version {v}:')

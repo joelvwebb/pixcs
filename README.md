@@ -694,7 +694,36 @@ The game is written with [macroquad](https://macroquad.rs). `src/sim.rs` holds t
 
 ## What comes next
 
-The Eastern Front comes next. Nothing here has a date.
+The next releases, in this order. The plan can still change, and nothing here has a date.
+
+**3.1: Start-up, ground crews and Canada**
+
+- Start the engine yourself when you begin on a parking place, with an external power unit beside the aircraft that needed one.
+- Ground crews that work differently on a carrier and on an airfield.
+- The Canadian CF-5 for Arctic 1975, and bare metal or camouflage for the CF-5 and the CF-104.
+- The right Starfighter squadrons on every map.
+- A question before Esc leaves a mission or a campaign.
+- Multiplayer opens with the list of servers, with a star for your favourites and separate buttons for the local network and for typing an address.
+- Repairs to the look of the Huey, the Chickasaw, the Apache, the F-100 and the Starfighter, and a better A-10 cockpit.
+
+**3.2: North Atlantic, Israel and Sinai**
+
+- North Atlantic, a new map from Scotland to Iceland and Norway: the Battle of the Atlantic in 1943, the Iceland Gap in 1991 and an invented crisis in 2030.
+- The High Arctic, a second map for 1991 and 2030, with CFB Alert, Thule and the North Pole.
+- Three more campaigns on the map of Israel and Sinai: 1948, 1967 and an invented one in 2030.
+- New landmarks there, among them Masada and the Old City of Jerusalem.
+
+**3.3: Cockpits and large aircraft**
+
+- Look around the whole cockpit, also behind you.
+- More detail in every cockpit, the largest aircraft first, and both seats in bombers with two pilots.
+- The helmet of the F-35 shows what is below the aircraft.
+- Better models of the helicopters, the bombers and the other large aircraft.
+
+**3.4: The Balkans and Korea 1994**
+
+- The Balkans, a new map: Bosnia in 1995, Kosovo in 1999 and an invented crisis in 2030.
+- Korea in 1994, where the talks about the reactor at Yongbyon fail.
 
 ## Report a problem
 

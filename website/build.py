@@ -6,7 +6,7 @@ from pathlib import Path
 from PIL import Image
 HERE = Path(__file__).resolve().parent; ROOT = HERE.parent; SITE = HERE/'site'; sys.path.insert(0, str(ROOT.parent/'game-store'))  # the same letters as art/font.py, without numpy
 import font
-from changes import log
+from changes import log, plan
 esc = html.escape
 V = re.search(r'^version = "(.*)"', (ROOT/'Cargo.toml').read_text(), re.M)[1]
 FILES = {'game': f'pixcs_{V}_amd64.deb', 'snap': f'pixcs_{V}_amd64.snap', 'windows': f'pixcs-{V}-windows-setup.exe', 'android': f'pixcs-{V}-android.apk', 'app': f'pixcs-companion-{V}.apk', 'server': f'pixcs-server-{V}.tar.gz', 'arm64': f'pixcs-server-{V}-arm64.tar.gz', 'armv7': f'pixcs-server-{V}-armv7.tar.gz', 'host': f'pixcs-server-{V}.apk'}
@@ -304,7 +304,6 @@ def campaigns():
     ideas = [('1958', 'Second Strait Crisis', 'The islands of Kinmen are under fire. Small jets with guns, early Sidewinders and no radar missiles, turning over a narrow strait.', 'MiG-19P, F-104G', 'an early Sabre and older opponents'),
         ('1986', 'Gulf of Sidra', 'Libya draws a line across the sea. Short, tense carrier flights against missile sites on the coast, with MiG-23s sent out to look.', 'F/A-18C, A-7E, A-6E, F-14B, MiG-23', 'a map of the Libyan coast'),
         ('1987', 'The Fulda Gap', 'Two armies on one German front, and hundreds of aircraft over it. The busiest sky of them all.', 'F-15C, F-16C, F-4E, MiG-29, MiG-23, MiG-21', 'a map of central Germany and armies on the move'),
-        ('1995', 'Bosnia', 'Deliberate Force, flown from the Adriatic. Mountains, bad weather, small targets and strict rules about what may be hit.', 'F/A-18C, F-16C, F-15C, F-14B', 'a mountain map and rules of engagement'),
         ('2010s', 'Border patrol', 'An invented modern crisis in the high mountains, with long radar missiles and jammers on both sides.', 'JF-17, F-16C, MiG-29', 'a mountain map and newer air defence')]
     write('campaigns.html', 'PixCS campaigns', 'The twenty-four campaigns in PixCS, from the Battle of Britain to the Arctic, Taiwan and Korea in 2030, and ideas for campaigns that may follow.', head('Campaigns', 'Twenty-four campaigns are in the game today. Each keeps its own war, so you can leave one and go on with another.')+f'''
 <section><div class="two"><div><h2>{px('Battle of Britain 1940')}</h2><p>August 1940. The Luftwaffe tries to break Fighter Command, and barges gather in the French ports. Most of it is fought in the air: meet the raids before they reach the airfields, or bring your bombers there and back.</p>
@@ -367,7 +366,8 @@ def campaigns():
 <section><div class="two"><div><h2>{px('Central Europe 1985')}</h2><p>May 1985, and the war everyone trained for. Three Soviet armies come through the inner German border: over the plain to Hannover, through the Fulda Gap to Frankfurt, and from Hof to Nuremberg. The divisions from America are still at sea.</p>
 <h3>Low, among the hills</h3><p>Fly an A-10 out of the valleys, a Tornado against the airfields, or an Eagle over all of it. For the Soviet side there are the MiG-29, the Su-24, the Su-25 and others. The Wall stands in Berlin, and the television tower beside it can be seen from both sides.</p></div>{big('eur-map', 'The map of Central Europe in the ready room')}</div></section>
 <section class="sea"><div class="two"><div>{big('eur-berlin', 'Berlin in 1985')}</div><div>{big('eur-a10', 'An A-10 over the hills of Hesse')}</div></div></section>
-<section><h2>{px('What could come next')}</h2><p>These are ideas, not promises. Most of the later aircraft are in the game already, and you can try them in Free flight. Nothing here has a date.</p>{''.join(f'<div class="war"><div class="year">{y}</div><div><h3>{t}</h3><p>{d}</p></div><div><p><b>You could fly:</b> {f}</p><p><b>It would need:</b> {n}</p></div></div>' for y, t, d, f, n in ideas)}</section>''')
+<section id="next"><h2>{px('What comes next')}</h2><p>The next releases, in this order. The plan can still change, and nothing here has a date.</p>{''.join(f'<div class="war"><div class="year">{v}</div><div><h3>{t}</h3><ul>'+''.join(f'<li>{i}</li>' for i in l)+'</ul></div></div>' for v, t, l in plan)}</section>
+<section><h2>{px('What could follow')}</h2><p>These are ideas, not promises. Most of the later aircraft are in the game already, and you can try them in Free flight. Nothing here has a date.</p>{''.join(f'<div class="war"><div class="year">{y}</div><div><h3>{t}</h3><p>{d}</p></div><div><p><b>You could fly:</b> {f}</p><p><b>It would need:</b> {n}</p></div></div>' for y, t, d, f, n in ideas)}</section>''')
 
 def manual():
     src = (ROOT/'src/room.rs').read_text(); q = r'"((?:[^"\\]|\\.)*)"'; un = lambda s: s.replace('\\"', '"').replace('\\\\', '\\')
@@ -465,7 +465,7 @@ def download():
 
 def changes():
     """What each release brought, newest first. Add the next one at the top."""
-    write('changes.html', 'PixCS changes', f'What is new in PixCS {V} and in the versions before it.', head('Changes', 'What each version brought. Game and server must have the same version, so update them together.')+'<section>'+''.join(f'<div class="war" id="v{v.replace(".", "-")}"><div class="year">{v}</div><div>'+''.join(f'<h3>{t}</h3><ul>'+''.join(f'<li>{i}</li>' for i in l)+'</ul>' for t, l in parts)+'</div></div>' for v, parts in log)+'</section>'); assert log[0][0] == V
+    write('changes.html', 'PixCS changes', f'What is new in PixCS {V} and in the versions before it.', head('Changes', 'What each version brought. Game and server must have the same version, so update them together.')+'<section><p>Looking ahead? See <a href="campaigns.html#next">what comes next</a>.</p></section>'+'<section>'+''.join(f'<div class="war" id="v{v.replace(".", "-")}"><div class="year">{v}</div><div>'+''.join(f'<h3>{t}</h3><ul>'+''.join(f'<li>{i}</li>' for i in l)+'</ul>' for t, l in parts)+'</div></div>' for v, parts in log)+'</section>'); assert log[0][0] == V
 
 def check():
     """Every link and picture must lead somewhere, and nothing private may go out."""
