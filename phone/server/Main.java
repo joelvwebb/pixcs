@@ -30,7 +30,7 @@ public class Main extends Activity {
     @Override protected void onPause() { super.onPause(); clock.removeCallbacksAndMessages(null); }
     void show() {
         clock.removeCallbacksAndMessages(null); boolean on = Host.now != null; String at = home(); run.setText(on ? "Stop the server" : "Start the server"); admin.setEnabled(on);
-        note.setText((on ? at == null ? "The server is running, but this phone is not on a Wi-Fi network." : "The server is running.\n\nPlayers on this network open Multiplayer and type\n" + at + ":" + PORT + "\n\nAdmin password\n" + Host.word + "\n\nKeep the phone on its charger. The screen may go dark."
+        note.setText((on ? at == null ? "The server is running, but this phone is not on a Wi-Fi network." : "The server is running.\n\nPlayers on this network open Multiplayer, press Address and type\n" + at + ":" + PORT + "\n\nAdmin password\n" + Host.word + "\n\nKeep the phone on its charger. The screen may go dark."
             : Host.trouble.isEmpty() ? "Your phone keeps one lasting war for everybody on the same Wi-Fi. The war is kept when you stop." : Host.trouble) + "\n\nVersion " + mine() + news);
         clock.postDelayed(this::show, 2000);
     }

@@ -6,7 +6,7 @@ A combat flight simulator in pixels, for Windows, Linux and Android tablets. Sta
 
 **[Download the game](https://pixcs.joelvwebb.com/download.html)** | **[Website and video](https://pixcs.joelvwebb.com)** | **[Flight manual](https://pixcs.joelvwebb.com/manual.html)** | **[Changes](https://pixcs.joelvwebb.com/changes.html)**
 
-This is version 3.0.1. PixCS is free, plays offline, and is written in Rust.
+This is version 3.1.0. PixCS is free, plays offline, and is written in Rust.
 
 - **224 aircraft and helicopters**, from the Spitfire and the Bf 109 to the F-35 and the J-20, each with its own cockpit and its own way of flying
 - **24 campaigns** in real time: Battle of Britain 1940, Midway 1942, Malta 1942, Solomons and Kursk 1943, Normandy 1944, Germany and Japan 1945, Korea 1951, the Bering Strait 1965, Vietnam 1966 and 1972, Arctic 1975, Yom Kippur 1973, Iran and Iraq 1980, Falklands 1982, the Baltic 1984, Central Europe 1985, Gulf War 1991, Taiwan 1998, and Taiwan, the Arctic, the Bering Strait and Korea in 2030, from either side
@@ -604,7 +604,7 @@ These wait for campaigns of their own. Take them up in free flight over any map.
 
 ## Multiplayer
 
-At home you need no server: one of you chooses Host a LAN game on the Multiplayer page, and the others find it in their list.
+At home you need no server: one of you chooses Host a LAN game under Multiplayer, LAN, and the others find it in their list. Multiplayer itself opens with the servers that are open to everybody: click one and you are in, star your favourites, and show only or hide servers that are full, empty, offline or behind a password.
 
 For a war that goes on day and night, run the PixCS server at home. Then your friends can join the same war on either side, leave, and find it further along next time. Up to twelve pilots fly for each side. A web page controls the weather, the time of day, the scenario, passwords, and who may stay. Friends are marked in green, with their names.
 
@@ -623,7 +623,7 @@ For a war that goes on day and night, run the PixCS server at home. Then your fr
 <td width="50%"><img src="website/shots/nev-canyon.png" alt="The Colorado in the Grand Canyon"><br><sub>The Colorado in the Grand Canyon</sub></td>
 </tr></table>
 
-The server runs on 64-bit Linux computers, with Docker, on CasaOS, or by itself. There are packages for the Raspberry Pi and other ARM computers, and an Android app (`phone/server`) that makes a phone the server for its Wi-Fi network. A host can show the server to everybody in the server browser of the game (Multiplayer, Servers). The list behind it is [website/servers.php](website/servers.php). See [server/README.md](server/README.md) or the [set-up page](https://pixcs.joelvwebb.com/setup.html).
+The server runs on 64-bit Linux computers, with Docker, on CasaOS, or by itself. There are packages for the Raspberry Pi and other ARM computers, and an Android app (`phone/server`) that makes a phone the server for its Wi-Fi network. A host can show the server to everybody in the server browser of the game (under Multiplayer), with its location and a few words about it. The list behind it is [website/servers.php](website/servers.php). See [server/README.md](server/README.md) or the [set-up page](https://pixcs.joelvwebb.com/setup.html).
 
 ## The companion app
 
@@ -695,16 +695,6 @@ The game is written with [macroquad](https://macroquad.rs). `src/sim.rs` holds t
 ## What comes next
 
 The next releases, in this order. The plan can still change, and nothing here has a date.
-
-**3.1: Start-up, ground crews and Canada**
-
-- Start the engine yourself when you begin on a parking place, with an external power unit beside the aircraft that needed one.
-- Ground crews that work differently on a carrier and on an airfield.
-- The Canadian CF-5 for Arctic 1975, and bare metal or camouflage for the CF-5 and the CF-104.
-- The right Starfighter squadrons on every map.
-- A question before Esc leaves a mission or a campaign.
-- Multiplayer opens with the list of servers, with a star for your favourites and separate buttons for the local network and for typing an address.
-- Repairs to the look of the Huey, the Chickasaw, the Apache, the F-100 and the Starfighter, and a better A-10 cockpit.
 
 **3.2: North Atlantic, Israel and Sinai**
 

@@ -58,15 +58,15 @@ fn open(at: &str) -> std::result::Result<(Box<dyn Pipe>, TcpStream, String), Str
 pub const SITE: &str = "https://pixcs.joelvwebb.com";
 fn parts(v: &str) -> Option<[u32; 3]> { let v: Vec<u32> = v.trim().split('.').map(|n| n.parse().ok()).collect::<Option<_>>()?; v.try_into().ok() }
 /// Fetch a small file from the website: its name and the whole answer. Nothing is sent but the version of this program.
-fn fetch(path: &str, most: usize) -> std::result::Result<(String, String), String> {
-    let (mut pipe, _, name) = open(SITE)?; write!(pipe, "GET {path} HTTP/1.1\r\nHost: {name}\r\nUser-Agent: PixCS/{}\r\nConnection: close\r\n\r\n", crate::net::VERSION).map_err(|_| format!("{name} did not answer."))?;
-    let (mut got, mut b) = (vec![], [0; 1024]); while got.len() < most { match pipe.read(&mut b) { Ok(n) if n > 0 => got.extend(&b[..n]), _ => break } } Ok((name, String::from_utf8_lossy(&got).into()))
+pub fn fetch(at: &str, path: &str, most: usize) -> std::result::Result<(String, String, u32), String> {
+    let (mut pipe, _, name) = open(at)?; let t = std::time::Instant::now(); let mut ms = 0; write!(pipe, "GET {path} HTTP/1.1\r\nHost: {name}\r\nUser-Agent: PixCS/{}\r\nConnection: close\r\n\r\n", crate::net::VERSION).map_err(|_| format!("{name} did not answer."))?;
+    let (mut got, mut b) = (vec![], [0; 1024]); while got.len() < most { match pipe.read(&mut b) { Ok(n) if n > 0 => { if got.is_empty() { ms = t.elapsed().as_millis() as u32 } got.extend(&b[..n]) }, _ => break } } Ok((name, String::from_utf8_lossy(&got).into(), ms))
 }
 /// The servers that want to be seen, as website/servers.php tells them.
-pub fn listed() -> std::result::Result<String, String> { let (name, s) = fetch("/servers.php", 1 << 18)?; s.split_once("\r\n\r\n").filter(|p| p.0.split(' ').nth(1) == Some("200")).map(|p| p.1.into()).ok_or(format!("{name} has no list of servers at the moment.")) }
+pub fn listed() -> std::result::Result<String, String> { let (name, s, _) = fetch(SITE, "/servers.php", 1 << 18)?; s.split_once("\r\n\r\n").filter(|p| p.0.split(' ').nth(1) == Some("200")).map(|p| p.1.into()).ok_or(format!("{name} has no list of servers at the moment.")) }
 /// What the website says is the newest release, if that is newer than this one. Nothing is sent but the version of this program.
 pub fn newer() -> std::result::Result<Option<String>, String> {
-    let (name, got) = fetch("/version.txt", 8192)?; newest(&got, crate::net::VERSION).ok_or(format!("{name} did not say which release is the newest."))
+    let (name, got, _) = fetch(SITE, "/version.txt", 8192)?; newest(&got, crate::net::VERSION).ok_or(format!("{name} did not say which release is the newest."))
 }
 fn newest(answer: &str, mine: &str) -> Option<Option<String>> { let (head, body) = answer.split_once("\r\n\r\n")?; let v = parts(body).filter(|_| head.split(' ').nth(1) == Some("200"))?; Some((v > parts(mine)?).then(|| body.trim().into())) }
 /// Call a server of the game.

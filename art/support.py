@@ -83,13 +83,14 @@ def person(c, pose):
         for q, a in ((.11, s), (-.11, -s)): L((a, q, .02), (0, q, hip), .095, 'trouser'); m.box((a-.08, q-.07, 0), (a+.16, q+.07, .09), 'black')
     lean = .22 if pose == 'push' else 0; cyl(m, (0, 0, hip-.04), (lean, 0, chest), .19, j, n=7, r2=.23); cyl(m, (lean, 0, chest), (lean, 0, chest+.08), .23, j, n=7, r2=.1); cyl(m, (lean+.03, 0, chest+.08), (lean+.03, 0, chest+.22), .115, 'face', n=7); cyl(m, (lean, 0, chest+.2), (lean, 0, chest+.36), .15, j, n=7, r2=.09); [m.box((lean-.06, q*.14-.03, chest+.12), (lean+.07, q*.14+.03, chest+.26), 'black') for q in (1, -1)]
     sh = lambda q: (lean, q*.25, chest-.02)
+    if pose == 'salute': L(sh(-1), (.16, -.42, chest+.02), .07, j); L((.16, -.42, chest+.02), (.1, -.13, chest+.24), .06, j); L(sh(1), (.05, .3, .84), .07, j); return m
     arms = dict(stand=((.05, .3, .84), (.05, -.3, .84)), walk=((-.24, .3, .92), (.26, -.3, .92)), walk2=((.26, .3, .92), (-.24, -.3, .92)), up=((.05, .42, chest+.62), (.05, -.42, chest+.62)), out=((.05, .86, chest+.12), (.05, -.86, chest+.12)), kneel=((.66, .3, chest+.06), (-.2, -.36, .62)), push=((.72, .2, 1.12), (.72, -.2, 1.12)))[pose]
     for q, h in zip((1, -1), arms): L(sh(q), h, .07, j)
     if pose in ('up', 'out'):
         for q, h in zip((1, -1), arms): d = np.array(h)-np.array(sh(q)); d /= np.linalg.norm(d); L(h, tuple(np.array(h)+d*.38), .035, 'lineyellow')
     return m
 POSES = ('stand', 'walk', 'walk2', 'up', 'out', 'kneel', 'push')
-WHO = dict(y=POSES, g=('stand', 'walk', 'walk2', 'kneel', 'push'), r=('stand', 'walk', 'walk2', 'push'), p=('stand', 'walk', 'walk2'), b=('stand', 'walk', 'walk2', 'push'), n=('stand', 'walk', 'walk2'), w=('stand', 'walk', 'walk2'))
+WHO = dict(y=POSES, g=('stand', 'walk', 'walk2', 'kneel', 'push'), r=('stand', 'walk', 'walk2', 'push'), p=('stand', 'walk', 'walk2'), b=('stand', 'walk', 'walk2', 'push', 'kneel'), n=POSES+('salute',), w=('stand', 'walk', 'walk2'))
 def tyre(m, x, y, r, w=.3): cyl(m, (x, y-w/2, r), (x, y+w/2, r), r, 'black', n=10)
 def tug(mat='jyellow'):
     m = Model(); m.box((-1.7, -.85, .35), (1.7, .85, .95), mat, 'panel'); m.box((-.5, -.8, .95), (-.2, .8, 1.35), mat); m.box((-1.1, -.5, .95), (-.5, .5, 1.1), 'black'); cyl(m, (.1, 0, .95), (-.1, 0, 1.35), .05, 'black', n=5); [tyre(m, x, y*.85, .36) for x in (1.1, -1.1) for y in (1, -1)]; m.box((1.7, -.6, .4), (1.8, .6, .7), 'black'); cyl(m, (-.8, 0, 1.1), (-.8, 0, 1.6), .19, 'jblue', n=6); cyl(m, (-.78, 0, 1.6), (-.78, 0, 1.9), .14, 'jblue', n=6); return m
@@ -98,6 +99,11 @@ def bowser(mat):
 def cart():
     """A weapons trolley with three bombs on it."""
     m = Model(); m.box((-1.6, -.75, .35), (1.6, .75, .5), 'jyellow'); [tyre(m, x, y*.8, .28, .2) for x in (1, -1) for y in (1, -1)]; [(cyl(m, (-1.1, y, .72), (.7, y, .72), .2, 'bomb', n=8), cyl(m, (.7, y, .72), (1.25, y, .72), .2, 'bomb', n=8, r2=.03), m.box((-1.5, y-.22, .7), (-1.1, y+.22, .74), 'bomb'), m.box((-1.5, y-.02, .5), (-1.1, y+.02, .94), 'bomb')) for y in (-.5, 0, .5)]; leg(m, (1.6, 0, .42), (2.6, 0, .3), .04, 'black'); return m
+def power(on=False):
+    """A ground power unit; `on` has its cable across to an aircraft in front of it."""
+    m = Model(); m.box((-1.1, -.6, .35), (1.1, .6, 1.25), 'jyellow', 'panel'); m.box((-.7, -.62, .55), (.2, .62, 1.05), 'black'); m.box((.4, -.5, 1.25), (.8, .5, 1.32), 'black'); cyl(m, (-.8, .3, 1.25), (-.8, .3, 1.6), .06, 'black', n=5); [tyre(m, x, y*.65, .27, .2) for x in (.75, -.75) for y in (1, -1)]; leg(m, (-1.1, 0, .4), (-1.9, 0, .3), .04, 'black')
+    P = [(1.1, 0, .8), (1.8, .1, .1), (3.2, -.2, .06), (4., 0, .1), (4.5, 0, .9)] if on else [(1.1, -.3, .9), (1.25, -.3, .5), (1.25, .3, .5), (1.1, .3, .9)]
+    [leg(m, a, b, .05, 'black') for a, b in zip(P, P[1:])]; return m
 def pallet(): m = Model(); m.box((-1.4, -1.1, 0), (1.4, 1.1, .15), 'bark'); m.box((-1.2, -.95, .15), (1.2, .95, 1.5), 'khaki', 'bags'); [m.box((x, -.98, .15), (x+.08, .98, 1.54), 'olive') for x in (-.7, 0, .7)]; return m
 def lift():
     """The forklift that takes pallets to the transports."""
@@ -135,4 +141,4 @@ def liaoning():
     [m.poly([(x, y, HIGH+z) for x, y, z in p], 'mark') for p in (((-16.9, 27.5, 20.8), (-16.9, 33, 20.8), (-16.9, 33, 24), (-16.9, 27.5, 24)), ((-34, 25.9, 20.8), (-20, 25.9, 20.8), (-20, 25.9, 24), (-34, 25.9, 24)))]
     prism(m, [(-32, 27), (-22, 27), (-22, 33.4), (-32, 33.4)], [(-29.5, 28.6), (-24.5, 28.6), (-24.5, 31.8), (-29.5, 31.8)], HIGH+24.5, HIGH+34, 'palegrey', 'panel'); cyl(m, (-27, 30.2, HIGH+34), (-27, 30.2, HIGH+36), 2.2, 'white', n=12); m.ball((-27, 30.2, HIGH+36.6), 2.2, 'white'); cyl(m, (-27, 30.2, HIGH+38), (-27, 30.2, HIGH+45), .22, 'haze', n=5); m.box((-30, 26.5, HIGH+30.4), (-29.6, 34, HIGH+31.4), 'black', 'rib'); cyl(m, (-41, 30, HIGH+20), (-41, 30, HIGH+22.5), 1.6, 'white', n=10)
     [m.box((-30+k*4.6, y-.06, HIGH+2.6), (-28.4+k*4.6 if k == 0 else -26.6+k*4.6, y+.06, HIGH+6.8), 'linewhite') for k in range(2) for y in (24.95, 35.55)]; cyl(m, (-12, 29, HIGH+20), (-12, 29, HIGH+27), .12, 'haze', n=4); m.box((-14, 28.95, HIGH+25), (-12, 29.05, HIGH+26.6), 'plared'); [cyl(m, (x, edge(x)[s < 0]-s*2.6, HIGH-1), (x, edge(x)[s < 0]-s*2.6, HIGH+2.6), 1.1, 'white', n=8) for x in (-122, 66) for s in (1, -1)]; return m
-MODELS = dict(e2=e2, e3=e3, kj2000=kj2000, il76=il76, c130=c130, c17=c17, an26=an26, prop=prop, tug=tug, bowser_b=lambda: bowser('olive'), bowser_r=lambda: bowser('jblue'), cart=cart, pallet=pallet, lift=lift, liaoning=liaoning) | {f'{c}_{p}': (lambda c=c, p=p: person(c, p)) for c, ps in WHO.items() for p in ps}
+MODELS = dict(e2=e2, e3=e3, kj2000=kj2000, il76=il76, c130=c130, c17=c17, an26=an26, prop=prop, tug=tug, bowser_b=lambda: bowser('olive'), bowser_r=lambda: bowser('jblue'), cart=cart, power=power, power_on=lambda: power(True), pallet=pallet, lift=lift, liaoning=liaoning) | {f'{c}_{p}': (lambda c=c, p=p: person(c, p)) for c, ps in WHO.items() for p in ps}

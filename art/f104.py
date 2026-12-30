@@ -50,7 +50,12 @@ def gear():
     m = Model(); leg(m, (4.4, 0, -.45), (4.5, 0, -1.7), .06); wheel(m, 4.5, 0, -1.69, .28, .16); m.box((4.1, .3, -.95), (4.9, .33, -.5), 'belly')
     for s in (1, -1): leg(m, (.1, s*.4, -.5), (-.3, s*1.25, -1.5), .075); leg(m, (.7, s*.4, -.5), (-.2, s*1.2, -1.4), .04); wheel(m, -.3, s*1.38, -1.62, .35, .2); m.box((-.8, s*.62-.02, -1.0), (.5, s*.62+.02, -.5), 'belly')
     return m
-MODELS = dict(f104=f104, gear104=gear)
+def tank():
+    """The long tank at the tip of its wing: a pencil that reaches far ahead, with small fins at its tail."""
+    m = Model(); c = lambda x, r: oval(x, 0, 0, r, r, r, 14, 2); loft(m, [c(3.05, .015), c(2.6, .10), c(1.9, .19), c(1.0, .25), c(-.9, .25), c(-1.9, .17), c(-2.6, .06), c(-2.75, .02)], 'gull'); [loft(m, [c(x+.02, .256), c(x-.02, .256)], 'seam') for x in (.8, -.7)]
+    for s in (1, -1): Surf((-1.7, s*.16, 0), (-2.45, s*.08, 0), (-2.25, s*.62, 0), (-2.65, s*.62, 0), (0, 0, 1), (.03, .02)).skin(m, 'gull', 'gull'); Surf((-1.8, 0, s*.15), (-2.45, 0, s*.08), (-2.3, 0, s*.42), (-2.6, 0, s*.42), (0, 1, 0), (.03, .02)).skin(m, 'gull', 'gull')
+    return m
+MODELS = dict(f104=f104, gear104=gear, s8t=tank)
 
 # ---- the cockpit: a plain grey panel of round dials about a radar tube, seen through a flat windscreen
 DIALS = ((262, 246, 17), (378, 246, 17), (320, 243, 20), (262, 286, 15), (378, 286, 15), (222, 242, 13), (222, 274, 13), (418, 242, 13), (418, 274, 13)); TUBE = (320, 312, 37)

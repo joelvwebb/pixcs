@@ -11,8 +11,10 @@ pub enum In { Button(u8), Plus(u8), Minus(u8) }
 pub type Binds = BTreeMap<String, Vec<(In, String)>>;
 #[derive(serde::Serialize, serde::Deserialize, Default, Clone, PartialEq, Debug)]
 #[serde(default)]
-pub struct Log { pub flights: u32, pub won: u32, pub minutes: f32, pub jets: u32, pub ground: u32, pub landings: u32, pub traps: u32, pub picks: [usize; 5], pub star_picks: [usize; 5], pub red_picks: [usize; 5], pub red_star_picks: [usize; 5], pub more_picks: Vec<[usize; 5]>, pub best: BTreeMap<String, u32>, pub link: bool, pub code: u32, pub name: String, pub server: String, pub key: String, pub volume: Option<u32>, pub full: bool, pub hide_body: bool, pub no_check: bool, /// Controllers are left alone after a start that failed, until the player opens their page.
-    pub no_pads: bool, pub show_me: bool, pub wing: Option<usize>, pub mates: Mates, pub level: Option<usize>, pub detail: Option<usize>, /// The look of 1.6 and before, for a slow computer.
+pub struct Log { pub flights: u32, pub won: u32, pub minutes: f32, pub jets: u32, pub ground: u32, pub landings: u32, pub traps: u32, pub picks: [usize; 5], pub star_picks: [usize; 5], pub red_picks: [usize; 5], pub red_star_picks: [usize; 5], pub more_picks: Vec<[usize; 5]>, pub best: BTreeMap<String, u32>, pub link: bool, pub code: u32, pub name: String, pub server: String, /// Servers that the player has kept, for the list of servers.
+    pub servers: Vec<Kept>, pub key: String, pub volume: Option<u32>, pub full: bool, pub hide_body: bool, pub no_check: bool, /// Controllers are left alone after a start that failed, until the player opens their page.
+    pub no_pads: bool, pub show_me: bool, /// The engine runs already when the player climbs in.
+    pub running: bool, pub wing: Option<usize>, pub mates: Mates, pub level: Option<usize>, pub detail: Option<usize>, /// The look of 1.6 and before, for a slow computer.
     pub classic: Option<bool>, pub coats: std::collections::BTreeSet<String>, pub callsign: String, /// The person of pilot.rs, and what they wear in each uniform.
     pub person: Vec<u8>, pub gear: BTreeMap<String, Vec<u8>>, pub pads: Binds, /// Since version 2.1: what was done in each aircraft, by its name, and the last flights, the newest at the end.
     pub craft: BTreeMap<String, Craft>, pub diary: Vec<Entry>, pub lost: u32, /// How often each thing was done that a feat or a medal is given for, and the campaigns served to the end, as "war uniform", with whether they were won.
@@ -20,6 +22,10 @@ pub struct Log { pub flights: u32, pub won: u32, pub minutes: f32, pub jets: u32
 #[derive(serde::Serialize, serde::Deserialize, Default, Clone, PartialEq, Debug)]
 #[serde(default)]
 pub struct Craft { pub flights: u32, pub minutes: f32, pub jets: u32, pub ground: u32 }
+/// A server that the player typed in or starred. The password is only here if the player asked for that.
+#[derive(serde::Serialize, serde::Deserialize, Default, Clone, PartialEq, Debug)]
+#[serde(default)]
+pub struct Kept { pub at: String, pub name: String, pub star: bool, pub word: String }
 /// One line of the logbook. `day` counts from 1 January 1970.
 #[derive(serde::Serialize, serde::Deserialize, Default, Clone, PartialEq, Debug)]
 #[serde(default)]

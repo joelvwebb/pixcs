@@ -88,7 +88,7 @@ fn flames(s: &mut Scene, f: &Fight, j: &crate::sim::Jet, e: &Eye) {
 }
 /// A jet in its paint.
 fn jet(s: &mut Scene, j: &crate::sim::Jet, e: &Eye, shade: Option<f32>) {
-    s.wear = j.paint; bare(s, j, e, shade); s.wear = 0
+    s.wear = if j.paint == 0 && !crate::paint::at_home(j.make()) { crate::paint::pick(j.make(), 0) } else { j.paint }; bare(s, j, e, shade); s.wear = 0
 }
 /// The model of an aircraft, a big one too.
 fn shape(j: &crate::sim::Jet) -> &'static str { j.big.map_or(LOOKS[j.make()].body, |k| crate::haul::BIGS[k].model) }
@@ -101,8 +101,8 @@ fn tips(s: &Scene, j: &crate::sim::Jet) -> [Option<Vec3>; 2] {
 /// A jet and what is part of it. Swinging wings turn back with speed.
 fn bare(s: &mut Scene, j: &crate::sim::Jet, e: &Eye, shade: Option<f32>) {
     let many = crate::haul::BIGS.iter().find(|b| j.make() > 116 && b.model == LOOKS[j.make()].body);
-    if let Some(b) = many { let push = j.harm.push(j.make()); let turn = if j.fuel > 0. { get_time() as f32 * (9. + 22. * j.spool) } else { 0.4 }; for (n, (x, y, z)) in b.props.0.iter().enumerate() { for side in [1f32, -1.] { let left = push[(side > 0.) as usize]; if left == 0. || n == 1 && left <= 0.5 { continue } let (sn, cs) = (turn + y * side).sin_cos(); let k = b.props.1; s.put("prop3", j.pos - e.pos + j.f * *x + j.r * *y * side + j.u * *z, (j.f * k, (j.r * cs + j.u * sn) * k, (j.u * cs - j.r * sn) * k), Plain, 0., 1., None) } } }
-    else if j.air().prop { let (sn, cs) = if j.fuel > 0. { (get_time() as f32 * (9. + 22. * j.spool)).rem_euclid(std::f32::consts::TAU) } else { 0.4 }.sin_cos(); let (blades, k, x, y) = crate::looks::props(j.make()); let three = j.make() == crate::malta::SPARV; for side in &[1f32, -1., 0.][..if three { 3 } else if y > 0. { 2 } else { 1 }] { if *side != 0. && j.harm.push(j.make())[(*side > 0.) as usize] == 0. && y > 0. { continue } let (sn, x, z) = if *side == 0. { (sn, 6.05, 0.1) } else { (sn * side, x, if three { -0.3 } else { 0. }) }; s.put(blades, j.pos - e.pos + j.f * x + j.r * y * *side + j.u * z, (j.f * k, (j.r * cs + j.u * sn) * k, (j.u * cs - j.r * sn) * k), Plain, 0., 1., None) } }
+    if let Some(b) = many { let push = j.harm.push(j.make()); let turn = if let Some(a) = j.swung() { a } else if j.fuel > 0. { get_time() as f32 * (9. + 22. * j.spool) } else { 0.4 }; for (n, (x, y, z)) in b.props.0.iter().enumerate() { for side in [1f32, -1.] { let left = push[(side > 0.) as usize]; if left == 0. || n == 1 && left <= 0.5 { continue } let (sn, cs) = (turn + y * side).sin_cos(); let k = b.props.1; s.put("prop3", j.pos - e.pos + j.f * *x + j.r * *y * side + j.u * *z, (j.f * k, (j.r * cs + j.u * sn) * k, (j.u * cs - j.r * sn) * k), Plain, 0., 1., None) } } }
+    else if j.air().prop { let (sn, cs) = if let Some(a) = j.swung() { a } else if j.fuel > 0. { (get_time() as f32 * (9. + 22. * j.spool)).rem_euclid(std::f32::consts::TAU) } else { 0.4 }.sin_cos(); let (blades, k, x, y) = crate::looks::props(j.make()); let three = j.make() == crate::malta::SPARV; for side in &[1f32, -1., 0.][..if three { 3 } else if y > 0. { 2 } else { 1 }] { if *side != 0. && j.harm.push(j.make())[(*side > 0.) as usize] == 0. && y > 0. { continue } let (sn, x, z) = if *side == 0. { (sn, 6.05, 0.1) } else { (sn * side, x, if three { -0.3 } else { 0. }) }; s.put(blades, j.pos - e.pos + j.f * x + j.r * y * *side + j.u * z, (j.f * k, (j.r * cs + j.u * sn) * k, (j.u * cs - j.r * sn) * k), Plain, 0., 1., None) } }
     if let Some(h) = crate::helo::of(j.make()).filter(|_| j.big.is_none()) { for (model, q, rate, upright) in h.turns { if *upright && j.harm.gone(crate::harm::FIN) { continue }      // the tail rotor goes with the fin
         let turn = j.turned * rate; let (sn, cs) = turn.rem_euclid(std::f32::consts::TAU).sin_cos(); let axes = if *upright { (j.f * cs + j.u * sn, j.r, j.u * cs - j.f * sn) } else { (j.f * cs + j.r * sn, j.r * cs - j.f * sn, j.u) }; s.put(model, j.pos - e.pos + j.f * q.x + j.r * q.y + j.u * q.z, axes, Plain, 0., 1., None) } }
     if j.rotor() && j.big.is_none() && j.stores[1..crate::sim::CABIN].iter().any(|n| *n > 0) { for q in crate::looks::arms(j.make()) { s.put("stub", j.pos - e.pos + j.f * q.x + j.u * (q.z + 0.24), (j.f, j.r * (q.y + 0.1), j.u), Plain, 0., 1., shade) } }
@@ -122,7 +122,7 @@ fn doors(s: &mut Scene, model: &str, j: &crate::sim::Jet, e: &Eye, shade: Option
 /// What hangs under a jet that took off with `load`.
 /// The model of a row of STORES as this aircraft carries it.
 fn stores(s: &mut Scene, j: &crate::sim::Jet, load: &crate::sim::Load, e: &Eye, shade: Option<f32>) {
-    for (k, q, pylon) in crate::looks::hung(&crate::looks::picks(load, j.make()), &j.stores, j.make()) { if j.harm.gone((q.y > 0.) as usize) && q.y.abs() > crate::harm::half(j.make()) * 0.5 { continue } let stem = pylon && !j.air().old; let (q, tall) = if stem { crate::looks::settle(j.make(), q) } else { crate::looks::snug(j.make(), k, q) }; let q = crate::looks::swung(j.make(), j.mach(), q); let at = |q: Vec3| j.pos + j.f * q.x + j.r * q.y + j.u * q.z - e.pos; s.put(crate::looks::hanger(k, j.make()), at(q), (j.f, j.r, j.u), Plain, 0., 1., shade); if tall > 0. { s.put("pylon", at(vec3(q.x + 0.2, q.y, q.z + 0.12)), (j.f, j.r, j.u * tall / 0.5), Plain, 0., 1., None) } }
+    for (k, q, pylon) in crate::looks::hung(&crate::looks::picks(load, j.make()), &j.stores, j.make()) { if j.harm.gone((q.y > 0.) as usize) && q.y.abs() > crate::harm::half(j.make()) * 0.5 { continue } let stem = pylon && (!j.air().old || j.rotor()); let (q, tall) = if stem { crate::looks::settle(j.make(), q) } else { crate::looks::snug(j.make(), k, q) }; let q = crate::looks::swung(j.make(), j.mach(), q); let at = |q: Vec3| j.pos + j.f * q.x + j.r * q.y + j.u * q.z - e.pos; s.put(crate::looks::hanger(k, j.make()), at(q), (j.f, j.r, j.u), Plain, 0., 1., shade); if tall > 0. { s.put("pylon", at(vec3(q.x + 0.2, q.y, q.z + 0.12)), (j.f, j.r, j.u * tall / 0.5), Plain, 0., 1., None) } }
 }
 /// Smoke, dust and thin lines, kept until everything solid is drawn, then painted from far to near. What is behind a hill or a house stays hidden.
 struct Paint<'a> { e: &'a Eye, land: &'a Land, list: Vec<(f32, f32, Color, [Vertex; 4])> }
@@ -145,12 +145,12 @@ impl Paint<'_> {
 }
 /// Everything in the cockpit that can be clicked. Each has a key too, and both go through the same place in main.rs.
 #[derive(Clone, Copy, PartialEq, Debug)]
-pub enum Btn { Master, Air, Ground, Next, Weapon(usize), Option, Target, Prev, Scope, Flare, Chaff, Jam, Nvg, Outside, Manual, Range, Jettison, Gear, Hook, Probe, Cat, Page, Way, Zoom, Plain, Lamp, HoldSpeed, HoldHeight, HoldHeading, Time, Eject, Body, Radio, Doors, Knee, Post, Chase }
+pub enum Btn { Master, Air, Ground, Next, Weapon(usize), Option, Target, Prev, Scope, Flare, Chaff, Jam, Nvg, Outside, Manual, Range, Jettison, Gear, Hook, Probe, Cat, Page, Way, Zoom, Plain, Lamp, HoldSpeed, HoldHeight, HoldHeading, Time, Eject, Body, Radio, Doors, Knee, Post, Chase, Start }
 #[derive(Clone, Copy)]
 pub struct Control { pub btn: Btn, at: (f32, f32, f32, f32), pub key: KeyCode, pub label: &'static str, pub name: &'static str }
 const fn ctl(btn: Btn, x: f32, y: f32, w: f32, h: f32, key: KeyCode, label: &'static str, name: &'static str) -> Control { Control { btn, at: (x, y, w, h), key, label, name } }
-pub const CONTROLS: [Control; 48] = [
-    ctl(Btn::Radio, 0., 0., 0., 0., KeyCode::Slash, "/", "Radio calls: tower, deck, tanker, wingmen"),
+pub const CONTROLS: [Control; 49] = [
+    ctl(Btn::Start, 138., 296., 18., 11., KeyCode::F9, "F9", "Start or stop the engine, standing still"), ctl(Btn::Radio, 0., 0., 0., 0., KeyCode::Slash, "/", "Radio calls: tower, deck, tanker, wingmen"),
     ctl(Btn::Master, 259., 286., 29., 12., KeyCode::F6, "F6", "Master arm"), ctl(Btn::Air, 290., 286., 29., 12., KeyCode::Z, "Z", "Air-to-air mode"), ctl(Btn::Ground, 321., 286., 29., 12., KeyCode::X, "X", "Air-to-ground mode"), ctl(Btn::Next, 352., 286., 29., 12., KeyCode::V, "V", "Next weapon"),
     ctl(Btn::Weapon(0), 396., 243., 48., 8., KeyCode::Key1, "1", "Weapon on row 1"), ctl(Btn::Weapon(1), 396., 251., 48., 8., KeyCode::Key2, "2", "Weapon on row 2"), ctl(Btn::Weapon(2), 396., 259., 48., 8., KeyCode::Key3, "3", "Weapon on row 3"), ctl(Btn::Weapon(3), 396., 267., 48., 8., KeyCode::Key4, "4", "Weapon on row 4"),
     ctl(Btn::Weapon(4), 396., 275., 48., 8., KeyCode::Key5, "5", "Weapon on row 5"), ctl(Btn::Weapon(5), 396., 283., 48., 8., KeyCode::Key6, "6", "Weapon on row 6"), ctl(Btn::Weapon(6), 396., 291., 48., 8., KeyCode::Key7, "7", "Weapon on row 7"), ctl(Btn::Weapon(7), 396., 299., 48., 8., KeyCode::Key8, "8", "Weapon on row 8"),
@@ -608,7 +608,7 @@ impl View {
     }
     pub fn cockpit(&self, f: &Fight, steps: usize, panel: &Panel) {
         match f.jets[0].make() { 0 => {} _ => return self.cab_panel(f, steps, panel) }
-        let j = &f.jets[0]; let l = self.pit(f, panel);
+        let j = &f.jets[0]; let l = self.pit(f, panel); if !j.powered() { return self.starter(f, l) }
         let flip = f.t % 0.6 < 0.3; let lit = |x: f32, y: f32, w: f32, s: &str, c: Color, on: bool| { if on { draw_rectangle(x + 1., y + 1., w - 2., 10., Color { a: 0.28, ..c }) } self.mid(s, x + w / 2., y + 2., if on { c } else { DIM }) };
         lit(259., 286., 29., if f.master { "ARM" } else { "SAFE" }, if f.master { RED } else { GREEN }, true); lit(290., 286., 29., "A/A", GREEN, f.mode == Mode::Air); lit(321., 286., 29., "A/G", GREEN, f.mode == Mode::Ground); lit(352., 286., 29., "NEXT", GREEN, false);
         let cat = j.cat.is_some(); for (i, (s, on)) in [("SPD", f.hold.speed.is_some()), ("ALT", f.hold.height.is_some()), ("HDG", f.hold.heading.is_some()), ("HOOK", j.hook), ("PRB", j.probe), ("MAP", false), ("HUD", panel.plain), ("LAMP", panel.lamp), ("CAT", cat), (WARP[panel.warp as usize - 1], panel.warp > 1)].iter().enumerate().filter(|(i, _)| j.naval() || !matches!(i, 3 | 4 | 8)) { let (a, b) = (if i < 5 { 267. } else { 347. }, 232. + (i % 5) as f32 * 10.); if *on { draw_rectangle(a + 1., b + 1., 24., 7., Color { a: 0.3, ..AMBER }) } self.mid(s, a + 13., b + 1., if *on { AMBER } else { GREEN }) }
@@ -626,13 +626,13 @@ impl View {
         let (name, to) = f.steer(); let to = (to - j.pos).truncate(); let b = to.x.atan2(to.y).to_degrees().rem_euclid(360.); let b = (b.round() as i32 + 359) % 360 + 1; self.mid(&format!("{name} {b:03}  {:.1} nm", to.length() / NM), 320., 220., GREEN);   // up-front control
         self.chart(f, (277., 304., 86., 56.), j.pos.truncate(), ZOOMS[panel.zoom], false);
         // engine and fuel
-        let rpm = 62. + 40. * j.spool.min(1.); for (i, (a, s)) in [("RPM", format!("{rpm:.0}")), ("FUEL", format!("{:.0}", j.fuel * 2.2046)), ("FLAP", if j.gear_at > 0.5 { "HALF".into() } else { "UP".to_string() })].iter().enumerate() { let q = 325. + i as f32 * 10.; self.text(a, 165., q, DIM); self.right(s, 216., q, if i == 1 && j.fuel < j.full() * 0.16 { RED } else { GREEN }) }
+        let rpm = (62. + 40. * j.spool.min(1.)) * j.lit; for (i, (a, s)) in [("RPM", format!("{rpm:.0}")), ("FUEL", format!("{:.0}", j.fuel * 2.2046)), ("FLAP", if j.gear_at > 0.5 { "HALF".into() } else { "UP".to_string() })].iter().enumerate() { let q = 325. + i as f32 * 10.; self.text(a, 165., q, DIM); self.right(s, 216., q, if i == 1 && j.fuel < j.full() * 0.16 { RED } else { GREEN }) }
         draw_rectangle(222., 352. - 27. * j.power, 2., 27. * j.power, if j.power > 0.9 { AMBER } else { GREEN });
         // wheels handle and lamps at the left knee
         self.wheels(j);
         // standby ball, true to the world outside
         self.ball(j, vec2(408., 339.), 14., l); self.scope_of_threats(f, vec2(443., 339.), flip, 1.);
-        for (x, y, t) in [(471., 330., -135. + (j.ias() * KT / 850.).min(1.) * 270.), (471., 350., (j.pos.z * FT / 1000.).fract() * 360.), (493., 340., (j.vel.z / 160.).clamp(-0.5, 0.5) * 270.)] { let t = t.to_radians(); draw_line(x - t.sin() * 1.5, y + t.cos() * 1.5, x + t.sin() * 6.4, y - t.cos() * 6.4, 0.9, PALE); draw_circle(x, y, 1.2, rgb(0x56595d)) }
+        for (x, y, t) in [(471., 330., -135. + (j.ias() * KT / 850.).min(1.) * 270.), (471., 350., (j.pos.z * FT / 1000.).fract() * 360.), (493., 340., (j.vel.z / 160.).clamp(-0.5, 0.5) * 270.)] { let t = t.to_radians(); draw_line(x - t.sin() * 1.5, y + t.cos() * 1.5, x + t.sin() * 6.4, y - t.cos() * 6.4, 0.9, PALE); draw_circle(x, y, 1.2, rgb(0x56595d)) } self.starter(f, l);
     }
     /// What can be said on the radio right now: a small tag, or the numbered list once it is open.
     pub fn radio(&self, calls: &[(crate::ramp::Call, String)], open: bool, mouse: Vec2) {

@@ -233,12 +233,13 @@ impl Jet {
     /// One step of a helicopter. The throttle is the collective: 0.6 holds the height, more climbs, less sinks. The stick leans it, and let go of it stops in a hover or keeps its speed when it is under way.
     /// `spool` is the speed of the rotor, from 0 to a little over 1. Gives back why it crashed, if it did.
     pub(crate) fn whirl(&mut self, h: &Helo, c: &Ctl, land: &Land, decks: &[Deck], dt: f32) -> Option<&'static str> {
-        self.turned += self.spool * dt; (self.gear, self.gear_at, self.power) = (true, 1., c.power); let rho = (-self.pos.z / 9000.).exp(); let m = self.mass(); let [left, right] = self.harm.push(self.kind); let engine = if self.fuel > 0. { (left + right) / 2. } else { 0. };
+        self.turned += self.spool * dt; (self.gear, self.gear_at, self.power) = (true, 1., c.power); let rho = (-self.pos.z / 9000.).exp(); let m = self.mass(); let [left, right] = self.harm.push(self.kind); let engine = if self.fuel > 0. && self.lit >= 1. { (left + right) / 2. } else { 0. };
         let (floor, base, moved, deck) = surface(land, decks, self.pos); let high = self.pos.z - floor - WHEELS; let near = decks.iter().find(|d| d.pos.truncate().distance(self.pos.truncate()) < 500.).map_or(Vec3::ZERO, |d| d.vel());
         let v = self.vel - near; let flat = self.f.with_z(0.).normalize_or(Vec3::Y); let side = flat.cross(Vec3::Z); let (ahead, across) = (v.dot(flat), v.dot(side)); let along = ahead.hypot(across); let fast = ahead.abs() / h.top;
 
         // the rotor: the engine drives it, and without one the air from below does, for as long as the collective is down
         if engine > 0. { self.spool += (1. - self.spool).clamp(-dt * 0.5, dt / 8.) * (self.power > 0.02 || self.spool > 0.1) as u8 as f32; self.fuel = (self.fuel - AIR[self.kind].burn * (0.45 + 0.55 * c.power) * dt).max(0.) }
+        else if self.turning && self.fuel > 0. { self.spool = (self.spool + if self.lit > 0.35 { dt / 30. } else { 0. }).min(0.3) }
         else { let wind = (-self.vel.z / 9.).clamp(0., 1.4) * 0.13 + ramp(8., 30., along) * 0.03; self.spool = (self.spool + (wind - 0.035 - 0.30 * (c.power - 0.12).max(0.)) * dt * if self.ground { 0. } else { 1. } - if self.ground { self.spool * dt * 0.1 } else { 0. }).clamp(0., 1.12) }
 
         // what it can lift: thin air, a slow rotor and damage take from it, moving air and the ground close below add to it

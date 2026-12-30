@@ -67,14 +67,24 @@ impl Found {
     pub fn read(s: &[u8], who: SocketAddr) -> Option<Found> { let f: Found = serde_json::from_slice(s).ok()?; let port: u16 = f.at.parse().ok()?; WORLDS.iter().find(|w| w.id == f.scenario)?; Some(Found { version: clean(&f.version, 12), name: clean(&f.name, 24), at: format!("{}:{port}", who.ip()), ..f }) }
 }
 /// A server in the list on the website.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-pub struct Listed { pub version: String, pub name: String, pub scenario: String, pub merge: bool, pub pilots: usize, pub most: usize, pub locked: bool, pub at: String }
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Listed { /// The day and hour of the war, and a few words by the host. Only the server itself tells them.
+    #[serde(default)] pub day: String, #[serde(default)] pub about: String, #[serde(default)] pub place: String, pub version: String, pub name: String, pub scenario: String, pub merge: bool, pub pilots: usize, pub most: usize, pub locked: bool, pub at: String }
 /// The list as it came, without anything this game cannot show or join.
 #[allow(dead_code)]
-pub fn list(s: &str) -> Vec<Listed> { let v: Vec<serde_json::Value> = serde_json::from_str(s).unwrap_or_default(); v.into_iter().filter_map(|q| serde_json::from_value::<Listed>(q).ok()).filter(|q| WORLDS.iter().any(|w| w.id == q.scenario) && crate::sock::public(&q.at).as_ref() == Some(&q.at)).map(|q| Listed { name: clean(&q.name, 40), version: clean(&q.version, 12), ..q }).collect() }
+pub fn list(s: &str) -> Vec<Listed> { let v: Vec<serde_json::Value> = serde_json::from_str(s).unwrap_or_default(); v.into_iter().filter_map(|q| serde_json::from_value::<Listed>(q).ok()).filter(|q| WORLDS.iter().any(|w| w.id == q.scenario) && crate::sock::public(&q.at).as_ref() == Some(&q.at)).map(Listed::tidy).collect() }
+impl Listed { fn tidy(self) -> Listed { Listed { name: clean(&self.name, 40), version: clean(&self.version, 12), day: clean(&self.day, 20), about: clean(&self.about, 200), place: clean(&self.place, 40), most: self.most.min(CREW), pilots: self.pilots.min(CREW), ..self } } }
+/// How a server answers: with what it plays, without telling, or not at all. The number is the way there and back in milliseconds.
+#[allow(dead_code)]
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum Pip { Asking, Up(u32), Quiet(u32), Down }
+#[allow(dead_code)]
+pub enum Tell { List(Result<Vec<Listed>, String>), One(String, Pip, Option<Listed>) }
+fn look(at: &str) -> (Pip, Option<Listed>) { let Ok((_, s, ms)) = crate::sock::fetch(at, "/info", 8192) else { return (Pip::Down, None) }; if !s.starts_with("HTTP/1.1 200") { return if s.starts_with("HTTP/1.1 404") { (Pip::Quiet(ms), None) } else { (Pip::Down, None) } } match s.split_once("\r\n\r\n").and_then(|p| serde_json::from_str::<Listed>(p.1).ok()).filter(|q| WORLDS.iter().any(|w| w.id == q.scenario)) { Some(q) => (Pip::Up(ms), Some(q.tidy())), None => (Pip::Quiet(ms), None) } }
 /// Fetch the list without holding up the picture.
 #[allow(dead_code)]
-pub fn browse() -> mpsc::Receiver<Result<Vec<Listed>, String>> { let (tx, rx) = mpsc::channel(); std::thread::spawn(move || { let _ = tx.send(crate::sock::listed().map(|s| list(&s))); }); rx }
+pub fn browse(kept: Vec<String>) -> mpsc::Receiver<Tell> { let (tx, rx) = mpsc::channel(); let ask = |at: String, tx: &mpsc::Sender<Tell>| { let tx = tx.clone(); std::thread::spawn(move || { let (pip, q) = look(&at); let _ = tx.send(Tell::One(at, pip, q)); }); }; for at in &kept { ask(at.clone(), &tx) }
+    std::thread::spawn(move || { let v = crate::sock::listed().map(|s| list(&s)); let more: Vec<String> = v.iter().flatten().map(|q| q.at.clone()).collect(); let _ = tx.send(Tell::List(v)); for at in more { ask(at, &tx) } }); rx }
 /// The call-everyone address of the network round `home`, for every size a home network has: most have 256 addresses, some routers give 1024 or more.
 // shortcut: also asks a few addresses that are not for everyone, read the real size from the system if that ever bothers a network
 fn calls(home: &str) -> Vec<Ipv4Addr> { let mut v: Vec<Ipv4Addr> = home.parse::<Ipv4Addr>().map_or(vec![Ipv4Addr::LOCALHOST], |a| (16..=24).map(|n| (u32::from(a) | u32::MAX >> n).into()).collect()); v.dedup(); v.push(Ipv4Addr::BROADCAST); v }

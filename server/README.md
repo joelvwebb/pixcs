@@ -24,7 +24,7 @@ At home, players can also type the number of the computer, such as `192.168.1.20
 
 ## Server browser
 
-Type the address for players from outside under Server browser on the admin page to be listed in the game under Multiplayer, Servers. The website asks your server at that address first. Empty the box to leave the list.
+Type the address for players from outside under Server browser on the admin page to be listed in the game under Multiplayer. The website asks your server at that address first. Under Settings you can say where the server is and write a few words about it; players see both. Empty the box to leave the list.
 
 ## Scenarios
 

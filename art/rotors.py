@@ -1,5 +1,6 @@
 """Helicopters, for the outside view. Metres, nose along +x, +y is the right side, the mast stands at x = 0 and the skids or wheels touch the ground at z = -1.97. Rotors are models of their own, flat about the origin, and turned by the game."""
 import math
+import numpy as np
 from render import Model, ramp, add_ramps
 from f18 import oval, loft, Surf, wheel, leg
 from red import body
@@ -28,14 +29,22 @@ def skids(m, x0, x1, y, legs, belly):
 def huey():
     """UH-1H: the wide cabin with its big doors slid back, the hump of the engine behind the mast and the long thin boom."""
     m = Model(); U, D = 'armyod', 'armyodlow'
-    ring = body(m, [(3.62, -1.02, .30, .22, .20), (3.35, -.98, .72, .42, .42), (2.75, -.80, 1.08, .78, .68), (1.95, -.62, 1.28, 1.02, .90), (.9, -.60, 1.30, 1.04, .92), (-1.35, -.60, 1.30, 1.04, .92), (-2.1, -.50, 1.12, .92, .78), (-2.9, -.28, .62, .62, .52), (-3.6, -.12, .40, .44, .40), (-8.4, .32, .17, .20, .19)], 16, 3.2, U, D)
-    # glass: the windscreen in two halves, the roof windows over the pilots, the chin and the cockpit doors
+    # the nose is round and blunt, the big windscreen leans back from it to the roof, and the cabin is open from side to side
+    N = [(3.98, -1.0, .16, .13, .13), (3.90, -1.0, .42, .28, .27), (3.66, -.97, .72, .42, .42), (3.25, -.90, .98, .50, .56), (2.86, -.84, 1.12, .54, .66)]; R_ = lambda b, g=0: oval(b[0], 0, b[1], b[2]+g, b[3]+g, b[4]+g, 24, 3.2)
+    m.poly(R_(N[0]), U); loft(m, [R_(b) for b in N], lambda i, n: U if i < n/2-.5 else D)
+    F, B_ = (2.86, -.84, 1.12, .54, .66), (1.98, -.62, 1.28, 1.02, .90); glass = lambda i, n: 'canopy' if 1 <= i <= n//2-3 else U if i < n/2-.5 else D; loft(m, [R_(F), R_(B_)], glass)
+    loft(m, [R_(B_), R_((.98, -.60, 1.30, 1.04, .92))], lambda i, n: U if i < n/2-.5 else D); loft(m, [R_((-1.25, -.60, 1.30, 1.04, .92)), R_((-2.1, -.50, 1.12, .92, .78)), R_((-2.9, -.28, .62, .62, .52)), R_((-3.6, -.12, .40, .44, .40)), R_((-8.4, .32, .17, .20, .19))], lambda i, n: U if i < n/2-.5 else D, [R_((-8.4, .32, .17, .20, .19))])
+    ring = lambda x, g=0: oval(x, 0, float(np.interp(x, [-8.4, -3.6, -2.9, -2.1, -1.25, .98], [.32, -.12, -.28, -.50, -.60, -.60])), *[float(np.interp(x, [-8.4, -3.6, -2.9, -2.1, -1.25, .98], v))+g for v in ([.17, .40, .62, 1.12, 1.30, 1.30], [.20, .44, .62, .92, 1.04, 1.04], [.19, .40, .52, .78, .92, .92])], 16, 3.2)
+    # the cabin: floor, roof, the quilted wall in front of the gearbox, a bench across it and the backs of the two front seats
+    m.box((-1.25, -1.29, -1.52), (.98, 1.29, -1.36), D); m.box((-1.25, -1.27, .14), (.98, 1.27, .30), U); m.box((-1.25, -1.0, .30), (.98, 1.0, .43), U); m.box((-1.25, -.55, -1.36), (-.55, .55, .14), 'khaki', 'panel'); m.box((-1.25, -1.24, -1.36), (-1.2, 1.24, .14), 'khaki', 'panel')
+    m.box((-1.2, -1.2, -1.0), (-.72, 1.2, -.92), 'jred'); [m.box((.72, y-.26, -1.36), (.9, y+.26, -.28), 'gulldk') for y in (.62, -.62)]; m.box((.9, -1.2, -1.36), (.98, 1.2, -1.0), 'gulldk')
+    rod(m, (2.89, 0, -.28), (1.99, 0, .42), .035, U)
     for s in (1, -1):
-        m.poly([(3.05, s*.06, -.52), (3.0, s*.90, -.62), (2.12, s*1.10, .24), (2.22, s*.06, .40)], 'canopy'); m.poly([(1.95, s*.15, .445), (1.95, s*.95, .37), (1.35, s*.95, .39), (1.35, s*.15, .465)], 'canopy')
-        m.poly([(3.55, s*.18, -1.22), (3.28, s*.66, -1.26), (2.9, s*.72, -1.50), (3.1, s*.18, -1.50)], 'canopy'); m.poly([(2.78, s*1.09, -.60), (1.30, s*1.315, -.56), (1.30, s*1.20, .16), (2.05, s*1.17, .12)], 'canopy')
-        # the cabin, open: dark inside, a bench of red-brown cloth, the edge of the floor, and the door slid back on its rail
-        m.poly([(.98, s*1.318, -1.34), (-1.22, s*1.318, -1.34), (-1.22, s*1.27, .20), (.98, s*1.27, .20)], 'hole'); m.poly([(.7, s*1.33, -.98), (-1.0, s*1.33, -.98), (-1.0, s*1.33, -.84), (.7, s*1.33, -.84)], 'khaki'); m.box((-1.25, min(s*1.26, s*1.36), -1.42), (1.0, max(s*1.26, s*1.36), -1.34), 'gulldk')
-        m.poly([(-1.25, s*1.33, -1.36), (-2.45, s*1.12, -1.18), (-2.45, s*1.02, .14), (-1.25, s*1.30, .20)], U); m.poly([(-1.45, s*1.315, -.62), (-2.2, s*1.18, -.56), (-2.2, s*1.12, .02), (-1.45, s*1.30, .04)], 'canopy')
+        # the pilots behind the glass, the posts beside it, the windows in the roof, the chin and the doors
+        for z, r, q in ((-.05, .17, 'snowy'), (-.42, .27, 'khaki')): k = (z+.30)/.70; m.poly([(2.90-.88*k+.03+(.03 if q == 'snowy' else 0)-a[1]*.62, s*.56+a[0], z+a[1]*.8) for a in ((r*math.cos(t), r*math.sin(t)) for t in (i*math.tau/10 for i in range(10)))], q)
+        m.poly([(1.85, s*.15, .435), (1.85, s*.95, .36), (1.25, s*.95, .39), (1.25, s*.15, .46)], 'canopy')
+        m.poly([(3.93, s*.10, -1.20), (3.72, s*.60, -1.28), (3.30, s*.74, -1.47), (3.40, s*.10, -1.47)], 'canopy'); m.poly([(2.62, s*1.185, -.62), (1.18, s*1.325, -.62), (1.18, s*1.26, .16), (2.02, s*1.23, .16)], 'canopy'); rod(m, (1.72, s*1.31, -.62), (1.72, s*1.25, .18), .03, U)
+        m.poly([(-1.25, s*1.345, -1.36), (-2.45, s*1.14, -1.18), (-2.45, s*1.04, .14), (-1.25, s*1.31, .20)], U); m.poly([(-1.45, s*1.33, -.62), (-2.2, s*1.20, -.56), (-2.2, s*1.14, .02), (-1.45, s*1.32, .04)], 'canopy')
         # the engine cowling with its intake, and the tailplane
         m.box((-1.0, min(s*.42, s*.555), .52), (-.55, max(s*.42, s*.555), .84), 'hole')
         Surf((-5.75, s*.25, .12), (-6.45, s*.25, .12), (-5.85, s*1.42, .12), (-6.45, s*1.42, .12), (0, 0, 1), (.12, .08)).skin(m, U, D)
@@ -162,7 +171,7 @@ def sioux():
 def piston(kind):
     """The helicopters with a big radial engine slanting in the nose and the pilots high above it: the H-19, the Mi-4 and, with turbines in the same place, the Wessex."""
     m = Model(); U, D = {'h19': ('armyod', 'armyod'), 'mi4': ('sovgreen', 'sovblue'), 'wessex': ('rngreen', 'rngreen')}[kind]; k = {'h19': 1., 'mi4': 1.22, 'wessex': 1.1}[kind]; q = lambda *v: [(a*k, b*(k if n else 1), c, d, e) for n, (a, b, c, d, e) in enumerate([v])]
-    B = {'h19': [(3.75, -.75, .45, .55, .60), (3.4, -.62, .74, .72, .84), (2.4, -.40, .84, 1.05, 1.18), (-1.6, -.34, .84, 1.0, 1.12), (-2.7, .14, .56, .55, .50), (-8.0, .72, .18, .20, .20)],
+    B = {'h19': [(3.98, -.86, .20, .20, .24), (3.92, -.85, .40, .36, .42), (3.74, -.80, .60, .54, .62), (3.4, -.66, .76, .70, .82), (2.4, -.40, .84, 1.05, 1.18), (-1.6, -.34, .84, 1.0, 1.12), (-2.7, .14, .56, .55, .50), (-8.0, .72, .18, .20, .20)],
          'mi4': [(4.6, -.60, .50, .55, .70), (4.2, -.48, .88, .78, .96), (3.0, -.22, .98, 1.20, 1.36), (-2.4, -.22, .98, 1.14, 1.32), (-3.7, .20, .92, .72, .86), (-4.3, .42, .52, .46, .50), (-9.6, .92, .20, .24, .24)],
          'wessex': [(5.35, -.78, .28, .30, .36), (4.9, -.66, .62, .52, .66), (3.6, -.42, .86, .86, 1.08), (2.6, -.28, .92, 1.10, 1.24), (-2.2, -.28, .92, 1.04, 1.20), (-3.6, .10, .60, .62, .56), (-8.2, .62, .22, .26, .26)]}[kind]
     ring = body(m, B, 16, 3.4, U, D); w = max(b[2] for b in B); x = {'h19': 2.35, 'mi4': 2.9, 'wessex': 2.65}[kind]; z = {'h19': .62, 'mi4': .92, 'wessex': .78}[kind]
@@ -179,7 +188,7 @@ def piston(kind):
     elif kind == 'h19':
         for a in (0, 1):
             for s in (1, -1): x_ = 3.0 if a else -.6; y_ = .85 if a else 1.62; rod(m, (x_, s*.6, -1.0), (x_, s*y_, LOW+.25), .06, G); wheel(m, x_, s*y_, LOW+.27, .27, .17)
-        fin(m, (-7.0, 0, .7), (-8.1, 0, .6), (-8.3, 0, 1.75), (-8.9, 0, 1.75), U); [Surf((-6.6, s*.12, .60), (-7.3, s*.12, .60), (-6.9, s*1.25, .10), (-7.4, s*1.25, .10), (0, 0, 1), (.08, .05)).skin(m, U, D) for s in (1, -1)]; [m.box((3.2, min(s*.72, s*.79), -1.0), (2.6, max(s*.72, s*.79), -.3), 'hole') for s in (1, -1)]
+        fin(m, (-7.0, 0, .7), (-8.1, 0, .6), (-8.3, 0, 1.75), (-8.9, 0, 1.75), U); [Surf((-6.6, s*.12, .60), (-7.3, s*.12, .60), (-6.9, s*1.25, .10), (-7.4, s*1.25, .10), (0, 0, 1), (.08, .05)).skin(m, U, D) for s in (1, -1)]; rod(m, (3.99, 0, -1.10), (3.99, 0, -.66), .016, 'gulldk'); m.poly(oval(3.88, 0, -1.22, .09, .09, .09, 10, 2, .4), 'snowy'); m.poly([(3.42, -.50, .055), (3.42, .50, .055), (2.98, .56, .36), (2.98, -.56, .36)], 'hole'); [rod(m, (3.42, y, .065), (2.98, y*1.1, .37), .018, U) for y in (-.5, -.3, -.1, .1, .3, .5)]; rod(m, (3.0, -.70, -1.0), (2.5, -.95, -1.15), .09, 'soot'); [m.box((3.2, min(s*.72, s*.79), -1.0), (2.6, max(s*.72, s*.79), -.3), 'hole') for s in (1, -1)]
     else:
         for a in (0, 1):
             for s in (1, -1): x_ = 3.5 if a else -1.5; y_ = .78 if a else 1.75; rod(m, (x_, s*.6, -1.0), (x_, s*y_, LOW+.27), .07, G); wheel(m, x_, s*y_, LOW+.29, .29, .2)

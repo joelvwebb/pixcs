@@ -32,6 +32,10 @@ def f104c():
     leg(m, (1.6, -.86, .28), (4.7, -.8, .62), .05, 'store'); leg(m, (4.7, -.8, .62), (6.6, -.8, .66), .045, 'store'); leg(m, (4.5, -.5, .5), (4.7, -.8, .62), .04, 'store')
     speckle(m, 'seatan', SEA); [full(m, (.1, s*.92, .1), (1, 0, 0), (0, 0, 1), .3) for s in (1, -1)]; full(m, (-1.6, -1.9, -.1), (1, 0, 0), (0, .985, .17), .42); return m
 
+def guns(m, ring, k, t):
+    """One of the four cannon of the Super Sabre: a long trough in the skin, `t` steps of the body's outline below its side, with the muzzle in its front end."""
+    def at(x, u, g=.012): r = ring(x, g); q = (len(r)-.5-u if k > 0 else len(r)/2-.5+u) % len(r); a = int(q); return tuple(np.array(r[a])*(1-q+a)+np.array(r[(a+1) % len(r)])*(q-a))
+    m.poly([at(4.25, t-.16), at(5.35, t-.12), at(5.35, t+.12), at(4.25, t+.16)], 'hole'); leg(m, at(4.8, t, .01), at(5.3, t, .02), .03, 'bare')
 def f100():
     """The Super Sabre: a flat oval mouth, a low swept wing with a kink in its back edge, and a round tailpipe."""
     m = Model(); U, D = 'seatan', 'snowy'
@@ -39,7 +43,7 @@ def f100():
     cockpit(m, [(5.3, .1, .56), (4.8, .36, .92), (4.1, .47, 1.2), (3.3, .47, 1.26), (2.4, .38, 1.12)], .5, [(2.6, .42, 1.14), (1.2, .44, 1.04), (-1, .36, .98), (-3.4, .24, .94)], (4.6, 2.55), U); leg(m, (6.6, 0, -.5), (9.0, 0, -.52), .035, 'store')           # the long probe for air speed under the mouth
     for k in (1, -1):
         w = Surf((2.6, k*.7, -.44), (-2.7, k*.7, -.44), (-2.0, k*5.85, -.36), (-3.9, k*5.85, -.36), (0, 0, 1), (.34, .1)); w.skin(m, U, D); flaps(w, m, U, .45); w.patch(m, .2, .98, .115, .15, 'bare', (1,)); full(m, w.at(.55, .42, 1, .03), (1, 0, 0), (0, 1, 0), .42) if k < 0 else None; full(m, (-1.4, k*.82, .3), (1, 0, 0), (0, 0, 1), .3); m.poly([(-2.6, k*.7, -.44), (-3.6, k*.7, -.44), (-3.05, k*2.4, -.42)], U)
-        t = Surf((-4.6, k*.5, -.34), (-6.8, k*.5, -.34), (-7.0, k*2.85, -.36), (-8.1, k*2.85, -.36), (0, 0, 1), (.14, .05)); t.skin(m, U, D); [m.box((4.2, k*.74-.02, z), (5.3, k*.74+.02, z+.08), 'hole') for z in (-.42, -.6)]
+        t = Surf((-4.6, k*.5, -.34), (-6.8, k*.5, -.34), (-7.0, k*2.85, -.36), (-8.1, k*2.85, -.36), (0, 0, 1), (.14, .05)); t.skin(m, U, D); [guns(m, ring, k, t) for t in (.82, 1.62)]
     v = Surf((-2.6, 0, .86), (-6.2, 0, .74), (-5.6, 0, 3.1), (-7.4, 0, 3.1), (0, 1, 0), (.18, .07)); v.skin(m, U, U); v.patch(m, .5, .95, .78, .795, 'seam', lift=.02); v.patch(m, .88, .99, .01, .99, 'dielec'); v.patch(m, .6, .74, .1, .6, 'snowy', lift=.02); m.box((-7.9, -.09, 2.3), (-6.6, .09, 2.55), 'dielec'); nozzle(m, 0, .2, [(-6.4, .58), (-7.0, .56), (-7.7, .5)], 'bare')
     leg(m, (-1.6, 2.35, -.5), (3.2, 2.25, -.62), .05, 'store'); leg(m, (3.2, 2.25, -.62), (3.6, 2.25, -.62), .08, 'store'); return speckle(m, U, SEA)       # the refuelling probe sits under the right wing
 
