@@ -11,7 +11,7 @@ use std::{collections::HashMap, sync::OnceLock};
 pub const PLAIN: u16 = u16::MAX;
 pub fn all() -> &'static [Paint] { static ALL: OnceLock<Vec<Paint>> = OnceLock::new(); ALL.get_or_init(|| serde_json::from_str(include_str!("../assets/paints.json")).expect("paints.json")) }
 /// What an aircraft can wear, anywhere or only in the war of this map.
-pub fn choices(make: usize, anywhere: bool) -> Vec<u16> { all().iter().enumerate().filter(|(_, p)| p.body == LOOKS[make].body && (anywhere || p.wars.iter().any(|w| w == here().id))).map(|(i, _)| i as u16 + 1).collect() }
+pub fn choices(make: usize, anywhere: bool) -> Vec<u16> { all().iter().enumerate().filter(|(_, p)| p.body == LOOKS[make].body && (p.body != "blackhawk" || (p.nat == "china") == crate::sim::AIR[make].red) && (anywhere || p.wars.iter().any(|w| w == here().id))).map(|(i, _)| i as u16 + 1).collect() }
 /// The squadron of a flight that has not been told: aircraft with the same `salt` belong together.
 pub fn pick(make: usize, salt: usize) -> u16 { let v = choices(make, false); if v.is_empty() { if make >= 67 { choices(make, true).first().copied().unwrap_or(PLAIN) } else { PLAIN } } else { v[salt % v.len()] } }
 pub fn get(paint: u16) -> Option<&'static Paint> { (paint != PLAIN).then(|| all().get((paint as usize).checked_sub(1)?)).flatten() }

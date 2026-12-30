@@ -25,7 +25,7 @@ impl Fight {
     pub fn onward(&self) -> (&'static str, Vec2) { let (n, p) = self.steer(); (n, p.truncate() - self.believed()) }
     pub(crate) fn told(&self, name: &str, p: Vec3) -> Vec3 { if name == "TGT" && self.lost() { self.nav.task.extend(p.z) } else { p } }
     /// Whether the charts can show a target: in such a war only what does not move.
-    pub fn charted(&self, q: &crate::sim::Target) -> bool { (q.post.is_none_or(|p| crate::deck::red(p.0) == self.red()) || !here().midway() || self.seen[self.red() as usize] > 0.) && (!self.lost() || !q.kind.ship() && q.drive == 0.) }
+    pub fn charted(&self, q: &crate::sim::Target) -> bool { !q.kind.sub() && (q.post.is_none_or(|p| crate::deck::red(p.0) == self.red()) || !here().midway() || self.seen[self.red() as usize] > 0.) && (!self.lost() || !q.kind.ship() && q.drive == 0.) }
     /// Keep the guess up to date.
     pub(crate) fn navigate(&mut self, dt: f32) {
         if !here().props() || self.role == Role::Host { return } let t = self.t; let j = &self.jets[0]; let p = j.pos.truncate();

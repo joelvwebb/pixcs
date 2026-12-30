@@ -34,7 +34,7 @@ fn inbound(f: &mut Fight, out: f32, speed: f32) { let p = f.pad().unwrap(); let 
 fn threat(f: &mut Fight, far: f32, side: f32, radar: bool) { let j = &f.jets[0]; let d = (j.f * side.cos() + j.r * side.sin()) * vec3(1., 1., 0.); let pos = j.pos + d.normalize_or(Vec3::Y) * far; let vel = (j.pos - pos).normalize() * 500.; f.missiles.push(Missile { pos, vel, target: Some(0), mark: None, arm: if radar { Arm::Aim120 } else { Arm::Aim9 }, t: 0., enemy: !j.enemy, radar, by: None, from: usize::MAX }); f.sounds.push(Snd::Launch) }
 
 const HOLD: fn(&Fight, &Pupil) -> bool = |f, _| flat(f);
-pub const LESSONS: [Lesson; 11] = [
+pub const LESSONS: [Lesson; 12] = [
     Lesson { name: "Handling", hard: false, war: "taiwan", make: 0, mission: Mission::Demo, start: 0, par: 190., set: |f| aloft(f, vec3(-30000., -20000., 2400.), 0., 190.),
         text: "Up, down, left, right, faster and slower. You start in the air over the strait, with nobody about.|You learn to climb and level off, to turn onto a heading, to use the throttle and the air brake, to roll, and to let the autopilot fly.", steps: &[
         step("S pulls the nose up, W pushes it down. Climb to 10,000 feet.", 0., |f, _| feet(f) > 10000.), step("Now fly level. Let go when the nose is on the horizon: the jet keeps its path.", 4., HOLD),
@@ -56,22 +56,22 @@ pub const LESSONS: [Lesson; 11] = [
         step("Ctrl for less power, B for the brake. Slow down below 200 knots.", 0., |f, _| knots(f) < 200.), step("G puts the wheels down. The nose drops a little: hold it with S.", 0., |f, _| me(f).gear_at > 0.95),
         step("Hold 140 knots, needles in the middle. Two white and two red lights beside the strip: right path.", 0., |f, _| me(f).ground || f.pad().is_some_and(|p| p.off(me(f).pos).0 < 1200.)), step("Aim for the painted blocks. Do not dive at them, and leave the power on until you touch.", 0., |f, _| me(f).ground),
         step("Down! Ctrl for no power, and hold B until she stands still.", 1., |f, _| f.still())] },
-    Lesson { name: "Guns and heat missiles", hard: false, war: "taiwan", make: 0, mission: Mission::Demo, start: 0, par: 200., set: |f| { arm(f, [0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]); aloft(f, vec3(0., -5000., 1900.), 0., 200.) },
+    Lesson { name: "Guns and heat missiles", hard: false, war: "taiwan", make: 0, mission: Mission::Demo, start: 0, par: 200., set: |f| { arm(f, [0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]); aloft(f, vec3(0., -5000., 1900.), 0., 200.) },
         text: "Two drones circle north of the airfield. They do not shoot.|You learn to arm the weapons, to pick one, to lock a target, and to use the two weapons for close range. You get more missiles when you run out, but it costs points.", steps: &[
         step("F6 is the master arm switch. Nothing leaves the jet without it.", 0., |f, _| f.master), step("Z sets everything up for the air.", 0., |f, _| f.mode == Mode::Air), step("V goes through the weapons. Pick the AIM-9 heat missile.", 0., |f, _| f.arm == Arm::Aim9),
         step("The drones are ahead. T takes the next target, and a box shows where it is.", 0.5, |f, _| f.lock.is_some()), step("Get behind one, within two miles. When it growls loud, Space fires.", 0., |f, p| hits(f) > p.kills),
         step("Now the cannon: press V until it shows.", 0., |f, _| f.arm == Arm::Gun), step("Close in to half a mile behind the other, put the sight on it and hold Space.", 0., |f, p| hits(f) > p.kills)] },
-    Lesson { name: "Bombs and rockets", hard: false, war: "taiwan", make: 0, mission: Mission::Demo, start: 0, par: 260., set: |f| { arm(f, [0, 2, 0, 6, 0, 0, 0, 0, 0, 38, 0, 0, 0, 0, 0]); aloft(f, vec3(RANGE.0, RANGE.1 - 11000., 1900.), 0., 180.) },
+    Lesson { name: "Bombs and rockets", hard: false, war: "taiwan", make: 0, mission: Mission::Demo, start: 0, par: 260., set: |f| { arm(f, [0, 2, 0, 6, 0, 0, 0, 0, 0, 38, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]); aloft(f, vec3(RANGE.0, RANGE.1 - 11000., 1900.), 0., 180.) },
         text: "The practice range lies east of the airfield, with old wrecks in painted rings.|You learn to aim plain bombs and rockets with the mark that shows where they will fall. When you miss, fly round and try again.", steps: &[
         step("F6, the master arm switch.", 0., |f, _| f.master), step("X sets everything up for the ground. The range is straight ahead.", 0., |f, _| f.mode == Mode::Ground), step("V goes through the weapons. Pick the Mk 82 bomb.", 0., |f, _| f.arm == Arm::Mk82),
         step("Dive gently at the rings. When the mark lies on a wreck, Space lets one bomb go.", 0., |f, p| hits(f) > p.kills), step("Pull out! Never go below 1,000 feet here. Climb back to 4,000.", 0., |f, _| feet(f) > 4000.), step("Now press V until the rockets show.", 0., |f, _| f.arm == Arm::Rocket),
         step("Turn back and dive again. Fire rockets from less than a mile and a half: hold Space.", 0., |f, p| hits(f) > p.kills), step("Climb away to 4,000 feet.", 0., |f, _| feet(f) > 4000.)] },
-    Lesson { name: "Radar", hard: true, war: "taiwan", make: 0, mission: Mission::Demo, start: 0, par: 220., set: |f| { arm(f, [0, 2, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]); aloft(f, vec3(0., -34000., 5000.), 0., 220.) },
+    Lesson { name: "Radar", hard: true, war: "taiwan", make: 0, mission: Mission::Demo, start: 0, par: 220., set: |f| { arm(f, [0, 2, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]); aloft(f, vec3(0., -34000., 5000.), 0., 220.) },
         text: "The same two drones, more than twenty miles away, and radar missiles.|You learn to read the radar page, to lock from far away and to judge when a missile will get there.", steps: &[
         step("F6 to arm, Z for the air. The radar page opens: you are at its foot, the drones are marks further up.", 0., |f, _| f.master && f.mode == Mode::Air), step("V until the AIM-120 radar missile shows.", 0., |f, _| f.arm == Arm::Aim120),
         step("Point the nose at the marks and press T. The radar holds on to that one.", 0.5, |f, _| f.lock.is_some()), step("Fly on. When it says you are in range, fire with Space, and keep the nose near the target.", 0., |f, p| hits(f) > p.kills),
         step("T for the other one, and the same again.", 0., |f, p| hits(f) > p.kills)] },
-    Lesson { name: "Dodging missiles", hard: true, war: "taiwan", make: 0, mission: Mission::Demo, start: 0, par: 150., set: |f| { f.jets.truncate(1); arm(f, [0; 15]); aloft(f, vec3(-20000., 0., 4500.), 0., 230.) },
+    Lesson { name: "Dodging missiles", hard: true, war: "taiwan", make: 0, mission: Mission::Demo, start: 0, par: 150., set: |f| { f.jets.truncate(1); arm(f, [0; crate::sim::SLOTS]); aloft(f, vec3(-20000., 0., 4500.), 0., 230.) },
         text: "Someone shoots at you, five times. The damage is made good each time, but every hit costs points.|You learn to tell heat from radar, to turn until a missile is beside you, and when to use flares and chaff. The line at the top says what to do and how long you have.", steps: &[
         step("The arrow shows where a missile comes from. Flares F are against heat, chaff C is against radar. Get ready.", 6., |_, _| true), shot("Heat, from behind! Less power, hold F, and turn hard across it.", |f| threat(f, 6500., 2.9, false)), shot("Radar, from ahead! Turn until it is beside you, nose down a little, and hold C.", |f| threat(f, 14000., 0.3, true)),
         shot("Heat again, from the right.", |f| threat(f, 6000., 1.9, false)), shot("Radar, from behind.", |f| threat(f, 12000., 3.3, true)), shot("One of each. Take the nearer one first.", |f| { threat(f, 6500., 4.2, false); threat(f, 15000., 0.6, true) })] },
@@ -90,7 +90,14 @@ pub const LESSONS: [Lesson; 11] = [
         step("Climb to 6,000 feet. She climbs best at about 160 knots.", 0., |f, _| feet(f) > 6000.), step("Lean 60 degrees and pull. Turn a full circle, but ease off when she shakes.", 0., |_, p| p.turned.abs() > 350.), step("Level, then push hard with W. Hear the engine cut: her carburettor hates that.", 0.4, |f, _| me(f).g < 0.),
         step("So this is how to dive: roll upside down first.", 0., |f, _| me(f).u.z < -0.6), step("Now pull with S, until she points at the ground.", 0., |f, _| me(f).f.z < -0.55), step("Roll upright and ease out of the dive. Never pull with all your strength at this speed.", 1., |f, _| me(f).vel.z > -8. && me(f).u.z > 0.7),
         step("A loop. Full power, gather 260 knots, then pull until you are over the top.", 0., |f, _| me(f).u.z < -0.7 && me(f).f.z.abs() < 0.5), step("Keep pulling, down the other side, and out level.", 1., |f, _| me(f).u.z > 0.8 && me(f).vel.z > -10.)] },
+    Lesson { name: "Helicopter", hard: true, war: "taiwan", make: 189, mission: Mission::Demo, start: 0, par: 200., set: |f| { let g = std::mem::replace(f, Fight::plan(Mission::Demo, false, 1, 0, f.load, 1)); *f = g.lined_up(); f.jets.truncate(1) },
+        text: "A Black Hawk stands on the runway with its rotor still.|You learn to rise, to stand still in the air, to turn on the spot, to fly off, and the hardest part: to stop again and come down softly.", steps: &[
+        step("Shift, to about 75 on the lever. When the rotor is up to speed she rises. Climb to 60 feet.", 0., |f, _| over(f) > 18.), step("Back to 60 with Ctrl: that holds the height. Hands off the stick, and she stands still.", 4., |f, _| me(f).speed() < 3.),
+        step("Q and E turn her on the spot. Turn until the heading says 090.", 1., |f, _| points_to(f, 90.)), step("W lowers the nose and she goes forward. Reach 80 knots, and keep the height with the lever.", 0., |f, _| me(f).speed() * KT > 80.),
+        step("Now stop: hold S gently until she is down to 20 knots, then let go. Stand still again.", 2., |f, _| me(f).speed() < 3.), step("The lever to 50 and no lower. Sink straight down until you stand on the ground.", 1., |f, _| me(f).ground)] },
 ];
+/// Metres above the ground.
+fn over(f: &Fight) -> f32 { let j = me(f); j.pos.z - f.land.height(j.pos.x, j.pos.y) - crate::sim::WHEELS }
 
 /// Something that costs points. Each lesson looks out for what matters in it.
 fn fault(f: &Fight, p: &Pupil) -> Option<&'static str> {
@@ -99,7 +106,7 @@ fn fault(f: &Fight, p: &Pupil) -> Option<&'static str> {
     match l.name {
         "Landing" | "Carrier landing" => if out > 900. && out < 4000. && knots(f) > 172. { Some("Too fast on the approach. 140 knots.") } else if out > 700. && out < 5000. && high < out * 0.025 { Some("Far too low. Power!") } else if j.gear_at > 0.1 && knots(f) < 112. { Some("Too slow. Power!") } else { None },
         "Take-off" => if j.gear_at > 0.6 && knots(f) > 262. { Some("Too fast for the wheels.") } else if high < 600. && bank(f).abs() > 50. { Some("Too much lean so near the ground.") } else { None },
-        "Bombs and rockets" => (high < 230.).then_some("Too low. Pull up!"), "Fuel in the air" => near(150.).then_some("Too fast near the tanker."),
+        "Helicopter" => if j.settling() { Some("Straight down too fast. Nose down, fly out of it.") } else if over(f) < 25. && j.vel.z < -3.5 { Some("Too fast down. A little more on the lever.") } else { None }, "Bombs and rockets" => (high < 230.).then_some("Too low. Pull up!"), "Fuel in the air" => near(150.).then_some("Too fast near the tanker."),
         _ => if p.was.0 && !j.dead && j.aoa > j.air().aoa.0 * 0.985 && j.air().prop { Some("She is stalling. Ease off.") } else if high < 300. && j.gear_at < 0.1 && j.vel.z < 0. { Some("Too low.") } else { None } }
 }
 
@@ -131,7 +138,7 @@ impl Fight {
             let l = &LESSONS[p.lesson]; p.time += dt; p.quiet -= dt; let h = me(self).heading(); p.turned += (h - p.nose + 540.).rem_euclid(360.) - 180.; p.nose = h; p.was.0 |= me(self).aloft > 5.;
             let mut wrong = fault(self, &p).filter(|_| p.quiet <= 0.);
             if self.jets[0].hp < 100. && l.name == "Dodging missiles" { let j = &mut self.jets[0]; (j.hp, j.harm, self.doom) = (100., Harm::default(), None); wrong = Some("It hit you. I have mended the damage, watch the next one.") }
-            if let Some(k) = (1..15).find(|k| self.load[*k] > 0 && self.jets[0].stores[*k] == 0) { self.jets[0].stores[k] = self.load[k]; wrong = Some("You are out of those. Here are some more.") } if self.jets[0].rounds < 1. && self.jets[0].air().rounds > 0. { self.jets[0].rounds = self.jets[0].air().rounds; wrong = Some("No rounds left. Here are some more.") }
+            if let Some(k) = (1..crate::sim::SLOTS).find(|k| self.load[*k] > 0 && self.jets[0].stores[*k] == 0) { self.jets[0].stores[k] = self.load[k]; wrong = Some("You are out of those. Here are some more.") } if self.jets[0].rounds < 1. && self.jets[0].air().rounds > 0. { self.jets[0].rounds = self.jets[0].air().rounds; wrong = Some("No rounds left. Here are some more.") }
             let linked = self.tankers.iter().any(|t| t.linked); if p.was.1 && !linked && self.jets[0].fuel < self.jets[0].full() - 60. { wrong = Some("You lost the basket. Ease back and try again.") } p.was.1 = linked;
             if let Some(s) = wrong { p.faults.push(s); p.quiet = 12.; self.say(&format!("Instructor: {s}")) }
             // there is always something left to aim at
@@ -167,6 +174,10 @@ mod tests {
         use crate::ramp::Call; passes("Taxi", 400., 75, |f, step| { match step { 0 => f.call(Call::Taxi), 1 => crate::ramp::tests::drive(f, 300.), 3 => f.call(Call::Takeoff), _ => {} } Ctl { brake: 1., ..Default::default() } });
         passes("Take-off", 200., 85, |f, step| { let j = &mut f.jets[0]; if step == 2 { j.gear = false } if j.ground { Ctl { power: 1., pitch: (j.ias() * KT > 146.) as u8 as f32 * 0.7, ..Default::default() } } else if step < 4 { Ctl { power: if j.gear_at > 0.1 { 0.7 } else { 0.9 }, ..level(j, 0.17, 0.) } } else { level(j, ((1370. - j.pos.z) * 0.001).clamp(-0.1, 0.1), 270.) } });
         passes("Landing", 260., 70, |f, step| { let (_, side, up) = f.pad().unwrap().off(f.jets[0].pos); let j = &mut f.jets[0]; if step == 1 { j.gear = true } if j.ground { return Ctl { brake: 1., ..Default::default() } } let high = j.pos.z - crate::land::FIELD; Ctl { power: if step == 0 { 0. } else { (0.55 + (73. - j.speed()) * 0.06).clamp(0., 0.95) }, brake: (step == 0) as u8 as f32, ..level(j, if high < 14. { -0.015 } else { -0.052 - up * 0.02 }, -side * 2.) } });
+    }
+    #[test] fn a_pupil_passes_the_helicopter() {
+        passes("Helicopter", 300., 85, |f, step| { let j = &f.jets[0]; let up = |v: f32| (0.6 + (v - j.vel.z) * 0.03).clamp(0.3, 0.85); match step { 0 => Ctl { power: 0.75, ..Default::default() }, 1 => Ctl { power: 0.6, ..Default::default() }, 2 => Ctl { power: 0.6, yaw: ((90. - j.heading()) * 0.03).clamp(-1., 1.), ..Default::default() }, 3 => Ctl { power: up((30. - over(f)) * 0.1), pitch: -0.7, ..Default::default() },
+            4 => Ctl { power: up((30. - over(f)) * 0.1), pitch: if j.speed() > 10. { 0.6 } else { 0. }, ..Default::default() }, _ => Ctl { power: if over(f) > 15. { 0.45 } else { 0.5 }, ..Default::default() } } });
     }
     #[test] fn pupils_pass_with_weapons() {
         for name in ["Guns and heat missiles", "Radar"] { passes(name, 420., 60, |f, _| { f.master = true; if f.mode != Mode::Air { f.switch(Mode::Air) } let far = name == "Radar"; f.pick(if far { Arm::Aim120 } else if f.kills == 0 { Arm::Aim9 } else { Arm::Gun }); let me = f.jets[0].pos; let Some(foe) = f.enemies().min_by(|a, b| f.jets[*a].pos.distance(me).total_cmp(&f.jets[*b].pos.distance(me))) else { return Ctl { power: 0.7, ..Default::default() } }; if f.on_radar(foe) { f.lock = Some(foe) } let c = f.pilot(0, foe); let near = f.missiles.is_empty(); Ctl { launch: if far { f.ready() && near } else { c.launch && near }, ..c } }) }

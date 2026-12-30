@@ -16,7 +16,7 @@ pub struct Chunk { pub pos: Vec3, vel: Vec3, pub f: Vec3, pub u: Vec3, pub kind:
 
 pub fn engines(kind: usize) -> usize { if LOOKS[kind].flames.len() == 2 || AIR[kind].twin || matches!(kind, 13 | 21 | 132 | 133 | 103 | 109 | 116 | 123 | 126 | 131) { 2 } else { 1 } }
 /// Two on each side: the part holds them as a pair, and at half of it the outer one stops.
-pub fn four(kind: usize) -> bool { matches!(kind, 117..=120 | 150 | 152 | 153) }
+pub fn four(kind: usize) -> bool { matches!(kind, 117..=120 | 150 | 152 | 153 | 217 | 218 | 222) }
 /// Half the span, near enough to tell a wing from the body: a propeller aircraft has long narrow wings.
 pub fn half(kind: usize) -> f32 { (AIR[kind].area() * if AIR[kind].prop { 6. } else { 3. }).sqrt() / 2. }
 fn spot(kind: usize, part: usize) -> Vec3 {
@@ -39,7 +39,7 @@ impl Harm {
     /// Bad enough that a pilot with a choice turns for home.
     pub fn bad(&self) -> bool { self.fire > 0. || (0..6).any(|k| self.gone(k)) }
     pub fn names(&self, kind: usize) -> Vec<String> {
-        let two = engines(kind) == 2; let name = |k: usize| match k { LEFT => "Left wing", RIGHT => "Right wing", ENGINE if four(kind) => "Left engines", ENGINE2 if four(kind) => "Right engines", ENGINE if two => "Left engine", ENGINE => "Engine", ENGINE2 => "Right engine", FIN => "Fin", STICK => "Controls", TANK => "Fuel tank", _ => if AIR[kind].radar > 5. { "Radar" } else { "Nose" } };
+        let two = engines(kind) == 2; let name = |k: usize| match k { LEFT => "Left wing", RIGHT => "Right wing", ENGINE if four(kind) => "Left engines", ENGINE2 if four(kind) => "Right engines", ENGINE if two => "Left engine", ENGINE => "Engine", ENGINE2 => "Right engine", FIN if crate::helo::of(kind).is_some() => "Tail rotor", FIN => "Fin", STICK => "Controls", TANK => "Fuel tank", _ => if AIR[kind].radar > 5. { "Radar" } else { "Nose" } };
         let mut v: Vec<String> = self.fire.gt(&0.).then(|| "Fire".into()).into_iter().collect(); v.extend((0..8).filter(|k| self.part[*k] >= 0.15).map(|k| format!("{} {}", name(k), if self.gone(k) { "gone" } else if self.part[k] >= 0.5 { "bad" } else { "hit" }))); v
     }
 }
@@ -88,7 +88,7 @@ impl Fight {
 #[cfg(test)]
 mod tests {
     use super::*; use crate::{land::country, sim::Ctl};
-    fn jet(kind: usize, v: f32) -> Jet { let mut j = Jet::new(vec3(0., 0., 3000.), 0., v, false); (j.kind, j.easy) = (kind, false); j.stores = [0; 15]; j.fuel = AIR[kind].inside * 0.5; j }
+    fn jet(kind: usize, v: f32) -> Jet { let mut j = Jet::new(vec3(0., 0., 3000.), 0., v, false); (j.kind, j.easy) = (kind, false); j.stores = [0; crate::sim::SLOTS]; j.fuel = AIR[kind].inside * 0.5; j }
     #[test] fn a_code_keeps_what_matters() { for c in [0u32, 7, 0o7700, 0o70000007, (1 << 24) | 0o123] { assert_eq!(Harm::from(c).code(), c) } assert!(Harm::from(0o70).gone(RIGHT) && !Harm::from(0o60).gone(RIGHT)) }
     /// Hits from the left go into the left side, and one missile seldom takes everything.
     #[test] fn a_hit_lands_where_it_came_from() {

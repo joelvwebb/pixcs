@@ -32,7 +32,7 @@ pub fn flies(kind: usize) -> bool { kind < AIR.len() && AIR[kind].rounds > 0. &&
 /// The aircraft in place `row` at the start of a round.
 pub fn jet(land: &Land, row: usize, kind: usize, enemy: bool) -> Jet {
     let b = bout(row); let n = row - rows(b).start; let away = if side(row) { 1. } else { -1. }; let mid = here().mid + vec2((b % 3) as f32 - 1., (b / 3) as f32 - 1.) * GRID; let z = (land.top(mid.x, mid.y) + 2500.).max(4000.); let p = mid + vec2((n / 2) as f32 * 150., away * APART / 2.); let a = &AIR[kind];
-    let mut j = Jet::new(p.extend(z), if side(row) { std::f32::consts::PI } else { 0. }, if a.prop { 120. } else { 230. }, enemy); (j.kind, j.easy, j.stores, j.rounds, j.post, j.foe) = (kind, a.easy, [0; 15], a.rounds, mid.extend(z), None); j.fuel = j.full() * 0.6; if a.old { (j.flares, j.chaff) = (0, 0) } j
+    let mut j = Jet::new(p.extend(z), if side(row) { std::f32::consts::PI } else { 0. }, if a.prop { 120. } else { 230. }, enemy); (j.kind, j.easy, j.stores, j.rounds, j.post, j.foe) = (kind, a.easy, [0; crate::sim::SLOTS], a.rounds, mid.extend(z), None); j.fuel = j.full() * 0.6; if a.old { (j.flares, j.chaff) = (0, 0) } j
 }
 impl Bout {
     pub fn full(&self) -> bool { self.seats.iter().all(|s| s.is_some()) }
@@ -42,7 +42,7 @@ impl Bout {
 impl Fight {
     /// The sky for it: this country with nobody in it, at the hour and in the weather of `w`.
     pub fn arena(w: &War, role: Role) -> Fight {
-        let mut f = Fight::plan(Mission::War, false, 1, 0, [0; 15], w.level).at_time(w.now() as f32, w.weather); (f.role, f.merge, f.range) = (role, true, None); f.targets.clear(); f.orders.clear(); f.tankers.clear(); f.decks.clear(); f.radio.clear(); f.jets.clear();
+        let mut f = Fight::plan(Mission::War, false, 1, 0, [0; crate::sim::SLOTS], w.level).at_time(w.now() as f32, w.weather); (f.role, f.merge, f.range) = (role, true, None); f.targets.clear(); f.orders.clear(); f.tankers.clear(); f.decks.clear(); f.radio.clear(); f.jets.clear();
         for _ in 0..=CREW { let mut j = Jet::new(Vec3::ZERO, 0., 0., false); (j.dead, j.gone) = (true, true); f.jets.push(j) } f
     }
     /// Whether two in match `b` have just passed each other.

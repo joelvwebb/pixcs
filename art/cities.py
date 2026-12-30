@@ -1043,6 +1043,46 @@ PLACES[15] = [('gamlastan',18.0700,59.3245,0),('stadshuset',18.0545,59.3275,-90)
   ('dockyard',11.9400,57.6930,0),('dockyard',12.9750,55.6150,60),('dockyard',15.5850,56.1580,0),('dockyard',17.0830,58.7368,0),('kobenhavn',12.5800,55.6761,0),('helsinkidom',24.9520,60.1705,-90),('turku',22.2780,60.4525,180),('tallinnold',24.7400,59.4370,0),('rigaold',24.1090,56.9475,0),('bigstationfr',24.1200,56.9465,0),
   ('dockyard',21.0000,56.5300,90),('dockyard',19.9000,54.6480,0),('refinery',21.6000,57.3950,0),('dockyard',21.1300,55.6900,90),('thermal',24.7900,59.4500,0),('malbork',19.0280,54.0397,0),('oldgdansk',18.6530,54.3498,180),('dockyard',18.6500,54.3700,30),('dockyard',18.5400,54.5300,0),('dockyard',14.5800,53.4500,60),('lighthouse',19.1960,57.9590,0),('lighthouse',16.4000,56.1970,0)]
 OLAND = (16.3950, 56.6810), (16.4700, 56.6640)
+# ---- landmarks: the Bering Strait
+def whitealice():
+    """A White Alice station: four steel billboards twenty metres high that threw telephone calls over the horizon, back to back in pairs, with their feed horns and the hall between them."""
+    m = Model(); slab(m, 0, 0, 62, 46, 'snowfall', .5); hall(m, 0, 0, 14, 10, 6, 1, 'greywall', 'win', 'snowfall')
+    for y in (-26, 26):
+        for s in (1, -1):
+            q = [(s*(14+(b/9)**2*1.6), y+b) for b in range(-9, 10, 3)]
+            for (x0, y0), (x1, y1) in zip(q, q[1:]): m.poly([(x0, y0, 2), (x1, y1, 2), (x1+s*.8, y1, 14), (x0+s*.8, y0, 14)], 'zinc', 'rib'); m.poly([(x0+s*.8, y0, 14), (x1+s*.8, y1, 14), (x1+s*4.6, y1, 21), (x0+s*4.6, y0, 21)], 'zinc', 'rib')
+            [cyl(m, (s*4, y+b, D), (s*14.6, y+b, 15), .3, 'steelwork', '', 4) for b in (-7, 0, 7)]; [cyl(m, (s*14, y+b, D), (s*14.6, y+b, 15), .35, 'steelwork', '', 4) for b in (-8, 8)]; cyl(m, (s*33, y, D), (s*33, y, 8), .4, 'steelwork', '', 4); box(m, s*32, y, 1, 1, 8, 10, 'vermilion', '')
+    return m
+def tincity():
+    """The radar of an Air Force station on its hilltop: a white dome on a steel tower, the red and white mast, long huts joined by covered walks against the wind."""
+    m = Model(); slab(m, 0, 0, 58, 34, 'snowfall', .5); box(m, 20, 0, 9, 9, D, 11, 'greywall', 'win', 'conc'); dome(m, 20, 0, 11, 9.5, 14, 'chalkwall', 16); [hall(m, -24, y, 22, 6, 5, 1.6, 'ochre', 'win', 'snowfall') for y in (-20, 0, 20)]; box(m, -24, 0, 1.6, 22, D, 3.4, 'greywall', ''); box(m, 0, 0, 14, 1.6, D, 3.4, 'greywall', '')
+    [cyl(m, (44, -20, 6*i), (44, -20, 6*i+6), .5, 'vermilion' if i % 2 == 0 else 'white', '', 4) for i in range(6)]; [cyl(m, (46+9*(i % 2), 18+9*(i//2), D), (46+9*(i % 2), 18+9*(i//2), 7), 3.6, 'white', '', 12) for i in range(4)]; return m
+def golddredge():
+    """A gold dredge left where the money ran out: a tin house on a barge in its own pond, the bucket ladder in front, the stacker behind."""
+    m = Model(); slab(m, 0, 0, 44, 26, 'glass', .3); box(m, 0, 0, 20, 8, -.4, 2.4, 'ironbrown', 'rib'); hall(m, -2, 0, 14, 6.6, 11, 3, 'zinc', 'rib', 'ironbrown'); box(m, 4, 0, 5, 4, 11, 17, 'zinc', 'win', 'ironbrown'); [cyl(m, (16, s*5, 2), (22, s*1, 19), .5, 'jungleplank', '', 4) for s in (1, -1)]; cyl(m, (12, 0, 9), (36, 0, .6), 1.3, 'ironbrown', 'rib', 6); [cyl(m, (22, 0, 19), (x, 0, z), .12, 'cowlblack', '', 3) for x, z in ((34, 2), (-16, 14))]; cyl(m, (-16, 0, 8), (-40, 0, 13), 1.1, 'ironbrown', 'rib', 6); return m
+def nomechurch():
+    """St Joseph's at Nome, 1901: white boards and a steeple that brought dog teams in from the storm by its light."""
+    m = Model(); slab(m, 0, 0, 24, 14, 'snowfall', .5); hall(m, -3, 0, 14, 6, 7, 5, 'chalkwall', 'win', 'snowfall'); box(m, 12, 0, 3, 3, D, 14, 'chalkwall', 'win'); spike(m, 12, 0, 3.3, 14, 27, 'slate'); return m
+def whalebones():
+    """The Whale Bone Alley on Yttygran, six hundred years old: jawbones of bowheads set upright along the beach, skulls in groups before them."""
+    m = Model(); [cyl(m, (x, y, D), (x+1.4, y*1.02, 5.4), .32, 'chalkwall', '', 5) for x in range(-75, 80, 15) for y in (-9, 9)]; [turned(m, x+a, 20+b, [(1.3, D), (1.1, 1.1), (.4, 1.7)], 'chalkwall', 8) for x in range(-66, 70, 22) for a, b in ((0, 0), (3, 1), (1, 3))]; return m
+def dezhnev():
+    """The lighthouse on the last cape of Asia, a square tower with the bust of the Cossack who first sailed round it, and a wooden cross."""
+    m = Model(); slab(m, 0, 0, 16, 16, 'greywall', .8); prism(m, square(0, 0, 4.4)[:2]+square(0, 0, 4.4)[:1:-1], square(0, 0, 3)[:2]+square(0, 0, 3)[:1:-1], D, 15, 'chalkwall', 'conc'); box(m, 0, 0, 3.6, 3.6, 15, 16, 'greywall', ''); cyl(m, (0, 0, 16), (0, 0, 19.4), 1.6, 'glass', 'panes', 8); spike(m, 0, 0, 2, 19.4, 22, 'soot'); cyl(m, (18, 8, D), (18, 8, 9), .3, 'bark', '', 4); m.box((17.8, 6, 6.6), (18.2, 10, 7.1), 'bark', ''); return m
+def anadyrsobor():
+    """The Trinity cathedral of Anadyr, 2004: the largest church of logs on frozen ground, under dark cupolas."""
+    m = Model(); slab(m, 0, 0, 30, 20, 'snowfall', .8); hall(m, 0, 0, 17, 9, 12, 7, 'jungleplank', 'board', 'zinc'); hall(m, -15, 0, 6, 6, 9, 4, 'jungleplank', 'board', 'zinc'); box(m, 15, 0, 4, 4, D, 18, 'jungleplank', 'board'); spike(m, 15, 0, 4.4, 18, 25, 'zinc')
+    for x, y, z, r in ((0, 0, 19, 2.6), (-7, -5, 15, 1.6), (-7, 5, 15, 1.6), (7, -5, 15, 1.6), (7, 5, 15, 1.6), (15, 0, 25, 1.4)): cyl(m, (x, y, z-4), (x, y, z), r*.7, 'jungleplank', 'board', 8); turned(m, x, y, [(r*.7, z), (r, z+r*.9), (r*.7, z+r*1.8), (.1, z+r*3)], 'jade', 10); cyl(m, (x, y, z+r*3), (x, y, z+r*4), .12, 'gilt', '', 4)
+    return m
+def turbine():
+    """Three of the wind turbines that spared Kotzebue and Nome a tanker of diesel a year."""
+    m = Model()
+    for x in (-60, 0, 60): cyl(m, (x, 0, D), (x, 0, 48), 1.2, 'white', '', 8); box(m, x+1, 0, 2.6, 1.2, 47.4, 49.8, 'white', ''); [cyl(m, (x+4, 0, 48.6), (x+4, 24*math.sin(t+x), 48.6+24*math.cos(t+x)), .5, 'white', '', 4) for t in (0, 2.094, 4.189)]
+    return m
+MODELS |= {k: globals()[k] for k in 'whitealice tincity golddredge nomechurch whalebones dezhnev anadyrsobor turbine'.split()}
+ZERO[16] = (-169.200, 63.700, 49300., 111480.)
+PLACES[16] = [('tincity',-167.9500,65.5700,0),('whitealice',-167.9000,65.5850,0),('whitealice',-168.8800,63.3000,0),('tincity',-168.9000,63.2850,0),('whitealice',-165.3700,64.5750,40),('nomechurch',-165.4060,64.4990,0),('golddredge',-165.3400,64.5300,20),('golddredge',-165.2300,64.5350,70),('golddredge',-163.7000,64.8400,0),('golddredge',-166.2200,65.1000,30),('tincity',-162.6300,66.8500,0),('whitealice',-162.5600,66.8450,90),('tincity',-166.0500,61.7900,0),('whitealice',-156.8500,64.7750,0),('whitealice',-161.9000,60.7300,0),('whitealice',-160.8000,63.8950,60),
+  ('whalebones',-172.6300,64.6200,30),('dezhnev',-169.7655,66.0850,0),('lighthouse',-172.4103,64.4264,0),('lighthouse',-180.8983,62.3297,0),('morvokzal',-173.2250,64.4230,90),('morvokzal',-179.1180,66.3180,0),('morvokzal',-182.5000,64.7290,0),('thermal',-182.4700,64.7450,0),('refinery',-182.5700,64.7150,0),('smelter',-178.7500,67.8700,0),('thermal',-179.1500,66.3300,0),('anadyrsobor',-182.5130,64.7330,0,2030),('turbine',-162.5600,66.8650,0,2030),('turbine',-165.4200,64.5600,0,2030),('nordkirke',-162.5950,66.8980,0),('nordkirke',-171.7200,63.7760,0)]
 def table():
     out = []; put = lambda k, n, x, y, a, year=0: out.append(dict(map=k, name=n, at=[round(x, 1), round(y, 1)], turn=round(math.radians(a), 3), long=1., year=year))
     at = lambda k, lon, lat: ((lon-ZERO[k][0])*ZERO[k][2], (lat-ZERO[k][1])*ZERO[k][3])

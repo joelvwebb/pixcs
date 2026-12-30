@@ -30,10 +30,19 @@ const REAR: [Post; 1] = [gun("Rear gunner", (-1.6, 0., 1.35), 180., 70., (-8., 7
 const BEAU: [Post; 1] = [gun("Observer", (-3.0, 0., 1.15), 180., 75., (-3., 75.), 1, RIFLE)];
 const SWORD: [Post; 1] = [gun("Rear gunner", (-2.2, 0., 1.05), 180., 80., (-10., 80.), 1, RIFLE)];
 const SM79: [Post; 4] = [aimer(-0.9, 0., -1.2), gun("Upper gun", (-1.7, 0., 1.6), 180., 75., (-3., 80.), 1, M2), gun("Lower gun", (-3.4, 0., -1.), 180., 45., (-65., 5.), 1, M2), gun("Waist gun", (-3., -0.8, 0.4), -90., 50., (-50., 45.), 1, RIFLE)];
+/// A gun in each cabin door of a helicopter, there when the pilot had them fitted.
+pub const DOORS: [Post; 2] = [gun("Left door gun", (0.4, -1.3, 0.1), -90., 80., (-70., 12.), 1, 1.6 * RIFLE), gun("Right door gun", (0.4, 1.3, 0.1), 90., 80., (-70., 12.), 1, 1.6 * RIFLE)];
+/// The same in a wide cabin, and the one on the ramp of an Osprey.
+pub const WIDE: [Post; 2] = [gun("Left door gun", (5.2, -1.6, 0.3), -90., 80., (-70., 12.), 1, 1.6 * RIFLE), gun("Right door gun", (5.2, 1.6, 0.3), 90., 80., (-70., 12.), 1, 1.6 * RIFLE)];
+pub const RAMP: [Post; 1] = [gun("Ramp gun", (-6.2, 0., 0.2), 180., 70., (-60., 15.), 1, M2)];
+/// Turrets of gunships, in the hands of the gunner in front: miniguns, a Gatling of 12.7 mm, and cannons.
+pub const CHIN: [Post; 1] = [gun("Gunner's turret", (3.6, 0., -1.15), 0., 110., (-50., 15.), 2, 2.2 * RIFLE)];
+pub const NOSE: [Post; 1] = [gun("Gunner's turret", (5.2, 0., -1.15), 0., 60., (-60., 20.), 4, 2. * M2)];
+pub const CHAIN: [Post; 1] = [gun("Gunner's cannon", (3.6, 0., -1.35), 0., 95., (-55., 12.), 1, 2.6 * M2)];
 /// The places in one kind of aircraft beside the pilot's.
-pub fn posts(make: usize) -> &'static [Post] { match make { 117 => &B17, 152 => &B29, 153 => &SILVER, 161 => &G4M, 150 => &B17E, 118 => &LANC, 119 => &HALI, 120 => &B24, 121 => &HE111, 122 => &DO17, 43 => &JU88, 162 => &IL2, 165 => &PE2, 170 => &BEAU, 171 => &SWORD, 174 => &SM79, 39 => &BLEN, 53 => &B25, 32 => &TBF, k if crate::rio::mate(k) == Some("Gunner") => &REAR, _ => &[] } }
+pub fn posts(make: usize) -> &'static [Post] { match make { 117 => &B17, 152 => &B29, 153 => &SILVER, 161 => &G4M, 150 => &B17E, 118 => &LANC, 119 => &HALI, 120 => &B24, 121 => &HE111, 122 => &DO17, 43 => &JU88, 162 => &IL2, 165 => &PE2, 170 => &BEAU, 171 => &SWORD, 174 => &SM79, 39 => &BLEN, 53 => &B25, 32 => &TBF, k if crate::helo::of(k).is_some() => crate::helo::of(k).unwrap().posts, k if crate::rio::mate(k) == Some("Gunner") => &REAR, _ => &[] } }
 /// The same for an aircraft of any sort, also the big ones that follow a timetable.
-fn crewed(j: &Jet) -> &'static [Post] { match j.big { Some(k) => match BIGS[k].model { "b17" => &B17, "b29" | "b29s" => &B29, "b29p" => &SILVER, "g4m2" => &G4M, "lancaster" => &LANC, "halifax" => &HALI, "b24" => &B24, "he111" => &HE111, "do17" => &DO17, _ => &[] }, None => posts(j.kind) } }
+fn crewed(j: &Jet) -> &'static [Post] { match j.big { Some(k) => match BIGS[k].model { "b17" => &B17, "b29" | "b29s" => &B29, "b29p" => &SILVER, "g4m2" => &G4M, "lancaster" => &LANC, "halifax" => &HALI, "b24" => &B24, "he111" => &HE111, "do17" => &DO17, _ => &[] }, None if j.rotor() && j.stores[Arm::Door as usize] == 0 && crate::sim::stations(j.kind).iter().any(|s| s.1.iter().any(|f| f.0 == Arm::Door as usize)) => &[], None => posts(j.kind) } }
 /// A way in the aircraft's own metres, forward, right and up, turned into the world.
 fn world(j: &Jet, v: Vec3) -> Vec3 { j.f * v.x + j.r * v.y + j.u * v.z }
 fn way(turn: Vec2) -> Vec3 { let ((b, a), (d, c)) = (turn.x.sin_cos(), turn.y.sin_cos()); vec3(c * a, c * b, d) }
@@ -45,10 +54,10 @@ impl Post {
 }
 impl Fight {
     /// Where the player sits, if it is not the pilot's seat.
-    pub fn manned(&self) -> Option<&'static Post> { self.post.checked_sub(1).and_then(|k| posts(self.jets[0].kind).get(k)) }
+    pub fn manned(&self) -> Option<&'static Post> { self.post.checked_sub(1).and_then(|k| crewed(&self.jets[0]).get(k)) }
     /// On to the next place, and at the end back to the pilot's. In the air the autopilot takes over what the pilot has not given it yet.
     pub fn move_on(&mut self) -> String {
-        let all = posts(self.jets[0].kind); if all.is_empty() { return "You are alone in here.".into() } self.post = (self.post + 1) % (all.len() + 1); let Some(p) = self.manned() else { return "Pilot. The autopilot flies on until you touch the stick.".into() };
+        let all = crewed(&self.jets[0]); if all.is_empty() { return "You are alone in here.".into() } self.post = (self.post + 1) % (all.len() + 1); let Some(p) = self.manned() else { return "Pilot. The autopilot flies on until you touch the stick.".into() };
         let j = &self.jets[0]; if !j.ground { let h = &mut self.hold; h.height.get_or_insert(j.pos.z); h.heading.get_or_insert(j.heading()); h.speed.get_or_insert(j.ias()); }
         self.aim = p.keep(vec2(p.way.to_radians(), 0.)); if p.guns == 0 { self.aim.y = -0.6; if let Some(a) = [Arm::Heavy, Arm::Mk82, Arm::Small].into_iter().find(|a| self.jets[0].stores[*a as usize] > 0) { if self.mode != Mode::Ground { self.set_mode(Mode::Ground) } self.pick(a) } return "Bomb aimer. A and D turn the aircraft, Space drops.".into() } format!("{}. Aim with the mouse or W A S D, fire with Space.", p.name)
     }
@@ -66,8 +75,12 @@ impl Fight {
     pub(crate) fn gunner(&mut self, i: usize, dt: f32) {
         let j = &self.jets[i]; let all = crewed(j); if all.is_empty() || j.ground || j.dead { return }
         for (k, p) in all.iter().enumerate() { if p.guns == 0 || i == 0 && self.post == k + 1 || self.rng.f() > dt * 9. { continue } let j = &self.jets[i]; let at = p.place(j); let reach = if p.guns > 1 { 600. } else { 500. };
-            let Some(e) = self.jets.iter().filter(|e| e.enemy != j.enemy && !e.dead && !e.ground && e.pos.distance_squared(at) < reach * reach && p.bears(j, e.pos - at)).min_by(|a, b| a.pos.distance_squared(at).total_cmp(&b.pos.distance_squared(at))) else { continue };
-            let d = e.pos - at; let d = (d + (e.vel - j.vel) * (d.length() / 820.)).normalize_or(j.f); let way = vec3(d.dot(j.f), d.dot(j.r), d.dot(j.u)); self.shoot(i, p, way, 0.022, p.power * 2.2) }
+            let Some(e) = self.jets.iter().filter(|e| e.enemy != j.enemy && !e.dead && !e.ground && e.pos.distance_squared(at) < reach * reach && p.bears(j, e.pos - at)).map(|e| (e.pos, e.vel)).min_by(|a, b| a.0.distance_squared(at).total_cmp(&b.0.distance_squared(at))).or_else(|| self.below(j, p, at)) else { continue };
+            let d = e.0 - at; let t = d.length() / 820.; let d = (d + (e.1 - j.vel) * t + Vec3::Z * if j.rotor() { 4.9 * t * t } else { 0. }).normalize_or(j.f); let way = vec3(d.dot(j.f), d.dot(j.r), d.dot(j.u)); self.shoot(i, p, way, 0.022, p.power * 2.2) }
+    }
+    /// What a door gunner fires at on the ground: the nearest enemy he can bring the gun to bear on. The turrets of bombers leave the ground alone.
+    fn below(&self, j: &Jet, p: &Post, at: Vec3) -> Option<(Vec3, Vec3)> {
+        if !j.rotor() { return None } self.targets.iter().filter(|q| q.hp > 0. && q.kind.blue() == j.enemy && !matches!(q.kind, crate::sim::Kind::Pilot | crate::sim::Kind::Bridge) && !q.kind.smoke() && q.known() && q.pos.distance_squared(at) < 810000. && p.bears(j, q.pos - at)).map(|q| (q.pos, Vec3::ZERO)).min_by(|a, b| a.0.distance_squared(at).total_cmp(&b.0.distance_squared(at)))
     }
     /// From the place the player has taken: the point the eye is at, and the way it looks, right and up of the nose.
     pub fn post_eye(&self) -> Option<(Vec3, Vec2)> { let p = self.manned()?; let j = &self.jets[0]; Some((p.place(j) + world(j, way(self.aim)) * if p.guns == 0 { 0.6 } else { 0.9 } + j.u * if p.guns == 0 { 0. } else { 0.25 }, self.aim)) }
@@ -81,6 +94,11 @@ mod tests {
     #[test] fn the_crew_changes_places() {
         for make in (0..AIR.len()).filter(|k| !posts(*k).is_empty()) { let mut f = up(make); let n = posts(make).len(); for k in 1..=n { f.move_on(); assert_eq!(f.post, k); let p = f.manned().unwrap(); for _ in 0..120 { let mut c = Ctl { power: f.jets[0].power, ..Default::default() }; f.assist(&mut c); f.step(c, 1. / 60.); f.work(vec2(0.05, 0.05), p.guns > 0, 1. / 60.) } assert!(f.post_eye().unwrap().0.distance(f.jets[0].pos) < 20.); assert_eq!(f.bullets.iter().any(|b| b.from == 0), p.guns > 0, "{} {}", AIR[make].name, p.name); f.bullets.clear() }
             f.move_on(); assert_eq!(f.post, 0); assert!(!f.jets[0].dead && (f.jets[0].pos.z - 3000.).abs() < 250., "{} at {:.0} m", AIR[make].name, f.jets[0].pos.z) }
+    }
+    /// Door guns work on the ground beside the helicopter, not on what is under its nose, and only when they are fitted.
+    #[test] fn door_gunners_cover_the_landing_zone() {
+        let go = |off: Vec3, guns: u32| { crate::land::go("vietnam72"); let k = crate::helo::FIRST; let mut f = Fight::plan(Mission::Free, false, 3, starts(k).start, loads(k)[0].1, 1).flying(k); f.jets.truncate(1); f.targets.clear(); f.flew = true; let p = f.jets[0].pos + Vec3::Z * 120.; let mut j = Jet::new(p, 0., 1., false); (j.kind, j.stores, j.easy) = (k, f.load, true); j.stores[Arm::Door as usize] = guns; f.jets[0] = j; let q = p + off; let mut t = crate::sim::Target::new(f.land, q.x, q.y, crate::sim::Kind::Truck, false); t.hp = 1e6; f.targets.push(t); for _ in 0..400 { f.gunner(0, 1. / 60.) } f.bullets.len() };
+        assert!(go(vec3(250., 0., 0.), 2) > 20); assert!(go(vec3(-250., 0., 0.), 2) > 20); assert_eq!(go(vec3(0., 300., 0.), 2), 0); assert_eq!(go(vec3(250., 0., 0.), 0), 0);
     }
     /// A fighter dead astern is hit by the tail gun, and one that the mounting cannot reach is left alone.
     #[test] fn guns_reach_what_they_can_see() {

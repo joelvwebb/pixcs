@@ -51,12 +51,12 @@ Description: Pixel-art combat flight simulator, alone or with others
   * A complete flight manual, in the menu and in the air
   * PixCS Companion, an app with your switches and map on a phone or tablet
  .
- This version has a hundred and eighty-one aircraft, from the Spitfire and the Zero to
- the F-35 and the J-20, and twenty-two campaigns: Battle of Britain 1940, Midway 1942,
+ This version has two hundred and twenty-four aircraft, from the Spitfire and the Zero to
+ the F-35 and the J-20, and twenty-four campaigns: Battle of Britain 1940, Midway 1942,
  Malta 1942, Solomons 1943, Kursk 1943, Normandy 1944, Germany 1945, Japan 1945, Korea 1951,
- Vietnam 1966 and 1972, Arctic 1975, Yom Kippur 1973,
- Iran and Iraq 1980, Falklands 1982, the Baltic 1984, Central Europe 1985, Gulf 1991, Taiwan Strait 1998, and Taiwan, the Arctic
- and Korea in 2030. It plays offline unless
+ the Bering Strait 1965, Vietnam 1966 and 1972, Arctic 1975, Yom Kippur 1973,
+ Iran and Iraq 1980, Falklands 1982, the Baltic 1984, Central Europe 1985, Gulf 1991, Taiwan Strait 1998, and Taiwan, the Arctic,
+ the Bering Strait and Korea in 2030. It plays offline unless
  you join a server.
 $(python3 website/changes.py deb)
 C

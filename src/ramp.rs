@@ -6,6 +6,7 @@ use macroquad::math::{vec2, vec3, Vec2, Vec3};
 pub const SPOTS: usize = 4;
 const LANE: f32 = 95.;              // the lane in front of the parked aircraft
 const EXIT: f32 = 390.;             // the taxiways join the runway here, at the middle, and at the other side
+pub(crate) const PAD: Vec2 = vec2(120., 100.); // the middle of the parking places, which is the middle of a forward base
 const CREW: f32 = 50.;               // seconds to refuel and rearm: chocks, fuel, weapons one by one, and the turn
 /// What can be said on the radio. What is on offer depends on where the aircraft is.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -23,32 +24,35 @@ pub(crate) fn way_out(ship: Option<&Deck>, q: Vec2, c: Vec2) -> Vec<Vec2> {
 }
 pub(crate) fn turned(deg: f32) -> f32 { (deg + 540.).rem_euclid(360.) - 180. }
 /// Where an aircraft stands: at one of our airfields or on a ship, in metres from its middle.
-enum Ground<'a> { Field(&'static Base, Vec2), Ship(&'a Deck, Vec2) }
+enum Ground<'a> { Field(&'static Base, Vec2), Ship(&'a Deck, Vec2), /// A forward base and how far from its middle; see helo.rs.
+    Pad(usize, Vec3, Vec2) }
 impl Ground<'_> {
-    fn world(&self, q: Vec2) -> Vec3 { match self { Ground::Field(b, _) => b.world(q.x, q.y), Ground::Ship(d, _) => d.world(q) } }
-    fn heading(&self) -> f32 { match self { Ground::Field(b, _) => b.heading, Ground::Ship(d, _) => d.heading } }
-    fn at(&self) -> Vec2 { match self { Ground::Field(_, q) | Ground::Ship(_, q) => *q } }
+    fn world(&self, q: Vec2) -> Vec3 { match self { Ground::Field(b, _) => b.world(q.x, q.y), Ground::Ship(d, _) => d.world(q), Ground::Pad(_, p, _) => { let (x, y) = (p.x + q.x, p.y + q.y); vec3(x, y, crate::sim::country().height(x, y)) } } }
+    fn heading(&self) -> f32 { match self { Ground::Field(b, _) => b.heading, Ground::Ship(d, _) => d.heading, Ground::Pad(..) => 0. } }
+    fn at(&self) -> Vec2 { match self { Ground::Field(_, q) | Ground::Ship(_, q) | Ground::Pad(_, _, q) => *q } }
     fn ship(&self) -> bool { matches!(self, Ground::Ship(..)) }
     fn deck(&self) -> Option<&Deck> { if let Ground::Ship(d, _) = self { Some(d) } else { None } }
 }
 impl Fight {
     fn standing(&self) -> Option<Ground<'_>> {
         let j = &self.jets[0]; if !j.ground { return None } if let Some(d) = self.decks.iter().find(|d| d.over(j.pos)) { return Some(Ground::Ship(d, d.local(j.pos))) }
+        if let Some(k) = (0..self.pads.len()).find(|k| j.rotor() && crate::helo::pad_red(*k) == j.enemy && self.pads[*k].distance(j.pos.truncate()) < 150.) { let p = self.pads[k]; return Some(Ground::Pad(k, p.extend(0.), j.pos.truncate() - p)) }
         let b = Base::near(j.pos); let q = b.local(j.pos); (b.ours != j.enemy && q.x.abs() < 400. && q.y.abs() < RUNWAY.1 + 100.).then_some(Ground::Field(b, q))
     }
     /// Put the player's aircraft on a parking place at `start`, engines idle.
     pub fn park(&mut self, start: usize, n: usize) {
+        if let Some(k) = crate::helo::pad(start) { if self.pads[k] == Vec2::ZERO { self.pads = crate::helo::pads(&crate::war::War::new(1, 1)) } let g = Ground::Pad(k, self.pads[k].extend(0.), Vec2::ZERO); let p = g.world(spot(None, crate::helo::FIRST, n).0 - PAD); let j = &mut self.jets[0]; (j.pos, j.vel, j.cat) = (p + Vec3::Z * WHEELS, Vec3::ZERO, None); (j.f, j.u, j.r) = (Vec3::Y, Vec3::Z, Vec3::X); self.spot = n; self.flew = false; return }
         let ship = field(start).is_none().then(|| &self.decks[deck_of(start)]); let (q, turn) = spot(ship, self.jets[0].kind, n); let (p, h, v) = match field(start) { None => { let d = ship.unwrap(); (d.world(q), d.heading, d.vel()) } Some(b) => (b.world(q.x, q.y), b.heading, Vec3::ZERO) };
         let j = &mut self.jets[0]; let a = (h + turn).to_radians(); (j.pos, j.vel, j.cat) = (p + Vec3::Z * WHEELS, v, None); (j.f, j.u) = (vec3(a.sin(), a.cos(), 0.), Vec3::Z); j.r = j.f.cross(j.u); self.spot = n; self.flew = false
     }
     /// Skip the taxi: at the end of the runway, or hooked to the catapult.
     #[cfg_attr(not(test), allow(dead_code))]
     pub fn lined_up(mut self) -> Fight {
-        if !self.jets[0].ground { return self } let g = self.standing().unwrap(); let (q, ship) = if let Ground::Ship(d, _) = &g { (d.cats()[0], true) } else { (vec2(0., -RUNWAY.1 + 60.), false) }; let (p, a) = (g.world(q), g.heading().to_radians());
+        if !self.jets[0].ground || self.jets[0].rotor() { return self } let g = self.standing().unwrap(); let (q, ship) = if let Ground::Ship(d, _) = &g { (d.cats()[0], true) } else { (vec2(0., -RUNWAY.1 + 60.), false) }; let (p, a) = (g.world(q), g.heading().to_radians());
         let j = &mut self.jets[0]; j.pos = p + Vec3::Z * WHEELS; (j.f, j.u) = (vec3(a.sin(), a.cos(), 0.), Vec3::Z); j.r = j.f.cross(j.u); j.cat = ship.then_some(0.); self.cleared = true; self
     }
     /// The number of the parking place the aircraft is stopped on.
-    pub fn parked(&self) -> Option<usize> { let g = self.standing()?; if g.ship() && !self.jets[0].naval() || !self.still() { return None } (0..SPOTS).find(|n| spot(g.deck(), self.jets[0].kind, *n).0.distance(g.at()) < 9.) }
+    pub fn parked(&self) -> Option<usize> { let g = self.standing()?; if g.ship() && !self.jets[0].naval() || !self.still() { return None } let (near, off) = if self.jets[0].rotor() { (25., if let Ground::Pad(..) = g { PAD } else { Vec2::ZERO }) } else { (9., Vec2::ZERO) }; (0..SPOTS).map(|n| (n, (spot(g.deck(), self.jets[0].kind, n).0 - off).distance(g.at()))).filter(|d| d.1 < near).min_by(|a, b| a.1.total_cmp(&b.1)).map(|d| d.0) }
     /// Stopped, also on a moving deck.
     pub fn still(&self) -> bool { let j = &self.jets[0]; let base = self.decks.iter().find(|d| d.over(j.pos)).map_or(Vec3::ZERO, |d| d.vel()); j.ground && j.free() && (j.vel - base).length() < 1. }
     /// Stopped somewhere the flight may end.
@@ -56,15 +60,15 @@ impl Fight {
     /// Whether the pilot can climb out here: back from a flight, or on a parking place before one.
     pub fn may_leave(&self) -> bool { self.home() || self.parked().is_some() }
     /// Where that is, as a place to start from.
-    pub fn stands_at(&self) -> Option<usize> { Some(match self.standing()? { Ground::Field(b, _) => start_at(b), Ground::Ship(d, _) => start_on(self.decks.iter().position(|o| std::ptr::eq(o, d))?) }) }
+    pub fn stands_at(&self) -> Option<usize> { Some(match self.standing()? { Ground::Pad(k, ..) => crate::sim::places() + k, Ground::Field(b, _) => start_at(b), Ground::Ship(d, _) => start_on(self.decks.iter().position(|o| std::ptr::eq(o, d))?) }) }
     /// What the tower says about the craters in a runway.
     fn notam(&self, b: &Base) -> String { let mut v: Vec<f32> = self.holes.iter().filter(|h| here().bases[h.base].at == b.at).map(|h| h.y).collect(); v.sort_by(f32::total_cmp); if v.is_empty() { return String::new() } if crate::war::shut(&self.holes, here().bases.iter().position(|q| q.at == b.at).unwrap()) { return format!(" The runway is closed: {} craters, and gangs at work.", v.len()) } if v.len() == 1 { " Mind the crater in the runway.".into() } else { format!(" Mind the {} craters in the runway.", v.len()) } }
     /// On the runway and pointing along it, on a catapult, or already flying.
-    pub fn ready_to_go(&self) -> bool { let j = &self.jets[0]; !j.ground || j.cat.is_some() || self.standing().is_some_and(|g| !g.ship() && g.at().x.abs() < 20. && { let e = turned(j.heading() - g.heading()).abs(); e.min(180. - e) < 12. }) }
+    pub fn ready_to_go(&self) -> bool { let j = &self.jets[0]; !j.ground || j.rotor() || j.cat.is_some() || self.standing().is_some_and(|g| !g.ship() && g.at().x.abs() < 20. && { let e = turned(j.heading() - g.heading()).abs(); e.min(180. - e) < 12. }) }
     fn cat_taken(&self, d: &Deck, c: Vec2) -> bool { self.jets[1..].iter().any(|o| !o.dead && o.ground && d.local(o.pos).distance(c) < 14.) }
     /// The yellow line to follow: out to the runway or a catapult, or in to a parking place.
     pub fn taxi(&self) -> Vec<Vec3> {
-        let Some(g) = self.standing() else { return vec![] }; let (q, kind) = (g.at(), self.jets[0].kind); if self.jets[0].cat.is_some() || !self.jets[0].free() { return vec![] }
+        let Some(g) = self.standing() else { return vec![] }; let (q, kind) = (g.at(), self.jets[0].kind); if self.jets[0].rotor() || self.jets[0].cat.is_some() || !self.jets[0].free() { return vec![] }
         let v = match (&g, self.inbound) {
             (Ground::Ship(..), true) if !self.jets[0].naval() => vec![],
             (Ground::Ship(d, _), true) => { let s = spot(Some(d), kind, self.spot).0; if d.style() == Style::Ramp { if q.y < s.y - 45. { vec![q, vec2(8., s.y - 30.), s] } else { vec![q, s] } } else if d.style() != Style::Super { vec![q, s] } else if s.y < -30. && q.y > -50. { vec![q, vec2(6., -45.), s] } else { vec![q, s] } }
@@ -80,12 +84,12 @@ impl Fight {
         if now < CREW {
             // the fuel runs in, then the weapons go up one station after the other, and at the end they push the aircraft round
             let load = self.load; let j = &mut self.jets[0]; let full = j.full(); if (4. ..26.).contains(&now) { j.fuel = (j.fuel + full * dt / 20.).min(full) } for (k, n) in load.iter().enumerate() { if past(28. + k as f32 * 0.8) { j.stores[k] = *n } }
-            if now > CREW - 9. { let g = self.standing().unwrap(); let (q, turn) = spot(g.deck(), self.jets[0].kind, n); let (at, h) = (g.world(q) + Vec3::Z * WHEELS, g.heading() + turn); let j = &mut self.jets[0]; let left = (CREW - now).max(dt); let part = (dt / left).min(1.); let a = (j.heading() + turned(h - j.heading()) * part).to_radians(); j.pos = j.pos.lerp(at, part); (j.f, j.u) = (vec3(a.sin(), a.cos(), 0.), Vec3::Z); j.r = j.f.cross(j.u) }
+            if now > CREW - 9. { let g = self.standing().unwrap(); let (q, turn) = spot(g.deck(), self.jets[0].kind, n); let (q, turn) = if let Ground::Pad(..) = g { (q - PAD, 0.) } else { (q, turn) }; let (at, h) = (g.world(q) + Vec3::Z * WHEELS, g.heading() + turn); let j = &mut self.jets[0]; let left = (CREW - now).max(dt); let part = (dt / left).min(1.); let a = (j.heading() + turned(h - j.heading()) * part).to_radians(); j.pos = j.pos.lerp(at, part); (j.f, j.u) = (vec3(a.sin(), a.cos(), 0.), Vec3::Z); j.r = j.f.cross(j.u) }
             if past(26.) { self.say("Ground crew: tanks are full. Weapons are going up now.") } if past(CREW - 9.) { self.say("Ground crew: all loaded. Hold tight, we are pushing you round.") } return
         }
         if self.role == crate::sim::Role::Guest { self.deeds.push(crate::sim::Deed::Rearm) } let v: Vec<usize> = self.wingmen().collect(); for i in v { let j = &mut self.jets[i]; (j.hp, j.harm) = (100., Default::default()); j.rounds = j.air().rounds; j.stores = j.kit } let load = self.load; self.ripple = 0; self.rio.stores = 0; self.crew = 0.; self.rolling = false; self.inbound = false; self.cleared = false; let j = &mut self.jets[0]; j.harm = Default::default(); (j.rounds, j.stores, j.flares, j.chaff, j.hp, j.strain) = (j.air().rounds, load, if j.air().old { 0 } else { 30 }, if j.air().old { 0 } else { 30 }, 100., 0.); j.fuel = j.full(); j.hook = false;
-        let k = self.decks.iter().position(|d| d.over(j.pos)); let start = k.map_or_else(|| start_at(Base::near(self.jets[0].pos)), start_on); self.park(start, n);
-        self.say(if k.is_some() { "Deck crew: fuelled, armed and turned round. Call when you are ready to taxi." } else { "Ground crew: fuel, weapons and repairs done, and we turned you round. Call for taxi." })
+        let k = self.decks.iter().position(|d| d.over(j.pos)); let start = self.stands_at().unwrap_or(0); self.park(start, n);
+        self.say(if self.jets[0].rotor() { "Ground crew: fuel, weapons and repairs done. Lift off when you like." } else if k.is_some() { "Deck crew: fuelled, armed and turned round. Call when you are ready to taxi." } else { "Ground crew: fuel, weapons and repairs done, and we turned you round. Call for taxi." })
     }
     /// The runway in use at a base, by the way the wind lets this pilot use it.
     fn strip(b: &Base, back: bool) -> String { let h = (b.heading / 10.).round() as i32 + if back { 18 } else { 0 }; format!("{:02}", (h - 1).rem_euclid(36) + 1) }
@@ -95,7 +99,8 @@ impl Fight {
     pub fn calls(&self) -> Vec<(Call, String)> {
         let j = &self.jets[0]; let mut v = vec![]; let mut add = |c, s: &str| v.push((c, s.to_string())); if self.over.is_some() || self.seat.is_some() || j.dead || j.cat.is_some() { return v }
         if self.rio.open && !j.ground { return self.asks() }
-        if let Some(g) = self.standing() {
+        if j.rotor() && self.standing().is_some() { add(Call::Takeoff, "Request take-off"); if self.flew && self.parked().is_some() { add(Call::Service, "Refuel and rearm") } if self.may_leave() { add(Call::Out, "Shut down and climb out") } }
+        else if let Some(g) = self.standing() {
             if let Ground::Ship(d, _) = &g { if j.naval() && d.red == j.enemy { if d.cats().iter().any(|c| c.distance(g.at()) < 22.) { add(Call::Hook, if d.hull.push == 0. { "Ready at the launch position" } else { "Ready for hook-up" }) } add(Call::Taxi, if d.hull.push == 0. { "Request a launch position" } else { "Request a catapult" }) } } else if g.at().x < 30. { add(Call::Takeoff, "Request take-off") } else { add(Call::Taxi, "Request taxi"); add(Call::Takeoff, "Request take-off") }
             if self.parked().is_some() { if self.flew { add(Call::Service, "Refuel and rearm") } } else if self.flew { add(Call::Park, "Request parking") } if self.may_leave() { add(Call::Out, "Shut down and climb out") }
         } else if !j.ground { add(Call::Tower, &format!("{} tower, landing", self.steer_to(1).2)); if self.afloat() { add(Call::Ship, &format!("{}, landing", self.steer_to(2).2)) } if j.air().probe && !self.tankers.is_empty() { add(Call::Tanker, &format!("{}, request fuel", self.steer_to(3).2)) } }
@@ -109,6 +114,7 @@ impl Fight {
         let j = &self.jets[0]; let speed = |v: f32| (v * KT / 5.).round() * 5.; let rel = |p: Vec3| { let d = p - j.pos; (d.truncate().length() / NM, d.x.atan2(d.y).to_degrees().rem_euclid(360.)) }; let b = Base::near(j.pos);
         let s = match c {
             Call::Taxi => match self.standing() { Some(Ground::Ship(d, _)) => if d.cats().iter().all(|c| self.cat_taken(d, *c)) { "Deck: both launch positions are busy. Hold where you are.".into() } else if d.hull.push == 0. { (self.inbound, self.rolling) = (false, true); "Deck: a launch position is yours. Follow the yellow line, slowly, and call when you are on it.".into() } else { (self.inbound, self.rolling) = (false, true); "Deck: a catapult is yours. Follow the yellow line, slowly, and call when you are on it.".into() }, _ => { (self.inbound, self.rolling) = (false, true); format!("Tower: taxi to runway {} along the yellow line. Call when you are ready.{}", Fight::strip(b, false), self.notam(b)) } },
+            Call::Takeoff if j.rotor() => { self.cleared = true; let ship = self.standing().is_some_and(|g| g.ship()); if ship { "Deck: green deck. Lift off and slide clear of the ship." } else { "Tower: cleared to lift off from where you stand." }.into() }
             Call::Takeoff => if self.in_use(b) { "Tower: hold short, traffic on the runway.".into() } else { self.cleared = true; format!("Tower: wind calm, runway {}, cleared for take-off.{}", Fight::strip(b, turned(j.heading() - b.heading).abs() > 90. && b.local(j.pos).x.abs() < 24.), self.notam(b)) },
             Call::Hook => self.hook_up(),
             Call::Park => { self.inbound = true; if self.standing().is_some_and(|g| g.ship()) { format!("Deck: welcome back. Parking place {} is yours.", self.spot + 1) } else { format!("Tower: taxi to parking place {} along the yellow line.", self.spot + 1) } }
@@ -160,7 +166,7 @@ pub(crate) mod tests {
             f.call(Call::Taxi); drive(&mut f, 320.); assert!(f.over.is_none() && f.jets[0].ground, "{who}: {:?}", f.over);
             if ship { let q = f.decks[deck_of(start)].local(f.jets[0].pos); f.call(Call::Hook); assert_eq!(f.jets[0].cat, Some(0.), "{who} at {q:?}, {}: {:?}", f.jets[0].heading(), f.radio.last()) } else { assert!(f.ready_to_go(), "{who}: {:?} {}", field(start).unwrap().local(f.jets[0].pos), f.jets[0].heading()); f.call(Call::Takeoff); for _ in 0..9 { if !f.cleared { for _ in 0..600 { f.step(Ctl { brake: 1., ..Default::default() }, 1. / 60.) } f.call(Call::Takeoff) } } assert!(f.cleared) }
             // and home again, low on everything
-            let j = &mut f.jets[0]; j.cat = None; let full = j.full(); j.fuel = full * 0.1; j.stores = [0; 15]; f.flew = true; if ship { let p = f.decks[deck_of(start)].world(vec2(if f.decks[deck_of(start)].hull.half < 140. { -9. } else { -14. }, -30.)); f.jets[0].pos = p + Vec3::Z * WHEELS; } f.call(Call::Park); drive(&mut f, 300.); let c = Ctl { brake: 1., ..Default::default() }; let mut mid = false; for _ in 0..3600 { f.step(c, 1. / 60.); mid |= f.inbound && f.jets[0].fuel > full * 0.4 && f.jets[0].fuel < full * 0.6; if !f.inbound { break } }
+            let j = &mut f.jets[0]; j.cat = None; let full = j.full(); j.fuel = full * 0.1; j.stores = [0; crate::sim::SLOTS]; f.flew = true; if ship { let p = f.decks[deck_of(start)].world(vec2(if f.decks[deck_of(start)].hull.half < 140. { -9. } else { -14. }, -30.)); f.jets[0].pos = p + Vec3::Z * WHEELS; } f.call(Call::Park); drive(&mut f, 300.); let c = Ctl { brake: 1., ..Default::default() }; let mut mid = false; for _ in 0..3600 { f.step(c, 1. / 60.); mid |= f.inbound && f.jets[0].fuel > full * 0.4 && f.jets[0].fuel < full * 0.6; if !f.inbound { break } }
             assert!(mid && f.calls().iter().any(|q| q.0 == Call::Out), "{who}: served at once, or no way out"); assert!(f.jets[0].fuel > full * 0.9 && f.jets[0].stores == f.load, "{who}: not served, at {:?} heading {}, {} m/s, {:?}", if ship { f.decks[deck_of(start)].local(f.jets[0].pos) } else { field(start).unwrap().local(f.jets[0].pos) }, f.jets[0].heading(), f.jets[0].speed(), f.radio.last()); assert!(f.over.is_none() && !f.inbound && f.parked() == Some(n), "{who}: {:?}", f.over);
         } } }
     }

@@ -66,6 +66,15 @@ pub struct Found { pub version: String, pub name: String, pub scenario: String, 
 impl Found {
     pub fn read(s: &[u8], who: SocketAddr) -> Option<Found> { let f: Found = serde_json::from_slice(s).ok()?; let port: u16 = f.at.parse().ok()?; WORLDS.iter().find(|w| w.id == f.scenario)?; Some(Found { version: clean(&f.version, 12), name: clean(&f.name, 24), at: format!("{}:{port}", who.ip()), ..f }) }
 }
+/// A server in the list on the website.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Listed { pub version: String, pub name: String, pub scenario: String, pub merge: bool, pub pilots: usize, pub most: usize, pub locked: bool, pub at: String }
+/// The list as it came, without anything this game cannot show or join.
+#[allow(dead_code)]
+pub fn list(s: &str) -> Vec<Listed> { let v: Vec<serde_json::Value> = serde_json::from_str(s).unwrap_or_default(); v.into_iter().filter_map(|q| serde_json::from_value::<Listed>(q).ok()).filter(|q| WORLDS.iter().any(|w| w.id == q.scenario) && crate::sock::public(&q.at).as_ref() == Some(&q.at)).map(|q| Listed { name: clean(&q.name, 40), version: clean(&q.version, 12), ..q }).collect() }
+/// Fetch the list without holding up the picture.
+#[allow(dead_code)]
+pub fn browse() -> mpsc::Receiver<Result<Vec<Listed>, String>> { let (tx, rx) = mpsc::channel(); std::thread::spawn(move || { let _ = tx.send(crate::sock::listed().map(|s| list(&s))); }); rx }
 /// The call-everyone address of the network round `home`, for every size a home network has: most have 256 addresses, some routers give 1024 or more.
 // shortcut: also asks a few addresses that are not for everyone, read the real size from the system if that ever bothers a network
 fn calls(home: &str) -> Vec<Ipv4Addr> { let mut v: Vec<Ipv4Addr> = home.parse::<Ipv4Addr>().map_or(vec![Ipv4Addr::LOCALHOST], |a| (16..=24).map(|n| (u32::from(a) | u32::MAX >> n).into()).collect()); v.dedup(); v.push(Ipv4Addr::BROADCAST); v }
@@ -115,7 +124,7 @@ impl Client {
             Down::Ground(v) => { self.land = v; if let Some(f) = f { self.fill_ground(f) } }
             Down::Sat(row) => self.mine = row, Down::Over(won, s) => if let Some(f) = f { f.over = Some((won, clean(&s, 120))) }, Down::Round { row, kind, say } => { if !(1..=CREW).contains(&row) || !merge::flies(kind) { return None } (self.row, self.mine, self.lost, self.call) = (row, row, false, clean(&say, 160)); return Some(Event::Round(kind)) }
             Down::War { server, scenario, war, crew, work, bouts } => { let Some(w) = WORLDS.iter().find(|w| w.id == scenario && war.fits(w)) else { return Some(Event::Gone("The server sent a war that makes no sense.".into())) }; if f.is_some() && w.id != here().id { return Some(Event::Gone("The server has changed to another war. Join again.".into())) } self.scenario = w.id; (self.server, self.crew, self.work, self.bouts) = (server, crew, work, bouts); if let Some(f) = f { f.under(&war); self.fill_work(f); if f.merge { f.hot = if self.row > 0 && self.bouts.get(merge::bout(self.row)).is_some_and(|b| b.hot) { 1 } else { 0 } } } self.war = Some(war); return Some(Event::War) }
-            Down::Seat { row, place, order } => { if row == 0 || row > CREW || place.0 >= places() || place.1 >= AIR.len() { return None } (self.row, self.order, self.lost) = (row, order, false); return Some(Event::Seat(place)) }
+            Down::Seat { row, place, order } => { if row == 0 || row > CREW || place.0 >= places() + crate::helo::PADS || place.1 >= AIR.len() { return None } (self.row, self.order, self.lost) = (row, order, false); return Some(Event::Seat(place)) }
             Down::Order(k) => { self.order = k; if let Some(f) = f { self.fill_work(f); f.reopen() } return Some(Event::Order) }
             Down::News(n) => if let Some(f) = f { match n {
                 News::Say(s) => f.say(&s), News::Hurt { by, why, at, .. } => { let at = Vec3::from(at); f.hurt_at(0, by.clamp(0., 1000.), if why == "Shot down" { "Shot down" } else { "Hit by a missile" }, 1, if at.is_finite() { at.clamp_length_max(20.) } else { Vec3::ZERO }) },

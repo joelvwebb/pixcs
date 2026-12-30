@@ -36,6 +36,11 @@ pub fn address(s: &str) -> (bool, String, u16) {
     let s = s.trim(); let (scheme, rest) = s.split_once("://").map_or(("", s), |p| (p.0, p.1)); let rest = rest.split(['/', '?']).next().unwrap_or(""); let (name, port) = match rest.rsplit_once(':').and_then(|p| Some((p.0, p.1.parse().ok()?))) { Some((n, p)) => (n, Some(p)), None => (rest, None) };
     let home = !name.contains('.') || name.parse::<std::net::IpAddr>().is_ok() || [".local", ".lan", ".home"].iter().any(|e| name.ends_with(e)); let safe = scheme.eq_ignore_ascii_case("https") || scheme.eq_ignore_ascii_case("wss") || scheme.is_empty() && port.is_none() && !home; (safe, name.into(), port.unwrap_or(if safe { 443 } else { crate::net::PORT }))
 }
+/// An address for everybody, written in one way, as the list on the website keeps it. None when it only leads somewhere at home.
+pub fn public(s: &str) -> Option<String> {
+    let (safe, name, port) = address(s); let name = name.to_lowercase(); let ok = name.contains('.') && !name.starts_with(['.', '-']) && !name.ends_with(['.', '-']) && name.len() < 250 && name.chars().all(|c| c.is_ascii_alphanumeric() || ".-".contains(c)) && ![".local", ".lan", ".home"].iter().any(|e| name.ends_with(e));
+    if !ok || name.parse::<std::net::Ipv4Addr>().is_ok_and(|a| a.is_private() || a.is_loopback() || a.is_link_local() || a.is_unspecified()) || port < 1024 && port != 80 && port != 443 { return None } Some(match (safe, port) { (true, 443) => format!("https://{name}"), (true, _) => format!("https://{name}:{port}"), _ => format!("http://{name}:{port}") })
+}
 // The encryption that the system brings along.
 #[cfg(all(unix, not(target_os = "android")))] #[path = "sock_unix.rs"] mod tls;
 #[cfg(target_os = "android")] #[path = "sock_android.rs"] mod tls;
@@ -52,10 +57,16 @@ fn open(at: &str) -> std::result::Result<(Box<dyn Pipe>, TcpStream, String), Str
 /// The website of the game. It has the number of the newest release in a small file.
 pub const SITE: &str = "https://pixcs.joelvwebb.com";
 fn parts(v: &str) -> Option<[u32; 3]> { let v: Vec<u32> = v.trim().split('.').map(|n| n.parse().ok()).collect::<Option<_>>()?; v.try_into().ok() }
+/// Fetch a small file from the website: its name and the whole answer. Nothing is sent but the version of this program.
+fn fetch(path: &str, most: usize) -> std::result::Result<(String, String), String> {
+    let (mut pipe, _, name) = open(SITE)?; write!(pipe, "GET {path} HTTP/1.1\r\nHost: {name}\r\nUser-Agent: PixCS/{}\r\nConnection: close\r\n\r\n", crate::net::VERSION).map_err(|_| format!("{name} did not answer."))?;
+    let (mut got, mut b) = (vec![], [0; 1024]); while got.len() < most { match pipe.read(&mut b) { Ok(n) if n > 0 => got.extend(&b[..n]), _ => break } } Ok((name, String::from_utf8_lossy(&got).into()))
+}
+/// The servers that want to be seen, as website/servers.php tells them.
+pub fn listed() -> std::result::Result<String, String> { let (name, s) = fetch("/servers.php", 1 << 18)?; s.split_once("\r\n\r\n").filter(|p| p.0.split(' ').nth(1) == Some("200")).map(|p| p.1.into()).ok_or(format!("{name} has no list of servers at the moment.")) }
 /// What the website says is the newest release, if that is newer than this one. Nothing is sent but the version of this program.
 pub fn newer() -> std::result::Result<Option<String>, String> {
-    let (mut pipe, _, name) = open(SITE)?; let none = || format!("{name} did not say which release is the newest."); write!(pipe, "GET /version.txt HTTP/1.1\r\nHost: {name}\r\nUser-Agent: PixCS/{}\r\nConnection: close\r\n\r\n", crate::net::VERSION).map_err(|_| none())?;
-    let (mut got, mut b) = (vec![], [0; 1024]); while got.len() < 8192 { match pipe.read(&mut b) { Ok(n) if n > 0 => got.extend(&b[..n]), _ => break } } newest(&String::from_utf8_lossy(&got), crate::net::VERSION).ok_or_else(none)
+    let (name, got) = fetch("/version.txt", 8192)?; newest(&got, crate::net::VERSION).ok_or(format!("{name} did not say which release is the newest."))
 }
 fn newest(answer: &str, mine: &str) -> Option<Option<String>> { let (head, body) = answer.split_once("\r\n\r\n")?; let v = parts(body).filter(|_| head.split(' ').nth(1) == Some("200"))?; Some((v > parts(mine)?).then(|| body.trim().into())) }
 /// Call a server of the game.
@@ -71,6 +82,9 @@ mod tests { use super::*;
     #[test] fn a_newer_release_is_seen() {
         let say = |v: &str| newest(&format!("HTTP/1.1 200 OK\r\nContent-Length: 6\r\n\r\n{v}\n"), "1.2.9"); assert_eq!(say("1.10.0"), Some(Some("1.10.0".into()))); assert_eq!(say("1.2.9"), Some(None)); assert_eq!(say("1.2.0"), Some(None));
         for v in ["", "soon", "1.3", "1.3.0.1", "<html>"] { assert_eq!(say(v), None, "{v}") } assert_eq!(newest("HTTP/1.1 404 Not Found\r\n\r\n9.9.9", "1.2.9"), None);
+    }
+    #[test] fn only_public_addresses_are_listed() {
+        for (s, w) in [("pixcs.Example.com", "https://pixcs.example.com"), ("https://a.b/", "https://a.b"), ("8.8.8.8", "http://8.8.8.8:19981"), ("http://a.b:4000", "http://a.b:4000")] { assert_eq!(public(s).as_deref(), Some(w)) } for s in ["", "server", "192.168.1.20", "10.0.0.1:19981", "127.0.0.1", "box.local", "a.b:22", "a b.c", "<x>.y"] { assert_eq!(public(s), None, "{s}") }
     }
     #[test] #[ignore] fn the_site_answers() { println!("{:?}", newer()) }
     #[test] fn the_line_speaks_websocket() {

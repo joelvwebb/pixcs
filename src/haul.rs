@@ -147,7 +147,7 @@ const STICK: f32 = 38.;          // metres of ground between two bombs
 
 impl Fight {
     /// Put them all in the air. Only where there is a war around you to supply.
-    pub(crate) fn haulers(&mut self) { self.shift = self.clock * 60. % 8000.; for (n, (k, call, _)) in routes().iter().enumerate() { let mut j = Jet::new(Vec3::ZERO, 0., 1., BIGS[*k].red); (j.big, j.raid, j.call, j.hp, j.foe, j.rounds, j.stores) = (Some(*k), true, call, 160., None, 0., [0; 15]); j.boss = n; self.jets.push(j); let i = self.jets.len() - 1; self.haul(i, 0.02) } }
+    pub(crate) fn haulers(&mut self) { self.shift = self.clock * 60. % 8000.; for (n, (k, call, _)) in routes().iter().enumerate() { let mut j = Jet::new(Vec3::ZERO, 0., 1., BIGS[*k].red); (j.big, j.raid, j.call, j.hp, j.foe, j.rounds, j.stores) = (Some(*k), true, call, 160., None, 0., [0; crate::sim::SLOTS]); j.boss = n; self.jets.push(j); let i = self.jets.len() - 1; self.haul(i, 0.02) } }
     /// Turn the timetable to the moment a raid opens its doors, for tests and pictures: the jet that leads it, how many seconds the run and the fall take, and the base it bombs.
     pub fn on_the_run(&mut self, nth: usize) -> Option<(usize, f32, usize)> {
         let (n, k, a, b) = routes().iter().enumerate().filter_map(|(n, r)| if let Way::Raid(a, b, _, 0) = r.2 { Some((n, r.0, a, b)) } else { None }).nth(nth)?; let v = BIGS[k].speed; let (.., far, long) = lap(a, b); self.shift = (far - LEAD[k] - v * 20. - come(n, 0.)).rem_euclid(long) / v - self.t; Some((self.jets.iter().position(|j| j.big.is_some() && j.boss == n)?, 20. + LEAD[k] / v * 1.4 + 1500. / v, b))

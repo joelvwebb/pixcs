@@ -77,7 +77,7 @@ pub struct Range { way: Mission, fresh: Vec<Target>, wait: Vec<f32>, zone: Optio
 const DRONE: std::ops::Range<usize> = 1..4; const RIVAL: std::ops::Range<usize> = 4..6;
 /// How fast someone is when a flight begins in the air.
 pub fn pace(make: usize) -> f32 { if AIR[make].prop { 105. } else { 220f32.min(AIR[make].dive * 0.6) } }
-fn drone(n: usize) -> Jet { let a = n as f32 * 2.1; let p = DRONES + vec2(a.sin(), a.cos()) * 3000.; let z = 2300. + n as f32 * 250.; let mut j = Jet::new(p.extend(z), a + 1.57, 170., true); (j.drone, j.kind, j.rounds, j.stores, j.flares, j.hp, j.post) = (true, [10, 4, 10][n], 0., [0; 15], 0, 40., DRONES.extend(z)); j }
+fn drone(n: usize) -> Jet { let a = n as f32 * 2.1; let p = DRONES + vec2(a.sin(), a.cos()) * 3000.; let z = 2300. + n as f32 * 250.; let mut j = Jet::new(p.extend(z), a + 1.57, 170., true); (j.drone, j.kind, j.rounds, j.stores, j.flares, j.hp, j.post) = (true, [10, 4, 10][n], 0., [0; crate::sim::SLOTS], 0, 40., DRONES.extend(z)); j }
 fn away(j: &mut Jet) { (j.dead, j.gone) = (true, true) }
 fn clock(t: f32) -> String { format!("{}:{:04.1}", (t / 60.) as u32, t % 60.) }
 
@@ -102,7 +102,7 @@ impl Fight {
     /// Someone of about the player's age and strength comes up, nose to nose.
     fn rival(&mut self, z: &Zone, n: usize) {
         let me = &self.jets[0]; let kind = crate::sim::peer(me.kind); let d = vec2(me.f.x, me.f.y).normalize_or(Vec2::Y); let p = me.pos.truncate() + d * z.apart + d.perp() * n as f32 * 500.; let floor = (0..8).map(|i| { let q = p - d * i as f32 * 500.; self.land.top(q.x, q.y) }).fold(0., f32::max) + 900.;
-        let mut j = Jet::new(p.extend(me.pos.z.max(floor)), (-d.x).atan2(-d.y), pace(kind), true); (j.kind, j.easy, j.awake, j.rounds, j.post) = (kind, false, true, AIR[kind].rounds.min(200.), z.at.extend(5000.)); let arms = crate::sim::fighter(kind); j.stores = [0; 15]; for k in z.arms { j.stores[*k] = arms[*k] } if AIR[kind].old { (j.flares, j.chaff) = (0, 0) } j.fuel = j.full(); self.jets[RIVAL.start + n] = j
+        let mut j = Jet::new(p.extend(me.pos.z.max(floor)), (-d.x).atan2(-d.y), pace(kind), true); (j.kind, j.easy, j.awake, j.rounds, j.post) = (kind, false, true, AIR[kind].rounds.min(200.), z.at.extend(5000.)); let arms = crate::sim::fighter(kind); j.stores = [0; crate::sim::SLOTS]; for k in z.arms { j.stores[*k] = arms[*k] } if AIR[kind].old { (j.flares, j.chaff) = (0, 0) } j.fuel = j.full(); self.jets[RIVAL.start + n] = j
     }
     /// Damage made good, tanks and racks filled. `arms` are the missiles that are allowed.
     fn mend(&mut self, arms: Option<&[usize]>) {
@@ -172,7 +172,7 @@ mod tests {
     #[test] fn what_you_hit_comes_back_and_nothing_here_kills_you() { go("nevada"); let mut f = Fight::plan(Mission::Strike, false, 3, 0, loads(0)[3].1, 1); f.at_range(); f.targets[2].hp = 0.; f.jets[DRONE.start].hp = 0.; f.jets[DRONE.start].dead = true; for _ in 0..4000 { f.jets[0].pos = (RINGS[0] - vec2(0., 9000.)).extend(3000.); f.jets[0].hp = 50.; f.step(Ctl::default(), 1. / 30.) } assert!(f.targets[2].hp > 0. && !f.jets[DRONE.start].dead && f.over.is_none()); let r = f.range.as_ref().unwrap(); assert_eq!(r.downed, 2);
         f.jets[0].pos = (SITES[0] - vec2(0., 5000.)).extend(SITES[0].y.max(2500.)); for _ in 0..1500 { f.jets[0].pos = (SITES[0] - vec2(0., 6000.)).extend(3500.); f.step(Ctl::default(), 1. / 30.) } assert!(f.over.is_none() && !f.jets[0].dead) }
     /// A duel in a zone is won when the rival is down, lost when he has hit you, and then begins again.
-    #[test] fn rivals_in_the_desert_are_a_fair_match() { for (k, a) in AIR.iter().enumerate() { let b = &AIR[crate::sim::peer(k)]; println!("{k} {} -> {}{}", a.name, b.name, if crate::sim::rival(k) == crate::sim::peer(k) { "" } else { " *" }); assert!(a.name != b.name && a.prop == b.prop && b.rounds > 0., "{} meets {}", a.name, b.name) }
+    #[test] fn rivals_in_the_desert_are_a_fair_match() { for (k, a) in AIR.iter().enumerate() { let b = &AIR[crate::sim::peer(k)]; println!("{k} {} -> {}{}", a.name, b.name, if crate::sim::rival(k) == crate::sim::peer(k) { "" } else { " *" }); assert!(a.name != b.name && a.prop == b.prop && (b.rounds > 0. || k >= crate::helo::FIRST), "{} meets {}", a.name, b.name) }
         for (a, b) in [("Spitfire Mk IA", "Bf 109E-4"), ("F-86E Sabre", "MiG-15bis"), ("F-16C", "MiG-29"), ("AD-4 Skyraider", "Il-10"), ("F-22A", "Su-57"), ("B-25D Mitchell", "Ju 88A-4")] { let row = |n: &str| AIR.iter().position(|q| q.name == n).unwrap(); assert_eq!(AIR[crate::sim::peer(row(a))].name, b, "for the {a}") }
         go("nevada"); for make in [19, 30, 110, 11, 117] { let mut f = Fight::plan(Mission::Duel, false, 3, 0, loads(make)[0].1, 1).flying(make); f.at_range(); for _ in 0..600 { if !f.jets[RIVAL.start].dead && !f.jets[RIVAL.start].gone { break } f.step(Ctl::default(), 1. / 30.) } assert_eq!(f.jets[RIVAL.start].kind, crate::sim::peer(make), "{}", AIR[make].name) } }
     #[test] fn rounds_are_counted() { go("nevada"); let mut f = Fight::plan(Mission::Duel, false, 3, 0, loads(0)[0].1, 1); f.at_range(); let run = |f: &mut Fight, s: f32| for _ in 0..(s * 30.) as u32 { f.jets[0].pos = ZONES[0].at.extend(4000.); f.step(Ctl::default(), 1. / 30.) };

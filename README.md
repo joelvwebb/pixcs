@@ -6,11 +6,12 @@ A combat flight simulator in pixels, for Windows, Linux and Android tablets. Sta
 
 **[Download the game](https://pixcs.joelvwebb.com/download.html)** | **[Website and video](https://pixcs.joelvwebb.com)** | **[Flight manual](https://pixcs.joelvwebb.com/manual.html)** | **[Changes](https://pixcs.joelvwebb.com/changes.html)**
 
-This is version 2.6.0. PixCS is free, plays offline, and is written in Rust.
+This is version 3.0.0. PixCS is free, plays offline, and is written in Rust.
 
-- **181 aircraft**, from the Spitfire and the Bf 109 to the F-35 and the J-20, each with its own cockpit and its own way of flying
-- **22 campaigns** in real time: Battle of Britain 1940, Midway 1942, Malta 1942, Solomons and Kursk 1943, Normandy 1944, Germany and Japan 1945, Korea 1951, Vietnam 1966 and 1972, Arctic 1975, Yom Kippur 1973, Iran and Iraq 1980, Falklands 1982, the Baltic 1984, Central Europe 1985, Gulf War 1991, Taiwan 1998, and Taiwan, the Arctic and Korea in 2030, from either side
+- **224 aircraft and helicopters**, from the Spitfire and the Bf 109 to the F-35 and the J-20, each with its own cockpit and its own way of flying
+- **24 campaigns** in real time: Battle of Britain 1940, Midway 1942, Malta 1942, Solomons and Kursk 1943, Normandy 1944, Germany and Japan 1945, Korea 1951, the Bering Strait 1965, Vietnam 1966 and 1972, Arctic 1975, Yom Kippur 1973, Iran and Iraq 1980, Falklands 1982, the Baltic 1984, Central Europe 1985, Gulf War 1991, Taiwan 1998, and Taiwan, the Arctic, the Bering Strait and Korea in 2030, from either side
 - **Your own pilot and paint**, for every air force and time, with the markings of real squadrons
+- **Helicopters** from the Huey to the Apache, the Ka-52 and the Osprey: land troops, bring supplies, fly out the wounded, lift pilots out of the sea, hunt tanks and submarines
 - **Full-size maps** with airfields, carrier groups that sail, weather, and day and night
 - **A new look, still in pixels**: deep clouds that throw shadows, sun and shade on everything that flies, floats or drives, vapour trails and wakes, and aircraft with plates, rivets, hatches and worn paint. One switch goes back to the classic look
 - **Heavy bombers**, with a bomb aimer's sight and gun positions you can sit in
@@ -103,6 +104,8 @@ Pick a task from the board, or click on the map and set your own. Or take no ord
 </tr></table>
 
 **Midway 1942.** Four Japanese carriers against three American ones. Find them before they find you. A carrier can be sunk, and then her aircraft have no deck to come home to.
+
+**Bering Strait 1965 and 2030.** Fifty-five miles of ice and water between Alaska and Siberia, bombers over the ice and submarines under it. Americans and Canadians against the Soviet Union, and again against Russia in our own time.
 
 **Yom Kippur 1973.** Egypt comes over the canal and Syria over the Golan in the same hour. Hold two fronts with too few aircraft, under the thickest belt of missiles there was, or keep the bridges standing for the other side.
 
@@ -528,6 +531,61 @@ NATO and Russia over the same fjords. The F-22, the F-35s and the Super Hornets 
 | <img src="website/shots/jet-su30.png" width="150" alt="Su-30SM"> | **Su-30SM** | Russia | The two-seat Flanker with canards and turning nozzles. The navy uses it for everything, from ships to fighters. | R-77-1, R-74M, guided bombs, ship killers, cannon |
 | <img src="website/shots/jet-mig31bm.png" width="150" alt="MiG-31BM"> | **MiG-31BM** | Russia | The Foxhound made new: a stronger radar and R-37M missiles for targets a hundred miles away. Very fast, very heavy, no fighter for turning. | R-37M, R-77-1, R-74M, cannon |
 
+### Helicopters
+
+From Korea on they fly from airfields, from forward bases behind the front and from ships.
+
+| | Aircraft | | It can carry |
+|---|---|---|---|
+| <img src="website/shots/jet-r181.png" width="150" alt="UH-1H Huey"> | **UH-1H Huey** | The Huey, and the sound of the war. Eleven soldiers, or six stretchers, or a ton and a half of anything, two gunners in the doors, and it lands wherever it fits. | Troops, Supplies, Medevac, Rescue |
+| <img src="website/shots/jet-r182.png" width="150" alt="UH-1C Gunship"> | **UH-1C Gunship** | A Huey turned into a gunship: fixed miniguns, rockets on both sides, a grenade launcher in the nose, and two gunners who lean out of the doors. Heavy, so it slides along the ground before it flies. | Rockets, Guns only, Hog, 38 rockets |
+| <img src="website/shots/jet-r183.png" width="150" alt="AH-1G Cobra"> | **AH-1G Cobra** | The first helicopter built only to fight, one metre wide. The gunner sits in front and works the turret under the nose, you have the rockets behind him. | Escort, Heavy Hog, Guns only |
+| <img src="website/shots/jet-r184.png" width="150" alt="CH-47C Chinook"> | **CH-47C Chinook** | Two rotors, no tail rotor, and a hold you can drive a jeep into. Thirty-three soldiers or nine tons of shells. It is as fast as the gunships, but a very large target when it stands. | Troops, Supplies, Medevac |
+| <img src="website/shots/jet-r185.png" width="150" alt="HH-3E Jolly Green"> | **HH-3E Jolly Green** | The Jolly Green Giant goes where a parachute came down. Armour, tanks, two gunners and a hoist with a steel seat that goes down through the trees. | Troops, Supplies, Medevac, Rescue |
+| <img src="website/shots/jet-r186.png" width="150" alt="SH-3D Sea King"> | **SH-3D Sea King** | The carrier helicopter that hunts submarines. It hovers low, lets its sonar down on a cable, listens, and moves on. Four torpedoes that find their own way, and a hoist for pilots who went swimming. | Submarine hunt, Rescue, Supplies, Troops |
+| <img src="website/shots/jet-r187.png" width="150" alt="H-13 Sioux"> | **H-13 Sioux** | A glass ball, a ladder for a tail and a stretcher on each skid. Four out of five wounded who were flown out in Korea lay on one of these. It lifts very little, less on a hot day, and nothing in the mountains. | Medevac, Supplies, Troops |
+| <img src="website/shots/jet-r188.png" width="150" alt="H-19 Chickasaw"> | **H-19 Chickasaw** | The first helicopter that could carry a squad. The engine sits in the nose, you sit high above it, and ten Marines sit behind. In 1951 a whole battalion went up a mountain this way for the first time. | Troops, Supplies, Medevac, Rescue |
+| <img src="website/shots/jet-r189.png" width="150" alt="UH-60A Black Hawk"> | **UH-60A Black Hawk** | What came after the Huey: two engines, armour round the crew, wheels that take a hard landing, and a whole squad in one lift. In 1991 three hundred of them went over the border on one morning. | Troops, Supplies, Medevac, Rescue, Long range |
+| <img src="website/shots/jet-r190.png" width="150" alt="AH-64A Apache"> | **AH-64A Apache** | Sixteen Hellfires, a cannon that looks where the gunner looks, and eyes for the night. Apaches fired the first shots of the war in the Gulf. Stay behind a hill, rise, fire, sink. | Mixed, Tank killer, Rockets, Long range |
+| <img src="website/shots/jet-r191.png" width="150" alt="AH-1W SuperCobra"> | **AH-1W SuperCobra** | The Cobra of the Marines: two engines for the sea, a real cannon under the chin, Hellfires for tanks and Sidewinders for whoever comes too close. | Mixed, Rockets, Escort |
+| <img src="website/shots/jet-r192.png" width="150" alt="UH-1N Twin Huey"> | **UH-1N Twin Huey** | A Huey with two engines, for Marines who have to fly it home over water. It carries a squad, wounded, a command post or rockets. | Troops, Supplies, Medevac, Rescue, Gunship |
+| <img src="website/shots/jet-r193.png" width="150" alt="CH-47D Chinook"> | **CH-47D Chinook** | The Chinook rebuilt with stronger engines and new blades. Ten tons on the hook or in the hold. In the Gulf it carried the fuel for a whole division across the desert in a day. | Troops, Supplies, Medevac |
+| <img src="website/shots/jet-r194.png" width="150" alt="SH-60B Seahawk"> | **SH-60B Seahawk** | The eyes of a destroyer: a radar under the nose, twenty-five sonobuoys in the side, a magnetic bird on a cable, two torpedoes, and a Penguin for ships. | Submarine hunt, Ship attack, Rescue, Supplies, Troops |
+| <img src="website/shots/jet-r195.png" width="150" alt="HH-60G Pave Hawk"> | **HH-60G Pave Hawk** | The Black Hawk of the rescue squadrons. More fuel, a hoist, a radar for bad weather and two guns in the windows. It comes by night, a few metres above the ground, to fetch one man. | Troops, Supplies, Medevac, Rescue |
+| <img src="website/shots/jet-r196.png" width="150" alt="UH-60M Black Hawk"> | **UH-60M Black Hawk** | The Black Hawk of today: screens in place of dials, wider blades, stronger engines and warners all round. Taiwan, Korea and half of Europe fly it. | Troops, Supplies, Medevac, Rescue, Long range, Armed |
+| <img src="website/shots/jet-r197.png" width="150" alt="AH-64E Apache"> | **AH-64E Apache** | The Guardian. The drum above the rotor is a radar that sees tanks through dust and rain while the rest of the aircraft stays behind the trees. Stingers on the wing tips. | Mixed, Tank killer, Rockets, Long range |
+| <img src="website/shots/jet-r198.png" width="150" alt="CH-47F Chinook"> | **CH-47F Chinook** | Sixty years after the first one they still build it, now with five screens and a computer that holds the hover in dust. Nothing else the Army has lifts as much. | Troops, Supplies, Medevac |
+| <img src="website/shots/jet-r199.png" width="150" alt="MH-60R Seahawk"> | **MH-60R Seahawk** | The best submarine hunter that flies from a destroyer: a dipping sonar that hears for many miles, torpedoes, Hellfires, and a radar that finds a periscope between waves. | Submarine hunt, Ship attack, Rescue, Supplies, Troops |
+| <img src="website/shots/jet-r200.png" width="150" alt="MV-22B Osprey"> | **MV-22B Osprey** | It takes off like a helicopter, turns its engines forward and flies like an airplane, twice as fast and three times as far. Slow down in time: the engines need a while to come up again, and it lands hard if you fall into your own wash. | Troops, Supplies, Medevac, Rescue |
+| <img src="website/shots/jet-r201.png" width="150" alt="Wessex HU.5"> | **Wessex HU.5** | Junglies. A nose full of turbine, the pilots in a box on top, sixteen Royal Marines behind. One of them put a wire missile through the window of the police station in Stanley. | Troops, Supplies, Medevac, Rescue, Rockets, Missiles |
+| <img src="website/shots/jet-r202.png" width="150" alt="Lynx HAS.2"> | **Lynx HAS.2** | Small, quick and at home on a deck that rolls. The Seaspray radar finds a patrol boat, a Sea Skua stops it. No helicopter of its size turns harder. | Submarine hunt, Ship attack, Rescue, Supplies, Troops |
+| <img src="website/shots/jet-r203.png" width="150" alt="Sea King HC.4"> | **Sea King HC.4** | The Commando: a Sea King with the sonar taken out and seats put in. By night, with the first goggles the Navy had, they flew the SAS in and out of the islands. | Troops, Supplies, Medevac, Rescue |
+| <img src="website/shots/jet-r204.png" width="150" alt="SA 330 Puma"> | **SA 330 Puma** | A French transport, fast and clean, with wheels that fold away. The Argentine army moves its commandos and its supplies between the hills with it, and hides it from the Harriers by day. | Troops, Supplies, Medevac, Rescue |
+| <img src="website/shots/jet-r205.png" width="150" alt="SA 342 Gazelle"> | **SA 342 Gazelle** | An egg of glass with a fan in its tail. Four HOT missiles make it a tank hunter as long as nobody sees it, because nothing on it is armoured at all. | HOT missiles, Rockets, Scout |
+| <img src="website/shots/jet-r206.png" width="150" alt="Mi-4 Hound"> | **Mi-4 Hound** | The Soviet answer to Korea, built in a year. A radial engine in the nose, clam doors behind, a gondola for the observer below. Slow, strong and everywhere. | Troops, Supplies, Medevac, Rescue |
+| <img src="website/shots/jet-r207.png" width="150" alt="Mi-8T Hip"> | **Mi-8T Hip** | More of them were built than of any other helicopter with two engines. Twenty-four soldiers, round windows, and racks for rockets if the landing place is not friendly. | Troops, Supplies, Medevac, Rescue, Rockets, Armed assault |
+| <img src="website/shots/jet-r208.png" width="150" alt="Mi-8MTV Hip"> | **Mi-8MTV Hip** | The same bus with the engines of the naval one: armour beside the crew, dust covers over the intakes, flares, and a gun in the door. China bought hundreds of them. | Troops, Supplies, Medevac, Rescue, Rockets, Armed assault |
+| <img src="website/shots/jet-r209.png" width="150" alt="Mi-24D Hind"> | **Mi-24D Hind** | The flying tank: eight soldiers behind, a gun in the nose, wings full of rockets, and armour that shrugs off rifles. Fast and heavy. Do not try to hover with a full load, it needs a run. | Assault, Bombs, Troops |
+| <img src="website/shots/jet-r210.png" width="150" alt="Mi-24P Hind-F"> | **Mi-24P Hind-F** | The turret made way for two 30 mm cannons on the side, so you point the whole aircraft at what you want to hit. One second of fire is enough for any vehicle that is not a tank. | Tank killer, Rockets, Troops |
+| <img src="website/shots/jet-r211.png" width="150" alt="Mi-14PL Haze"> | **Mi-14PL Haze** | A Mi-8 with the hull of a boat. From shore bases it hunts submarines with a sonar on a cable, buoys and one big torpedo in the belly, and if it must it can sit on the water. | Submarine hunt, Rescue, Supplies, Troops |
+| <img src="website/shots/jet-r212.png" width="150" alt="Ka-27PL Helix"> | **Ka-27PL Helix** | Two rotors that turn against each other and no tail rotor, so it fits on any deck and does not care where the wind comes from. Sonar, radar and a rocket torpedo. | Submarine hunt, Rescue, Supplies, Troops |
+| <img src="website/shots/jet-r213.png" width="150" alt="Ka-52 Alligator"> | **Ka-52 Alligator** | Two pilots side by side in ejection seats, two rotors one above the other, and it can fly sideways as fast as others fly forward. Vikhr missiles reach further than the guns that guard a tank column. | Mixed, Rockets, Escort |
+| <img src="website/shots/jet-r214.png" width="150" alt="Mi-28N Havoc"> | **Mi-28N Havoc** | The Russian Apache, and the most heavily armoured helicopter there is: the glass stops a machine gun. Sixteen Atakas, a tank cannon under the nose and a radar ball above the rotor. | Mixed, Escort, Rockets |
+| <img src="website/shots/jet-r215.png" width="150" alt="Z-10"> | **Z-10** | The first attack helicopter China drew itself, slim and light. Eight or sixteen AKD-10 missiles, and the TY-90, the only missile ever made for shooting at other helicopters. | Mixed, Tank killer, Escort |
+| <img src="website/shots/jet-r216.png" width="150" alt="Z-20"> | **Z-20** | China flew American Black Hawks in Tibet and could not buy more, so it built its own. Five blades, new engines, and a squad on every flight over the strait. | Troops, Supplies, Medevac, Rescue |
+
+### Submarine hunters
+
+| | Aircraft | | It can carry |
+|---|---|---|---|
+| <img src="website/shots/jet-r217.png" width="150" alt="P-3C Orion"> | **P-3C Orion** | An airliner that became the best submarine hunter there is. Ten hours in the air, 84 buoys, eight torpedoes in the belly and four Harpoons outside. Two engines are often stopped to stay out longer. | Submarine hunt, Ship attack, Both |
+| <img src="website/shots/jet-r218.png" width="150" alt="CP-107 Argus"> | **CP-107 Argus** | Canada took the wing of the Britannia airliner, gave it piston engines that sip fuel at low height, and filled the body with sonar people. It stays out for a day and a night, and nobody hurries it. | Submarine hunt, Depth charges, Long watch |
+| <img src="website/shots/jet-r219.png" width="150" alt="S-3B Viking"> | **S-3B Viking** | Four people and a computer in a small fat jet. It guards the carrier against submarines, carries Harpoons as well, and hums like a vacuum cleaner, which is what the crews call it: the Hoover. | Submarine hunt, Ship attack, Long watch, Bombs |
+| <img src="website/shots/jet-r220.png" width="150" alt="S-2E Tracker"> | **S-2E Tracker** | The first aircraft that could both find a submarine and sink it. Two radials, a searchlight, rockets under the wings, and wings that fold over its back. Argentina still flew it in 1982. | Submarine hunt, Hunt with rockets, Hunt with depth charges |
+| <img src="website/shots/jet-r221.png" width="150" alt="P-8A Poseidon"> | **P-8A Poseidon** | A Boeing 737 with a bomb bay. It drops its buoys from high up and listens to 120 of them at a time, where the Orion had to go down to the waves. | Submarine hunt, Ship attack, Both |
+| <img src="website/shots/jet-r222.png" width="150" alt="Il-38"> | **Il-38** | The Il-18 airliner with the wing moved forward, a radar in a dome under the chin and a computer that places the buoys itself. The Soviet Orion, flown from the far north and the Pacific coast. | Submarine hunt, Depth charges |
+| <img src="website/shots/jet-r223.png" width="150" alt="Be-12 Chaika"> | **Be-12 Chaika** | The Seagull: a flying boat with wheels. The wings are bent to hold the propellers out of the spray. It works near its own coast, where the submarines of the enemy wait for those of the fleet. | Submarine hunt, Depth charges |
+
 ### Free flight only
 
 These wait for campaigns of their own. Take them up in free flight over any map.
@@ -565,7 +623,7 @@ For a war that goes on day and night, run the PixCS server at home. Then your fr
 <td width="50%"><img src="website/shots/nev-canyon.png" alt="The Colorado in the Grand Canyon"><br><sub>The Colorado in the Grand Canyon</sub></td>
 </tr></table>
 
-The server runs on any 64-bit Linux computer, with Docker, on CasaOS, or by itself. See [server/README.md](server/README.md) or the [set-up page](https://pixcs.joelvwebb.com/setup.html).
+The server runs on 64-bit Linux computers, with Docker, on CasaOS, or by itself. There are packages for the Raspberry Pi and other ARM computers, and an Android app (`phone/server`) that makes a phone the server for its Wi-Fi network. A host can show the server to everybody in the server browser of the game (Multiplayer, Servers). The list behind it is [website/servers.php](website/servers.php). See [server/README.md](server/README.md) or the [set-up page](https://pixcs.joelvwebb.com/setup.html).
 
 ## The companion app
 

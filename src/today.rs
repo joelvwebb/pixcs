@@ -14,10 +14,10 @@ pub const NORTH: World = World { id: "arctic30", name: "Arctic 2030", year: 2030
 pub fn crew(red: bool, bombs: bool) -> &'static [usize] { if here().kor() { return crate::korea::crew(red, bombs) } match (here().cold(), red, bombs) {
     (false, false, false) => &[67, 70, 71, 73, 73, 74, 75, 68], (false, false, _) => &[71, 72, 69, 73, 76, 84], (false, true, false) => &[77, 78, 80, 80, 79, 79], (false, ..) => &[79, 79, 80, 81],
     (_, false, false) => &[68, 68, 83, 86, 87, 82, 71], (_, false, _) => &[68, 72, 84, 83, 71], (_, true, false) => &[89, 89, 92, 93, 90], _ => &[91, 91, 92] } }
-pub fn raid(red: bool) -> usize { if here().kor() { return crate::korea::raid(red, false) } if red { 84 } else if here().cold() { 91 } else { 79 } }
+pub fn raid(red: bool) -> usize { if here().kor() { return crate::korea::raid(red, false) } if red { 84 } else if here().snowy() { 91 } else { 79 } }
 /// The model of a heavy bomber on its raid, for the eye.
-pub fn bomber() -> &'static str { if here().cold() { "tu22m" } else { "h6k" } }
-pub fn bomber_name() -> &'static str { if here().cold() { "Tu-22M3" } else { "H-6K" } }
+pub fn bomber() -> &'static str { if here().snowy() { "tu22m" } else { "h6k" } }
+pub fn bomber_name() -> &'static str { if here().snowy() { "Tu-22M3" } else { "H-6K" } }
 /// The aircraft of 1998 that a single mission puts in the air, changed for those that fly now.
 pub fn renew(v: &mut [Jet]) { for (i, j) in v.iter_mut().enumerate().filter(|(_, j)| !j.drone && !j.raid && j.big.is_none()) { j.kind = if j.enemy { [80, 79, 77][i % 3] } else { [73, 71, 74, 75][i % 4] }; j.stores = fighter(j.kind); j.rounds = j.rounds.min(150.) } }
 pub const CALLS: [[&str; 10]; 2] = [["Dagger", "Chippy", "Viper", "Raptor", "Bat", "Knight", "Eagle", "Trond", "Lynx", "Raven"], ["Dragon", "Long Sword", "Thunder", "Red Star", "Iron Bird", "Sea Eagle", "Blue Lance", "Sky Wolf", "Falcon", "White Tiger"]];

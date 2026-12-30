@@ -74,4 +74,13 @@ def kh22():
     for s in (1, -1): Surf((1.8, s*.4, 0), (-3, s*.4, 0), (-2.6, s*1.5, 0), (-3.3, s*1.5, 0), (0, 0, 1), (.14, .05)).skin(m, 'silver', 'silver'); Surf((-4, s*.35, 0), (-5.4, s*.35, 0), (-5, s*1.1, 0), (-5.6, s*1.1, 0), (0, 0, 1), (.1, .04)).skin(m, 'silver', 'silver')
     for s in (1, -1): Surf((-3.6, 0, s*.4), (-5.4, 0, s*.4), (-4.9, 0, s*1.4), (-5.6, 0, s*1.4), (0, 1, 0), (.1, .04)).skin(m, 'silver', 'silver')
     return m
-MODELS = dict(p3=p3, il38=il38, argus=argus, sr71=sr71, lansen=lansen, tu22=tu22, tu95=lambda: bear(46, False), tu126=lambda: bear(55, True), tu128=tu128, yak28=yak28, an26s=lambda: red(support.an26(), -4.6, 1.3, .55, .55), il76s=lambda: red(support.il76(), 9, 2.42, .4, .9), kh22=kh22)
+def submarine(west):
+    """A boat with its sail and its masts up: the attackers' long sail with windows, or the defenders' slim one with planes on it. The middle of the hull is the origin, so at nine metres down only the masts show."""
+    m = Model(); U = 'tyre'; h = 47 if west else 45; r = 4.8 if west else 4.4
+    loft(m, [oval(x*h, 0, 0, w*r, w*r, w*r, 18, 2) for x, w in ((1, .12), (.96, .5), (.86, .86), (.7, 1), (-.45, 1), (-.75, .7), (-.92, .34), (-1, .1))], U)
+    a, b, top = (24, 14, 10) if west else (18, 2, 8.6); loft(m, [oval(x, 0, r*.6, w, top-r*.6, .1, 12, 4) for x, w in ((a, .15), (a-1.5, 1.1), ((a+b)/2, 1.4), (b+1, .9), (b-1, .15))], U)
+    for y, z in ((0, 12.4), (.5, 11.6)): cyl(m, ((a+b)/2+y*4, y, top-1), ((a+b)/2+y*4, y, z), .16, 'gulldk', n=6)
+    m.box(((a+b)/2-.5, -.3, 11.9), ((a+b)/2+.2, .3, 12.6), 'store')
+    for s in (1, -1): Surf(((a+b)/2+2, s*1, top-2.6), ((a+b)/2-1.6, s*1, top-2.6), ((a+b)/2+1.2, s*6, top-2.6), ((a+b)/2-1, s*6, top-2.6), (0, 0, 1), (.4, .2)).skin(m, U, U) if west else [m.poly([(a-1.2-i*1.6, s*1.32, 7.4), (a-2.2-i*1.6, s*1.38, 7.4), (a-2.2-i*1.6, s*1.38, 8.), (a-1.2-i*1.6, s*1.32, 8.)], 'canopy') for i in range(3)]; Surf((-h*.86, s*1, 0), (-h*.97, s*1, 0), (-h*.9, s*6.5, 0), (-h*.97, s*6.5, 0), (0, 0, 1), (.4, .2)).skin(m, U, U)
+    Surf((-h*.84, 0, 1), (-h*.97, 0, 1), (-h*.9, 0, 6.8), (-h*.97, 0, 6.8), (0, 1, 0), (.5, .3)).skin(m, U, U); return m
+MODELS = dict(sub_r=lambda: submarine(False), sub_b=lambda: submarine(True), p3=p3, il38=il38, argus=argus, sr71=sr71, lansen=lansen, tu22=tu22, tu95=lambda: bear(46, False), tu126=lambda: bear(55, True), tu128=tu128, yak28=yak28, an26s=lambda: red(support.an26(), -4.6, 1.3, .55, .55), il76s=lambda: red(support.il76(), 9, 2.42, .4, .9), kh22=kh22)

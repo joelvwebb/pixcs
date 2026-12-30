@@ -31,9 +31,11 @@ pub struct Script {
     pub sam: &'static str, /// How hard the attackers push: with fighters, and when the player only carries bombs.
     pub push: (f32, f32), }
 impl World {
-    pub fn script(&self) -> Option<&'static Script> { match self.id { "yom73" => Some(&crate::sinai::SCRIPT), "iran80" => Some(&crate::iran::SCRIPT), "baltic84" => Some(&crate::baltic::SCRIPT), _ => None } }
+    pub fn script(&self) -> Option<&'static Script> { match self.id { "yom73" => Some(&crate::sinai::SCRIPT), "iran80" => Some(&crate::iran::SCRIPT), "baltic84" => Some(&crate::baltic::SCRIPT), "bering65" => Some(&crate::bering::SCRIPT), "bering30" => Some(&crate::bering::SCRIPT_30), _ => None } }
     /// Jets and missiles on several fronts, by the rules of Central Europe.
     pub fn fronted(&self) -> bool { self.euro() || self.script().is_some() }
+    /// Launchers on tracks and later tanks stand at the front, not the SA-2 and the T-54.
+    pub fn sa8(&self) -> bool { self.fronted() && self.year != 1965 }
 }
 impl Script {
     pub fn note(&self, make: usize) -> Option<(&'static str, &'static str)> { self.notes.iter().find(|n| n.0 == make).map(|n| (n.1, n.2)) }
@@ -53,8 +55,8 @@ impl Script {
         Some(match m {
             Mission::Intercept => { let p = self.meet[r]; (if red { (0..4).map(|i| { let mut j = jet(p + vec2(i as f32 * 900., i as f32 * -700.), 1200., 0); (j.kind, j.raid) = (self.raid[1], true); j }).collect() } else { (0..3).map(|i| jet(p + vec2(i as f32 * 1500., i as f32 * 4000.), 4500. + i as f32 * 500., i)).collect() }, vec![], self.open[r][0]) }
             Mission::Convoy => { let [from, to] = self.trucks; let d = (to - from).normalize(); (vec![], (0..6).map(|i| { let mut t = on(from - d * i as f32 * 75., if i == 2 { Kind::Flak } else { Kind::Truck }, true); (t.drive, t.heading) = (from.distance(to) / 740., d.x.atan2(d.y).to_degrees()); t }).chain((0..2).map(|i| on(dry(from + Vec2::from_angle(i as f32 * 3.142 + 0.5) * 900.), Kind::Flak, false))).collect(), self.open[r][1]) }
-            Mission::Fleet if red => { let p = w.group[0]; (vec![jet(p + vec2(16000., 6000.), 4800., 0)], vec![sail(p, Kind::Amphib, true, 100.), sail(p + vec2(-900., 700.), Kind::Amphib, true, 100.), sail(p + vec2(1300., 900.), Kind::Escort, false, 100.), sail(p + vec2(-1900., -600.), Kind::Escort, false, 100.)], self.open[r][2]) }
-            Mission::Fleet => { let p = w.lanes[0].1; let mut v: Vec<Target> = (0..4).map(|i| sail(p + vec2(i as f32 * 600., (i % 2) as f32 * 800.), self.prey.0, true, 270.)).collect(); if self.prey.1 { v.push(sail(p + vec2(-900., 1900.), Kind::Destroyer, false, 270.)) } (vec![], v, self.open[r][2]) }
+            Mission::Fleet if red => { let p = if w.decks.is_empty() { w.group[0] } else { w.harbour }; (vec![jet(p + vec2(16000., 6000.), 4800., 0)], vec![sail(p, Kind::Amphib, true, 100.), sail(p + vec2(-900., 700.), Kind::Amphib, true, 100.), sail(p + vec2(1300., 900.), Kind::Escort, false, 100.), sail(p + vec2(-1900., -600.), Kind::Escort, false, 100.)], self.open[r][2]) }
+            Mission::Fleet => { let p = w.lanes[0].1; let east = if w.map == 16 { 90. } else { 270. }; let mut v: Vec<Target> = (0..4).map(|i| sail(p + vec2(i as f32 * 600., (i % 2) as f32 * 800.), self.prey.0, true, east)).collect(); if self.prey.1 { v.push(sail(p + vec2(-900., 1900.), Kind::Destroyer, false, east)) } (vec![], v, self.open[r][2]) }
             Mission::Strike => { let b = &w.bases[self.target[r]]; let (a, d, k) = if red { (Kind::Hangar, Kind::Depot, Kind::Hawk) } else { (Kind::Shed, Kind::Fuel, Kind::Launcher) }; (vec![jet(b.at + vec2(if red { -9000. } else { 9000. }, 9000.), 4600., 0)], [(250., 330., a, true), (250., -330., a, true), (380., 80., d, true), (380., 120., d, true), (380., 160., d, true), (-500., -900., k, false), (620., 1300., k, false)].map(|(x, y, k, must)| on(b.world(x, y).truncate(), k, must)).into(), self.open[r][3]) }
             _ => return None })
     }
@@ -62,7 +64,7 @@ impl Script {
 #[cfg(test)]
 mod tests {
     use super::*; use crate::{land::{country, go}, sim::{Ctl, Fight}};
-    const WARS: [&str; 3] = ["yom73", "iran80", "baltic84"];
+    const WARS: [&str; 5] = ["yom73", "iran80", "baltic84", "bering65", "bering30"];
     #[test] fn everything_lies_where_it_should_in_the_new_wars() {
         let mut bad = vec![]; for id in WARS { go(id); let (w, l) = (here(), country()); let edge = w.edge - 15000.; let s = w.script().unwrap();
             for b in w.bases { for y in [-1200., -600., 0., 600., 1200.] { let p = b.world(0., y); let h = l.height(p.x, p.y); if l.sea(p.x, p.y) || (h - b.z).abs() > 2.5 { bad.push(format!("{id}: {} at {y}: {h}, not {}", b.name, b.z)) } } }
@@ -74,7 +76,7 @@ mod tests {
         assert!(bad.is_empty(), "{bad:#?}")
     }
     #[test] fn the_missions_of_the_new_wars_can_be_flown() { for id in WARS { go(id); for red in [false, true] { for b in here().script().unwrap().briefs[red as usize] { for make in here().crews[red as usize] {
-        assert!(b.start < crate::sim::places() && (b.start >= here().homes) == red, "{id} {}", b.name); let mut f = Fight::plan(b.mission, false, 9, b.start, crate::sim::loads(*make)[0].1, 1).flying(*make); for _ in 0..40 { f.step(Ctl::default(), 0.05) } assert!(f.over.is_none(), "{id} {} {make}", b.name);
+        assert!(b.start < crate::sim::places() && (b.start >= here().homes + here().decks.len()) == red, "{id} {}", b.name); let mut f = Fight::plan(b.mission, false, 9, b.start, crate::sim::loads(*make)[0].1, 1).flying(*make); for _ in 0..40 { f.step(Ctl::default(), 0.05) } assert!(f.over.is_none(), "{id} {} {make}", b.name);
         if matches!(b.mission, Mission::Strike | Mission::Convoy | Mission::Fleet) { assert!(f.targets.iter().filter(|t| t.must).count() > 1, "{id} {}", b.name) } } } } } }
-    #[test] fn nobody_carries_weapons_of_a_later_time() { for id in WARS { go(id); for k in here().crews.concat() { for c in crate::sim::stations(k).iter().flat_map(|s| s.1.iter()) { let n = crate::sim::store(c.0, k).0; for late in ["AIM-120", "GBU-31", "GBU-38", "AIM-9X"].iter().chain(if id == "yom73" { &["AGM-88", "Harpoon", "R-60", "Kh-25", "Kh-29"][..] } else { &[] }) { assert!(!n.contains(late), "{} carries {n} in {id}", crate::sim::AIR[k].name) } } } } }
+    #[test] fn nobody_carries_weapons_of_a_later_time() { for id in WARS { go(id); for k in here().crews.concat() { for c in crate::sim::stations(k).iter().flat_map(|s| s.1.iter()) { let n = crate::sim::store(c.0, k).0; for late in ["AIM-120", "GBU-31", "GBU-38", "AIM-9X"].iter().filter(|_| !here().modern()).chain(if matches!(id, "yom73" | "bering65") { &["AGM-88", "Harpoon", "R-60", "Kh-25", "Kh-29"][..] } else { &[] }) { assert!(!n.contains(late), "{} carries {n} in {id}", crate::sim::AIR[k].name) } } } } }
 }

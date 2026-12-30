@@ -109,7 +109,7 @@ impl Desk {
     fn side(&self) -> bool { self.red() == self.ours }
     pub fn tools(&self) -> Vec<What> { WHATS.into_iter().filter(|w| w.fits(self.side())).collect() }
     /// The empty country with the player where the flight begins, to draw the chart from.
-    pub fn stage(&self) -> sim::Fight { let make = self.made.make(); let mut f = Made { things: vec![], ..self.made.clone() }.fight(1, [0; 15], 1).flying(make); f.room = true; f }
+    pub fn stage(&self) -> sim::Fight { let make = self.made.make(); let mut f = Made { things: vec![], ..self.made.clone() }.fight(1, [0; crate::sim::SLOTS], 1).flying(make); f.room = true; f }
     /// Turn line `row` one further. Tells the country to go to, if that was the line.
     pub fn turn(&mut self, by: i32, times: usize) -> Result<Option<&'static str>, String> {
         let m = &mut self.made; let on = |n: usize, all: usize| (n as i32 + by).rem_euclid(all as i32) as usize; let make = m.make();
